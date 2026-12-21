@@ -1,0 +1,21 @@
+# AI Usage Log
+
+BPA V04 is AI Policy Level 2: Permitted with Citation. Every use of a generative AI tool goes here. This log becomes the AI Usage & Documentation Form (every team member signs a copy) and the MLA citations in `WORKS-CITED.md`.
+
+Citation format: "Prompt description" prompt. Tool, Version, Developer, Date, URL.
+
+| Date | Tool and model | Developer | What was asked | What was used | Reviewed by |
+|---|---|---|---|---|---|
+| 2026-12-20 | Claude Code (Claude Opus 5.5) | Anthropic | Find the official 2026-27 BPA V04 guidelines, rubric and AI policy; summarize the rules | Rule summary and page citations used to plan; all facts checked against the official PDFs | _team member_ |
+| 2026-12-20 | Claude Code (Claude Opus 5.5) | Anthropic | Check whether SpacetimeDB server code can call outside APIs | Finding (procedures allowed, 500 ms limit) verified in the SpacetimeDB 2.11 source | _team member_ |
+| 2026-12-20 | Claude Code (Claude Opus 5.5) | Anthropic | Turn the team's brainstorm and the V04 topic into a product vision and PRD (`vision.json`, `docs/prd.md`) | Planning documents; team reviews and edits before building | _team member_ |
+| 2026-12-20 | Claude Code (Claude Opus 5.5) | Anthropic | Break the PRD into a dated build roadmap with proposed owners (`docs/product-roadmap.md`) | Planning document; team confirms owners and dates | _team member_ |
+| 2026-12-20 | Claude Code (Claude Opus 5.5) | Anthropic | Reassign roadmap owners and write Mustafa's design and UI task list (`docs/team/mustafa.md`) | Planning document; Mustafa reviews | _team member_ |
+
+MLA citations for the entries above:
+
+- "Find and summarize the 2026-27 BPA V04 rules" prompt. Claude Code, Claude Opus 5.5, Anthropic, 20 Dec. 2026, claude.com/claude-code.
+- "Check SpacetimeDB outside API calls" prompt. Claude Code, Claude Opus 5.5, Anthropic, 20 Dec. 2026, claude.com/claude-code.
+- "Write a product vision and PRD for MentorshipMatch" prompt. Claude Code, Claude Opus 5.5, Anthropic, 20 Dec. 2026, claude.com/claude-code.
+- "Write a build roadmap for MentorshipMatch" prompt. Claude Code, Claude Opus 5.5, Anthropic, 20 Dec. 2026, claude.com/claude-code.
+- "Write a design and UI task list for Mustafa" prompt. Claude Code, Claude Opus 5.5, Anthropic, 20 Dec. 2026, claude.com/claude-code.
