@@ -1,0 +1,84 @@
+{
+  "meta": {
+    "createdAt": "2026-12-20T20:00:00-06:00",
+    "updatedAt": "2026-12-20T20:00:00-06:00",
+    "version": "1.0",
+    "plaidVersion": "1.0"
+  },
+  "creator": {
+    "name": "Sriyan Bodla, with teammates sahanapu and 12345mustafa54321",
+    "expertise": "Full-stack web apps, real-time apps on SpacetimeDB, and AI features",
+    "background": "Student developers and BPA members building the 2026-27 V04 Virtual Web Application Team entry. We have shipped live web apps, two of them on SpacetimeDB, and we have done cold outreach to professors for research ourselves, so we know where it breaks."
+  },
+  "purpose": {
+    "whoYouHelp": "High school and college students who want mentorship, research or internship opportunities, and the professors, lab leads, industry professionals and companies who want skilled students.",
+    "problemYouSolve": "Students cold-email professors and mostly hear nothing back, while mentors get flooded with requests from students they cannot evaluate. There are roughly ten students for every willing mentor, so mentors end up with random matches and students without connections get left out.",
+    "desiredTransformation": "Three changes at once. Students go from a pile of unanswered cold emails to a booked session with a mentor in their field within a week. Mentors stop sorting random requests and pick from students who already proved their skill through competitions, curriculum badges and reviews. Students with no connections get the same shot at research and internships as well-connected students.",
+    "whyYou": "We are the users. We have sent the cold emails, watched them go unanswered, and seen how much a single good mentor changes things. We also build real-time apps on SpacetimeDB, which fits live chat, live requests and live competition results."
+  },
+  "product": {
+    "name": "MentorshipMatch",
+    "oneLiner": "MentorshipMatch matches students with the right mentor and writes the request for them.",
+    "howItWorks": "A student signs up, adds their interests, career goals and a project. MentorshipMatch ranks the mentors who fit best and explains why. The student picks one, gets a personal request note drafted from their project, edits it and sends it. The mentor accepts, the student books one of the mentor's open time slots for a video or chat session, and both leave a review afterward. Mentors can also run competitions with internships or lab spots as prizes, companies can post externships, and students can earn badges by finishing short skill tracks, so mentors see proof of skill before they say yes. Admins manage users and handle flagged content.",
+    "keyCapabilities": [
+      "Accounts, mentor and student profiles with interests, goals and visibility controls",
+      "Ranked mentor matching with search, plus an AI-drafted request note",
+      "Mentor time slots, session booking with video rooms, and live chat",
+      "Reviews after sessions",
+      "Mentor-run competitions, company externships and skill-track badges",
+      "Admin panel with flagging, audit log and live reports"
+    ],
+    "platform": "web",
+    "marketDifferentiation": "Unlike cold email or LinkedIn messages, MentorshipMatch lets mentors see proof of skill (competition results, track badges, reviews) before they say yes, and gives students a ranked list and a ready-to-send request instead of a blank email. Mentors control their capacity, so the ten-to-one demand does not bury them.",
+    "magicMoment": "A student adds a project and three interests, sees three ranked mentors with a one-line reason for each match, taps one, and gets a personal request note already written. They change one line, send it, and the mentor sees it appear live on their dashboard."
+  },
+  "audience": {
+    "primaryUser": "Priya, a high school junior (persona) who built a small machine-learning project and wants a summer research spot. She has emailed twenty professors and heard back from one. She does not know whom to ask or how to ask well.",
+    "secondaryUsers": [
+      "Professors and lab leads who want motivated, skilled students without sorting hundreds of emails",
+      "Industry professionals and companies who offer externships as outreach and recruiting",
+      "Platform admins at the nonprofit client who keep a youth community safe"
+    ],
+    "currentAlternatives": "Cold email, LinkedIn messages, school counselors, summer research program applications, and personal or family connections.",
+    "frustrations": "Students do not know whom to contact, write weak requests, and get silence. Mentors cannot tell skilled students from random ones and have no way to cap their time. Students without connections rarely get a first opportunity."
+  },
+  "business": {
+    "revenueModel": "free",
+    "initialGoal": "Submit a complete, live V04 entry by January 15, 2027 at 11:59 p.m. ET that scores Above Expectations on the BPA technical and presentation rubrics, then qualify for the National Leadership Conference.",
+    "sixMonthVision": "Present at the BPA National Leadership Conference in May 2027, then pilot with real students and mentors from our school and nearby universities.",
+    "constraints": "BPA V04 rules: every required topic feature, team-written original code (AI Policy Level 2 with logged and cited use), no CMS frameworks or downloaded major components, a real database with no flat files, required site credits, site live on January 15, 2027. Three-person team over winter break. Free tiers only.",
+    "goToMarket": "Seed mentors directly through teachers, local professors and alumni; give mentors a reason to join through competitions with internship prizes and company externships; let students invite mentors through drafted outreach."
+  },
+  "feeling": {
+    "brandPersonality": "Encouraging, credible and straightforward, like a good teacher who believes in you.",
+    "visualMood": "Clean and academic but warm: generous white space, one confident blue, a warm accent used sparingly, rounded cards, real people.",
+    "toneOfVoice": "Plain and encouraging. Short sentences, no jargon, direct next steps, honest about what happens next.",
+    "antiPatterns": "No social-feed noise or vanity metrics, no dark patterns, no hype or AI-sounding copy, no tiny low-contrast gray text, no cluttered dashboards."
+  },
+  "techStack": {
+    "appType": "web",
+    "frontend": {
+      "choice": "React + Vite + TypeScript, Tailwind CSS",
+      "rationale": "Matches the team's most recent project, fast dev server, static build that deploys to Vercel."
+    },
+    "backend": {
+      "choice": "SpacetimeDB module in Rust (reducers for every data change, procedures for outside API calls) plus one Vercel serverless function for the AI draft",
+      "rationale": "The team chose SpacetimeDB. Reducers are the server-side logic and stored procedures the rubric asks about; procedures cover the external API competency. The AI call runs on Vercel because SpacetimeDB caps outside requests at 500 ms."
+    },
+    "database": {
+      "choice": "SpacetimeDB (Maincloud)",
+      "rationale": "Relational tables with SQL subscriptions give live chat, live requests and live reports without a separate backend."
+    },
+    "auth": {
+      "choice": "Custom email and password in the SpacetimeDB module (argon2 hashing, private tables, identity-to-account sessions)",
+      "rationale": "The rubric scores registration, password hashing and role-based access, and the code must be the team's own to explain."
+    },
+    "payments": {
+      "choice": "None",
+      "rationale": "The client is a nonprofit and the product is free."
+    }
+  },
+  "tooling": {
+    "codingAgent": "claude-code"
+  }
+}
