@@ -5,7 +5,7 @@
 > Deadline: **Jan 15, 2027, 11:59 p.m. ET** (10:59 p.m. Central). Feature freeze **Jan 12**. Submit by **Jan 14** for a one-day buffer.
 > Owners decided Dec 20: **Sriyan** writes the server side, **Mustafa** owns design and every screen, **sahanapu** has lighter work (docs, content, one page, testing). Each person explains their own layer to judges; Sriyan and Mustafa practice explaining together how screens call reducers (rubric: Code Structures).
 
-**Status:** 0/66 tasks complete
+**Status:** 4/66 tasks complete
 **Current Phase:** Phase 0: Foundation & Spikes
 
 | Owner | Feature areas |
@@ -33,13 +33,13 @@
 **Phase prompt (give this to your coding helper):**
 > "Read docs/product-roadmap.md and find Phase 0. Read only the Reference sections listed for it from docs/prd.md. I am [name]; work only on tasks tagged with my name, starting from the first unchecked one. Explain the approach and help me scaffold, but I write the feature logic. Then review my code and help me debug. After each task, mark it complete, update the status line, and add a row to docs/AI-LOG.md for the help you gave."
 
-- [ ] **TASK-001**: [Sriyan] Scaffold the repo: Rust SpacetimeDB module in `server/`, Vite React TypeScript app in `client/`, `api/`, `docs/diagrams/`
+- [x] **TASK-001**: [Sriyan] Scaffold the repo: Rust SpacetimeDB module in `server/`, Vite React TypeScript app in `client/`, `api/`, `docs/diagrams/`
   Files: `server/Cargo.toml`, `server/src/lib.rs`, `client/package.json`, `client/vite.config.ts`, `.gitignore`
   Notes: Keep the `spacetimedb` crate on the same minor version as the CLI. Add `target/`, `.env.local`, `node_modules/` to `.gitignore`. Verify: `spacetime start`, then `cd server && spacetime publish -y mentormatch-dev` succeeds and `npm run dev` in `client/` serves a page.
 - [ ] **TASK-002**: [Sriyan] Spike: outside API calls from a procedure on Maincloud
   Files: `server/src/notify.rs` (temporary), `docs/spikes.md`
   Notes: Publish a tiny `#[spacetimedb::procedure]` that calls a public HTTPS endpoint with `ctx.http` to a scratch Maincloud database. Record whether it works and the latency against the 500 ms cap. If it fails, email and video calls move to Vercel functions (update PRD §2). Verify: result written in `docs/spikes.md`.
-- [ ] **TASK-003**: [Sriyan] Spike: argon2id password hashing inside a reducer
+- [x] **TASK-003**: [Sriyan] Spike: argon2id password hashing inside a reducer
   Files: `server/src/auth.rs`, `docs/spikes.md`
   Notes: Hash and verify with `argon2`; salt from `ctx.rng()` (encode 16 random bytes with `SaltString::encode_b64` if traits do not match). Time one hash. Use m=19456, t=2, p=1 unless too slow; record final parameters. Verify: `spacetime call` a test reducer and see the hash and timing in `spacetime logs`.
 - [ ] **TASK-004**: [Mustafa] Tailwind v4 and design tokens
@@ -48,7 +48,7 @@
 - [ ] **TASK-005**: [Mustafa] UI primitives: Button, Input, Card, Modal, Badge, Toast
   Files: `client/src/components/ui/*.tsx`, `client/src/pages/DevUi.tsx`
   Notes: Per PRD §9 Component Specifications: sizes, radius, 3px focus ring, Modal focus trap and Esc, Toast in an `aria-live="polite"` region. Verify: `/dev/ui` shows every variant and state; Tab reaches every control with a visible ring.
-- [ ] **TASK-006**: [Sriyan] Connection module and generated bindings
+- [x] **TASK-006**: [Sriyan] Connection module and generated bindings
   Files: `client/src/lib/conn.ts`, `client/package.json`
   Notes: Connect with `VITE_STDB_HOST` and `VITE_STDB_DB`; store the token in localStorage, falling back to sessionStorage, then memory; reconnect with backoff; expose status for a "Reconnecting..." banner. Add `npm run gen` for `spacetime generate --lang typescript --out-dir client/src/module_bindings --module-path server`. Verify: stop the local server, see the banner, restart, see it reconnect.
 - [ ] **TASK-007**: [Mustafa] App shell and routes
@@ -57,7 +57,7 @@
 - [ ] **TASK-008**: [Sriyan] Vercel project and Maincloud dev database
   Files: `vercel.json`, `client/.env.example`
   Notes: Link the repo in Vercel, set `VITE_STDB_HOST` and `VITE_STDB_DB` for Preview and Production, publish `mentormatch-dev` to Maincloud. Verify: a pull request gets a preview URL that connects to the dev database.
-- [ ] **TASK-009**: [Sriyan] Draft function stub
+- [x] **TASK-009**: [Sriyan] Draft function stub
   Files: `api/draft-request.ts`, `api/package.json`
   Notes: Validate the body with zod per PRD §4, check Origin against `ALLOWED_ORIGIN`, return a fixed sample draft for now. Verify: `curl -X POST` with a valid body returns 200; a bad body returns 400; a wrong Origin returns 403.
 - [ ] **TASK-010**: [sahanapu] System diagram, database diagram and Works Cited start
@@ -74,7 +74,7 @@
 
 - [ ] **TASK-011**: [Sriyan] Account tables, role guard and first admin
   Files: `server/src/lib.rs`, `server/src/auth.rs`
-  Notes: `UserAccount`, `LoginSession`, `AppSecret`, enums from PRD §3, `require_role` helper, `init` reducer naming the first admin email. Verify: publish, then `spacetime sql` shows the tables; private tables do not appear in a client subscription.
+  Notes: Tables and enums are in place. Write `require_role`; the first admin comes from the `ADMIN_EMAIL` setting. Verify: publish, then `spacetime sql` shows the tables; private tables do not appear in a client subscription.
 - [ ] **TASK-012**: [Sriyan] Register, login, logout, change password
   Files: `server/src/auth.rs`
   Notes: Rules from PRD §4: email format, password length and mix, lockout after 5 failures for 15 minutes, generic login error. Doc comment on each reducer. Verify: `spacetime call` every path, including lockout and a duplicate email.
@@ -137,7 +137,7 @@
   Notes: Student sees requests with live status; mentor sees incoming requests live with accept and decline. Verify: a request sent in one browser appears in the mentor's browser in under 1 second.
 - [ ] **TASK-029**: [Sriyan] Email notifications procedure
   Files: `server/src/notify.rs`, `server/src/admin.rs`
-  Notes: `notify_email` posts to Resend on request sent and accepted; key from `app_secret` set by `admin_set_secret`; failures logged, never block. Use the Vercel fallback if the TASK-002 spike failed. Verify: test inbox receives both emails.
+  Notes: `notify_email` posts to Resend on request sent and accepted; key from `ctx.env.RESEND_API_KEY()`; reducers queue an `email_job` row; failures logged, never block. Use the Vercel fallback if the TASK-002 spike failed. Verify: test inbox receives both emails.
 - [ ] **TASK-030**: [all] Magic moment run-through
   Files: `docs/spikes.md`
   Notes: Fresh student account to sent request in under 90 seconds; mentor sees it live. Record a screen capture for the presentation. Verify: timing written down; tag `phase-2`.

@@ -55,7 +55,7 @@ Setup order:
 3. **Bindings:** `spacetime generate --lang typescript --out-dir client/src/module_bindings --module-path server` after every schema change. Commit the bindings.
 4. **Client:** Vite React TS app in `client/` using the `spacetimedb` npm SDK. One connection module (`client/src/lib/conn.ts`) owns connect, reconnect with backoff, token storage and subscription setup.
 5. **Vercel function:** `api/draft-request.ts` at repo root (Vercel picks up `/api`).
-6. **Secrets for procedures:** SpacetimeDB modules cannot read environment variables. Store `DAILY_API_KEY` and `RESEND_API_KEY` in the private `app_secret` table through the admin-only `admin_set_secret` reducer after each publish. Never commit them.
+6. **Secrets for procedures:** `DAILY_API_KEY`, `RESEND_API_KEY` and `ADMIN_EMAIL` are module environment settings (`Env` in `server/src/lib.rs`), read from the shell by `spacetime publish`. Never commit them. Works locally; Maincloud check pending (`docs/spikes.md`).
 
 Environment variables:
 | Variable | Where | Purpose |
@@ -168,7 +168,7 @@ Remaining tables (same conventions; `id: u64` auto-increment primary key, `creat
 |---|---|---|
 | `mentor_request` | private | student_id (idx), mentor_id (idx), project_summary, note, status {Pending, Accepted, Declined, Withdrawn}, responded_at? |
 | `outreach_draft` | private | student_id (idx), mentor_id, project_summary, draft_text, sent: bool |
-| `booking` | private | request_id (idx), slot_id (unique), student_id, mentor_id, mode {Video, Chat}, video_url?, status {Scheduled, Completed, Cancelled} |
+| `booking` | private | request_id (idx), slot_id (idx, not unique: a cancelled booking's slot can be booked again), student_id, mentor_id, mode {Video, Chat}, video_url?, status {Scheduled, Completed, Cancelled} |
 | `message` | private | request_id (idx), sender_id, body (≤ 2,000 chars), sent_at |
 | `review` | private | booking_id + reviewer_id (unique pair, enforced in reducer), reviewee_id (idx), rating 1-5, comment, visibility |
 | `flag` | private | reporter_id, target_kind {User, Message, Review, Submission, Competition, Externship}, target_id, reason, status {Open, Resolved, Dismissed}, resolved_by? |
@@ -181,13 +181,13 @@ Remaining tables (same conventions; `id: u64` auto-increment primary key, `creat
 | `quiz_question` | private | module_id (idx), prompt, choices: Vec<String>, correct_index (never sent to clients) |
 | `quiz_attempt` | private | module_id, student_id, score, passed |
 | `badge` | public | user_id (idx), kind {TrackComplete, CompetitionPlacement}, ref_id, label, awarded_at |
-| `app_secret` | private | key (primary key, String), value |
+| `email_job` | private | scheduled_id, scheduled_at, kind {RequestSent, RequestAccepted, BookingMade}, ref_id; a queue that runs `notify_email` |
 
 ### Relationships
 - `user_account` 1:1 `profile`, `profile_detail`, `mentor_settings` (by `user_id`). Deleting an account is a soft suspend; rows stay for audit.
 - `profile` M:N `interest` through `profile_interest` (no repeated interest strings).
 - `mentor_request` N:1 student and N:1 mentor; 1:N `message`; 1:N `booking`.
-- `booking` 1:1 `availability_slot`; 1:N `review` (one per side).
+- `booking` N:1 `availability_slot` (one active booking per slot, enforced in the reducer); 1:N `review` (one per side).
 - `competition` 1:N `submission`; `externship` 1:N `application`; `track` 1:N `track_module` 1:N `quiz_question`.
 - `badge` N:1 user; `ref_id` points to a track or competition.
 
@@ -220,14 +220,14 @@ RPC over the SpacetimeDB WebSocket. **Reducers** are transactional writes (all o
 | `send_message` | reducer | request_id, body | request parties | Accepted requests only; 1-2,000 chars |
 | `leave_review` | reducer | booking_id, rating, comment, visibility | booking party | Completed bookings only; one per side; updates `profile.avg_rating_x10` |
 | `flag_content` | reducer | target_kind, target_id, reason | signed in | Reason 5-500 chars; one open flag per reporter and target |
-| `notify_email` | procedure | kind, ref_id | internal (called after request, accept, booking) | POST Resend; failure is logged, never blocks the action |
+| `notify_email` | procedure | kind, ref_id | internal (runs from the `email_job` queue; clients cannot call it) | POST Resend; failure is logged, never blocks the action |
 | `create_competition` / `close_competition` | reducer | fields / id | Mentor, Company | Close awards placement badges (top 3) |
 | `submit_entry` / `score_submission` | reducer | competition_id, link, summary / submission_id, score, placement | Student / host | One entry per student; link must be https |
 | `post_externship` / `apply_externship` / `decide_application` | reducer | fields | Company / Student / Company | Statement 50-1,500 chars |
 | `submit_quiz` | reducer | module_id, answers: Vec<u8> | Student | Server scores; ≥ 80% passes; last module passed awards track badge |
-| `admin_*` | reducer | `set_user_status`, `set_role`, `edit_profile`, `delete_review`, `resolve_flag`, `create_track`/`module`/`question`, `set_secret` | Admin | Every call writes `audit_log`; client confirms destructive actions |
-| `my_account`, `my_requests`, `my_bookings`, `my_messages`, `my_drafts`, `visible_reviews`, `visible_profile_details`, `my_submissions`, `host_submissions`, `my_applications`, `company_applications`, `mentor_recommendations` | views | - | caller-scoped | Filter by `ctx.sender()` |
-| `admin_flags`, `admin_audit`, `admin_reports` | views | - | Admin | Reports: signups per week by role, requests sent/accepted, sessions completed, average rating, open flags |
+| `admin_*` | reducer | `set_user_status`, `set_role`, `edit_profile`, `delete_review`, `resolve_flag`, `create_track`/`module`/`question` | Admin | Every call writes `audit_log`; client confirms destructive actions |
+| `my_account`, `my_requests`, `my_bookings`, `my_messages`, `my_drafts`, `visible_reviews`, `visible_profile_details`, `my_submissions`, `host_submissions`, `my_applications`, `company_applications`, `quiz_prompts`, `my_quiz_attempts`, `mentor_recommendations` | views | - | caller-scoped | Filter by `ctx.sender()` |
+| `admin_users`, `admin_flags`, `admin_audit`, `admin_reports` | views | - | Admin | Reports: signups per week by role, requests sent/accepted, sessions completed, average rating, open flags |
 
 **`mentor_recommendations` scoring** (explainable for judges): +3 per shared interest, +2 same field, +2 if accepting with open capacity, +1 per 0.5 average rating above 3.0, +1 if a slot exists in the next 14 days; top 10 with a `reason` string naming the biggest factors.
 
@@ -417,7 +417,7 @@ Client `RequireRole` wrapper reads `my_account`; unauthenticated users go to `/l
 Sessions last until logout. `last_seen` updates on connect. Admin suspension deletes all of a user's sessions immediately.
 
 ### Role-Based Access
-`fn require_role(ctx: &ReducerContext, allowed: &[Role]) -> Result<UserAccount, String>` looks up `login_session` by `ctx.sender()`, loads the active account and checks the role. First admin is created by an `init` reducer from a hard-coded email that must register; later admins are promoted by `admin_set_role`.
+`fn require_role(ctx: &ReducerContext, allowed: &[Role]) -> Result<UserAccount, String>` looks up `login_session` by `ctx.sender()`, loads the active account and checks the role. The account that registers with the `ADMIN_EMAIL` setting becomes the first admin; later admins are promoted by `admin_set_role`.
 
 ## 11. Payment Integration
 None. The client is a nonprofit and the product is free.
