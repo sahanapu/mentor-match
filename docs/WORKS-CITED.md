@@ -5,6 +5,7 @@ MLA format per the BPA 2026-2027 Style & Reference Manual (p. 67). Add an entry 
 ## Software, libraries and services
 _Add entries as they are installed. Example:_
 - Clockwork Labs. *SpacetimeDB*. Version 2.x, 2026, spacetimedb.com.
+- Mermaid. *Mermaid*. 2026, mermaid.js.org.
 
 ## Fonts and icons
 _Add entries as they are installed._
@@ -23,3 +24,5 @@ Copied from `docs/AI-LOG.md`; keep both in sync.
 - "Write a build roadmap for MentorshipMatch" prompt. Claude Code, Claude Opus 5.5, Anthropic, 20 Dec. 2026, claude.com/claude-code.
 - "Write a design and UI task list for Mustafa" prompt. Claude Code, Claude Opus 5.5, Anthropic, 20 Dec. 2026, claude.com/claude-code.
 - "Summarize my tasks and explain the BPA AI policy" prompt. Claude Code, Claude Opus 5.5, Anthropic, 20 Dec. 2026, claude.com/claude-code.
+- "Set up git and GitHub and list my tasks" prompt. Claude Code, Claude Opus 5.5, Anthropic, 22 Dec. 2026, claude.com/claude-code.
+- "Draft the system and database diagrams for MentorshipMatch" prompt. Claude Code, Claude Opus 5.5, Anthropic, 22 Dec. 2026, claude.com/claude-code.

@@ -21,3 +21,5 @@ MLA citations for the entries above:
 - "Write a build roadmap for MentorshipMatch" prompt. Claude Code, Claude Opus 5.5, Anthropic, 20 Dec. 2026, claude.com/claude-code.
 - "Write a design and UI task list for Mustafa" prompt. Claude Code, Claude Opus 5.5, Anthropic, 20 Dec. 2026, claude.com/claude-code.
 - "Summarize my tasks and explain the BPA AI policy" prompt. Claude Code, Claude Opus 5.5, Anthropic, 20 Dec. 2026, claude.com/claude-code.
+| 2026-12-22 | Claude Code (Claude Opus 5.5) | Anthropic | Set up git and GitHub sign-in on my Mac; list the roadmap tasks | Setup steps and task summary; no project code | sahanapu |
+| 2026-12-22 | Claude Code (Claude Opus 5.5) | Anthropic | Draft the system diagram and database ER diagram from PRD §2 and §3 (`docs/diagrams/`) | Draft diagrams and notes; sahanapu reviews, edits and must be able to explain every box and line | _team member_ |
