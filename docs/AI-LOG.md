@@ -16,10 +16,9 @@ Citation format: "Prompt description" prompt. Tool, Version, Developer, Date, UR
 | 2026-12-22 | Claude Code (Claude Opus 5.5) | Anthropic | Set up git and GitHub sign-in on my Mac; list the roadmap tasks | Setup steps and task summary; no project code | sahanapu |
 | 2026-12-22 | Claude Code (Claude Opus 5.5) | Anthropic | Draft the system diagram and database ER diagram from PRD §2 and §3 (`docs/diagrams/`) | Draft diagrams and notes; sahanapu reviews, edits and must be able to explain every box and line | _team member_ |
 | 2026-12-22 | Claude Code (Claude Opus 5.5) | Anthropic | Set up git and GitHub sign-in on my Mac; list the roadmap tasks | Setup steps and task summary; no project code | sahanapu |
-<<<<<<< HEAD
 | 2026-12-22 | Claude Code (Claude Opus 5.6) | Anthropic | Scaffold the project: server tables and stubs, client connection, draft function stub, deploy config; run the Phase 0 spikes | Table definitions from the PRD, stubs with no feature logic, connection and token storage code with tests, input and origin checks in `api/draft-request.ts`, setup docs, spike results in `docs/spikes.md` | _team member_ |
-=======
->>>>>>> origin/task-010/diagrams
+
+| 2026-12-22 | Codex (GPT-6) | OpenAI | Run the scaffold locally and build a minimal black-and-white preview of the platform screens | React screen scaffolds, CSS, sample data, local development setup and build verification; final feature logic and design require team review | _pending Mustafa review_ |
 
 MLA citations for the entries above:
 
@@ -29,9 +28,4 @@ MLA citations for the entries above:
 - "Write a build roadmap for MentorshipMatch" prompt. Claude Code, Claude Opus 5.5, Anthropic, 20 Dec. 2026, claude.com/claude-code.
 - "Write a design and UI task list for Mustafa" prompt. Claude Code, Claude Opus 5.5, Anthropic, 20 Dec. 2026, claude.com/claude-code.
 - "Summarize my tasks and explain the BPA AI policy" prompt. Claude Code, Claude Opus 5.5, Anthropic, 20 Dec. 2026, claude.com/claude-code.
-<<<<<<< HEAD
 - "Scaffold the MentorshipMatch server, client and deploy setup" prompt. Claude Code, Claude Opus 5.6, Anthropic, 22 Dec. 2026, claude.com/claude-code.
-=======
-| 2026-12-22 | Claude Code (Claude Opus 5.5) | Anthropic | Set up git and GitHub sign-in on my Mac; list the roadmap tasks | Setup steps and task summary; no project code | sahanapu |
-| 2026-12-22 | Claude Code (Claude Opus 5.5) | Anthropic | Draft the system diagram and database ER diagram from PRD §2 and §3 (`docs/diagrams/`) | Draft diagrams and notes; sahanapu reviews, edits and must be able to explain every box and line | _team member_ |
->>>>>>> origin/task-010/diagrams
