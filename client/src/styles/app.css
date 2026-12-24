@@ -1,0 +1,107 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+/* The opsz file redraws Fraunces for its size: sturdy when small, finer and sharper when large. */
+@import '@fontsource-variable/fraunces/opsz.css';
+
+/*
+ * Design tokens from PRD section 9. Tailwind turns each one into classes:
+ * --color-primary gives bg-primary, text-primary and border-primary.
+ * "static" keeps every token in the built CSS, even one no class uses yet.
+ */
+@theme static {
+  --color-primary: #2344c4;
+  --color-primary-hover: #1a3399;
+  --color-primary-soft: #e8edfd; /* selected rows and the current page link */
+  --color-accent: #c2410c;
+  --color-surface: #f5f7fb;
+  --color-ink: #14172b;
+  --color-muted: #4a5068;
+  --color-line: #d9deea; /* dividers only, too light for input borders */
+  --color-line-strong: #767e96;
+  --color-success: #1f7a4d;
+  --color-warning: #8a5300;
+  --color-error: #b42318;
+
+  --font-heading: 'Fraunces Variable', serif;
+  --font-body: 'Inter Variable', sans-serif;
+
+  --radius-card: 14px;
+  --radius-control: 10px;
+  --shadow-card: 0 1px 2px rgb(20 23 43 / 0.06);
+  --container-page: 1120px;
+
+  --text-base--line-height: 1.6;
+  /* Home page headline only: 40px on a phone up to 64px on a desktop. */
+  --text-display: clamp(2.5rem, 1.75rem + 3.2vw, 4rem);
+  --text-display--line-height: 1.05;
+
+  --ease-settle: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-draw: draw 700ms var(--ease-settle) backwards;
+  @keyframes draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+}
+
+@layer base {
+  body {
+    background: white;
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    line-height: 1.6;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-heading);
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+
+  p,
+  dd {
+    text-wrap: pretty;
+  }
+
+  /*
+   * One focus ring for the whole site, so no control can forget it. The color is set before focus
+   * so it never fades in. On a blue background a blue ring would vanish, so it is white there.
+   */
+  * {
+    outline-color: var(--color-primary);
+  }
+
+  .bg-primary * {
+    outline-color: white;
+  }
+
+  :focus-visible {
+    outline-width: 3px;
+    outline-style: solid;
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--color-primary);
+    color: white;
+  }
+
+  .bg-primary ::selection {
+    background: white;
+    color: var(--color-primary);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-delay: 0s !important;
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

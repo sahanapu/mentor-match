@@ -25,9 +25,54 @@
 - `client/src/module_bindings/` is generated from the server (`npm run gen`). Call reducers and read tables and views through it. Never edit these files.
 - `useAuth()` and `<RequireRole roles={[...]}>` come from TASK-013. Use them; do not write your own auth checks.
 - Reducers return an error string on failure. Show it in a toast or under the field it is about.
-- If a reducer you need is not merged yet, build the screen against a typed fixture in `client/src/fixtures/` and delete the fixture when you wire the real data. Fixtures never ship.
+- Read data with the hooks in `client/src/lib/data.ts`. With no server running, `npm run dev` fills them with the made-up rows in `client/src/fixtures/`. Those rows are left out of the built site.
 
 **Every data screen has four states** (PRD §8): **Loading** (skeletons shaped like the final layout), **Empty** (one plain sentence plus one next-step button), **Populated**, **Error** (what happened plus Retry). Every action confirms with a toast.
+
+## Your starting point
+
+Every screen you own already opens, looks right and shows data. **None of the buttons that save something work yet. That part is yours.** Change any of the layout or words too: it is a start, not a rule.
+
+**See it:** run `npm run dev` in `client/`. Use "View as" in the bottom left corner to switch between student, mentor, company and admin. `/dev/ui` shows every component.
+
+**Find what is left:** run `grep -rn "TODO TASK" client/src`. Each note names the server function to call and its rules. Pressing an unfinished button shows "Not hooked up yet" and the function's name.
+
+**How to finish a button.** This example removes a time slot (TASK-019). Read it until you can explain each line, then write yours:
+
+```tsx
+const removeSlot = useReducer(reducers.removeSlot); // from 'spacetimedb/react' and '../../module_bindings'
+const toast = useToast();
+
+async function remove(slotId: bigint) {
+  try {
+    await removeSlot({ slotId });
+    toast('Time removed');
+  } catch (error) {
+    toast((error as Error).message, 'error'); // the server's own words, like "That time was just taken."
+  }
+}
+```
+
+You don't update the list yourself. The server changes the row, and the page redraws.
+
+| Screen | What is there | What you write |
+|---|---|---|
+| Sign up, Log in (014) | Fields, role picker, layout | Field checks in `lib/validation.ts`, both calls, where to go next |
+| Onboarding (016) | Three steps for students and for mentors | A check on each step, saving, first time slots |
+| Profile (017, 037, 048) | Everything, read live | Compare it with your task and adjust |
+| Availability (019) | Week view, add form, limit | Add, remove, save settings, errors next to the field |
+| Mentors (022, 024) | Search, filters, sorting, reasons, top match | Highlight the top three, measure the speed |
+| Request (027) | Both boxes, mentor card | The draft with its 8 second limit, saving it, sending |
+| Dashboard (028) | A page for each role | Accept, decline, take back |
+| Booking (032) | Week picker, mode, confirmation | Book, cancel, mark done, show the room link |
+| Chat (035) | Live thread | Sending, character count, no jump while reading old messages |
+| Review (037) | Stars that work by keyboard, form | Sending |
+| Admin (041, 042, 053) | Six screens, report window, warnings | Every action, showing what was flagged, the charts, form checks |
+| Competitions (047) | List, detail, entry form, host view | Every action, choosing the top three |
+| Externships (050) | List, detail, apply form, applicants | Every action |
+| Tracks (052) | Lessons, progress, quiz, finished banner | Sending answers, showing the score, markdown |
+
+**Copy this one:** Mentors is the most complete example. Read `pages/Mentors.tsx`, then `features/mentors/mentors.ts` and its test.
 
 ## Design system
 
@@ -47,7 +92,7 @@ From PRD §9. Contrast ratios were measured; do not lighten text colors.
 
 **Type:** Fraunces (headings) and Inter (body), self-hosted via `@fontsource-variable/fraunces` and `@fontsource-variable/inter`. Body 16px minimum, line-height 1.6; headings 1.2. Scale `.75 / .875 / 1 / 1.125 / 1.25 / 1.5 / 1.875 / 2.25 rem`.
 **Space and layout:** 4px base; 24px between cards; 48px between sections; content max width 1120px. Mobile first, breakpoints 640 / 768 / 1024px.
-**Components:** Button 36px (sm) / 44px (md) tall, radius 10px. Input 44px tall, 1px `--color-border-strong`, radius 8px, error text below. Card radius 14px, padding 20px, shadow `0 1px 2px rgb(20 23 43 / .06)`. Modal max 480px, focus trapped, Esc closes. Focus ring 3px primary at 40% opacity with 2px offset, on every interactive element.
+**Components:** Button 36px (sm) / 44px (md) tall, radius 10px. Input 44px tall, 1px `--color-border-strong`, radius 8px, error text below. Card radius 14px, padding 20px, shadow `0 1px 2px rgb(20 23 43 / .06)`. Modal max 480px, focus trapped, Esc closes. Focus ring 3px solid primary with 2px offset (white on blue backgrounds), on every interactive element.
 **Feel:** encouraging, credible, straightforward. Generous white space, one confident blue, the warm accent used sparingly. No feed noise, no dark patterns, no tiny gray text, no hype copy. Respect `prefers-reduced-motion`.
 
 **Rubric rows your work scores** (technical rubric, WSAP pp. 66-69): Layout Clarity, Design Aesthetic, Performance Optimization, Writing Quality, Contrast, Navigational Links, Form Instructions and Feedback, Cross-Browser/Platform, Search Feature Usability, Web-Based Reports (charts), Admin Data Control (screens). Aim for the "Above Expectations" column on each.

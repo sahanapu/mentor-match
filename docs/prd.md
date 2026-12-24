@@ -363,6 +363,7 @@ Every data screen has four states: **Loading** (skeleton cards matching the fina
 :root {
   --color-primary: #2344C4;        /* 7.79:1 on white */
   --color-primary-hover: #1A3399;  /* 10.62:1 */
+  --color-primary-soft: #E8EDFD;   /* current page link, hover on white buttons over blue */
   --color-accent: #C2410C;         /* 5.18:1, highlights and badges */
   --color-background: #FFFFFF;
   --color-surface: #F5F7FB;
@@ -378,19 +379,19 @@ Every data screen has four states: **Loading** (skeleton cards matching the fina
 
 ### Typography Tokens
 Headings **Fraunces** (variable), body **Inter** (variable), both self-hosted with `@fontsource-variable/fraunces` and `@fontsource-variable/inter` (SIL OFL; cite in Works Cited).
-`--text-xs .75rem; --text-sm .875rem; --text-base 1rem; --text-lg 1.125rem; --text-xl 1.25rem; --text-2xl 1.5rem; --text-3xl 1.875rem; --text-4xl 2.25rem`. Body line-height 1.6, headings 1.2. Minimum body size 16px.
+`--text-xs .75rem; --text-sm .875rem; --text-base 1rem; --text-lg 1.125rem; --text-xl 1.25rem; --text-2xl 1.5rem; --text-3xl 1.875rem; --text-4xl 2.25rem`. Home headline only: `--text-display`, 2.5rem on a phone up to 4rem on a desktop. Body line-height 1.6, headings 1.2. Minimum body size 16px.
 
 ### Spacing Tokens
 4px base: `--space-1 .25rem` through `--space-12 3rem`; 24px between cards, 48px between page sections, max content width 1120px.
 
 ### Component Specifications
-Button: primary (filled), secondary (outline), ghost; sizes sm 36px / md 44px tall; radius 10px; focus ring 3px `--color-primary` at 40% opacity with 2px offset. Input: 44px tall, 1px `--color-border-strong`, radius 8px, error text below in `--color-error`. Card: `--color-surface`, radius 14px, 20px padding, shadow `0 1px 2px rgb(20 23 43 / .06)`. Modal: 480px max width, focus trapped, Esc closes. Badge: pill, 12px text, accent or success fill with white text only where contrast ≥ 4.5:1.
+Button: primary (filled), secondary (outline), ghost; sizes sm 36px / md 44px tall; radius 10px; focus ring 3px solid `--color-primary` with 2px offset, white on blue backgrounds (40% opacity fell below the 3:1 contrast WCAG 2.1 AA needs). Input: 44px tall, 1px `--color-border-strong`, radius 8px, error text below in `--color-error`. Card: `--color-surface`, radius 14px, 20px padding, shadow `0 1px 2px rgb(20 23 43 / .06)`. Modal: 480px max width, focus trapped, Esc closes. On blue backgrounds use the light and light-outline buttons. Badge: pill, 12px text, accent or success fill with white text only where contrast ≥ 4.5:1.
 
 ### Tailwind Configuration (Tailwind v4, CSS-first)
 ```css
 @import "tailwindcss";
 @theme {
-  --color-primary: #2344C4; --color-primary-hover: #1A3399; --color-accent: #C2410C;
+  --color-primary: #2344C4; --color-primary-hover: #1A3399; --color-primary-soft: #E8EDFD; --color-accent: #C2410C;
   --color-surface: #F5F7FB; --color-ink: #14172B; --color-muted: #4A5068;
   --color-line: #D9DEEA; --color-line-strong: #767E96;
   --color-success: #1F7A4D; --color-warning: #8A5300; --color-error: #B42318;

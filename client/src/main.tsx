@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { SpacetimeDBProvider } from 'spacetimedb/react';
 import { App } from './App';
 import { connectionBuilder } from './lib/conn';
+import './styles/app.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
