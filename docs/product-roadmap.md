@@ -60,7 +60,7 @@
 - [x] **TASK-009**: [Sriyan] Draft function stub
   Files: `api/draft-request.ts`, `api/package.json`
   Notes: Validate the body with zod per PRD §4, check Origin against `ALLOWED_ORIGIN`, return a fixed sample draft for now. Verify: `curl -X POST` with a valid body returns 200; a bad body returns 400; a wrong Origin returns 403.
-- [ ] **TASK-010**: [sahanapu] System diagram, database diagram and Works Cited start
+- [x] **TASK-010**: [sahanapu] System diagram, database diagram and Works Cited start
   Files: `docs/diagrams/system.md`, `docs/diagrams/database.md`, `docs/WORKS-CITED.md`
   Notes: Mermaid system diagram from PRD §2 and an ER diagram from PRD §3. Update both in the same PR as any schema change (rubric: System Diagram, Conceptual Model). Verify: both render on GitHub.
 

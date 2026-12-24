@@ -3,6 +3,7 @@
 MLA format per the BPA 2026-2027 Style & Reference Manual (p. 67). Add an entry the moment you install a package, add a font or icon set, call an API, or use an image. Alphabetize the final list; treat numbers in titles as spelled out.
 
 ## Software, libraries and services
+<<<<<<< HEAD
 _Add entries as they are installed._
 - Clockwork Labs. *SpacetimeDB*. Version 2.14.1, 2026, spacetimedb.com.
 - Colin McDonnell. *Zod*. Version 4, 2026, zod.dev.
@@ -12,6 +13,11 @@ _Add entries as they are installed._
 - The Rust Project Developers. *log*. Version 0.4, crates.io/crates/log.
 - VoidZero and Vite Contributors. *Vite*. Version 8, 2026, vite.dev.
 - VoidZero and Vitest Contributors. *Vitest*. Version 4, 2026, vitest.dev.
+=======
+_Add entries as they are installed. Example:_
+- Clockwork Labs. *SpacetimeDB*. Version 2.x, 2026, spacetimedb.com.
+- Mermaid. *Mermaid*. 2026, mermaid.js.org.
+>>>>>>> origin/task-010/diagrams
 
 ## Fonts and icons
 _Add entries as they are installed._
@@ -30,4 +36,13 @@ Copied from `docs/AI-LOG.md`; keep both in sync.
 - "Write a build roadmap for MentorshipMatch" prompt. Claude Code, Claude Opus 5.5, Anthropic, 20 Dec. 2026, claude.com/claude-code.
 - "Write a design and UI task list for Mustafa" prompt. Claude Code, Claude Opus 5.5, Anthropic, 20 Dec. 2026, claude.com/claude-code.
 - "Summarize my tasks and explain the BPA AI policy" prompt. Claude Code, Claude Opus 5.5, Anthropic, 20 Dec. 2026, claude.com/claude-code.
+<<<<<<< HEAD
 - "Scaffold the MentorshipMatch server, client and deploy setup" prompt. Claude Code, Claude Opus 5.6, Anthropic, 22 Dec. 2026, claude.com/claude-code.
+- "Draft the system and database diagrams for MentorshipMatch" prompt. Claude Code, Claude Opus 5.5, Anthropic, 22 Dec. 2026, claude.com/claude-code.
+- "Set up git and GitHub and list my tasks" prompt. Claude Code, Claude Opus 5.5, Anthropic, 22 Dec. 2026, claude.com/claude-code.
+- "Draft the system and database diagrams for MentorshipMatch" prompt. Claude Code, Claude Opus 5.5, Anthropic, 22 Dec. 2026, claude.com/claude-code.
+- "Set up git and GitHub and list my tasks" prompt. Claude Code, Claude Opus 5.5, Anthropic, 22 Dec. 2026, claude.com/claude-code.
+=======
+- "Set up git and GitHub and list my tasks" prompt. Claude Code, Claude Opus 5.5, Anthropic, 22 Dec. 2026, claude.com/claude-code.
+- "Draft the system and database diagrams for MentorshipMatch" prompt. Claude Code, Claude Opus 5.5, Anthropic, 22 Dec. 2026, claude.com/claude-code.
+>>>>>>> origin/task-010/diagrams
