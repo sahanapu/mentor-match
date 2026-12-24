@@ -1,0 +1,6 @@
+# SpacetimeDB 2.14.1 needs Rust 1.97. rustup installs this version only for this folder.
+[toolchain]
+channel = "1.97.0"
+components = ["rustfmt", "clippy"]
+targets = ["wasm32-unknown-unknown"]
+profile = "minimal"

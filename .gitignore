@@ -23,3 +23,6 @@ npm-debug.log*
 
 # Deploy
 .vercel/
+
+# Local AI tool state
+.claude-flow/

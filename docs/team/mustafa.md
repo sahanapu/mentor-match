@@ -21,7 +21,7 @@
 - **The footer on every page** shows chapter, team names, theme, school, city, state, year (sahanapu fills the values in TASK-043; you build the slot in TASK-007).
 
 **How screens talk to the server (Sriyan builds this side):**
-- `client/src/lib/conn.ts` owns the single SpacetimeDB connection and its status (`connecting`, `live`, `reconnecting`). Show a "Reconnecting..." banner and disable actions while not `live`.
+- `client/src/lib/conn.ts` sets up the single SpacetimeDB connection. Read its status with `const { isActive } = useSpacetimeDB()` from `spacetimedb/react`. Show a "Reconnecting..." banner and disable actions while `isActive` is false.
 - `client/src/module_bindings/` is generated from the server (`npm run gen`). Call reducers and read tables and views through it. Never edit these files.
 - `useAuth()` and `<RequireRole roles={[...]}>` come from TASK-013. Use them; do not write your own auth checks.
 - Reducers return an error string on failure. Show it in a toast or under the field it is about.

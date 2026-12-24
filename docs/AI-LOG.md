@@ -12,6 +12,7 @@ Citation format: "Prompt description" prompt. Tool, Version, Developer, Date, UR
 | 2026-12-20 | Claude Code (Claude Opus 5.5) | Anthropic | Break the PRD into a dated build roadmap with proposed owners (`docs/product-roadmap.md`) | Planning document; team confirms owners and dates | _team member_ |
 | 2026-12-20 | Claude Code (Claude Opus 5.5) | Anthropic | Reassign roadmap owners and write Mustafa's design and UI task list (`docs/team/mustafa.md`) | Planning document; Mustafa reviews | _team member_ |
 | 2026-12-20 | Claude Code (Claude Opus 5.5) | Anthropic | Download the repo, summarize my assigned tasks, explain the BPA AI policy | Task summary and policy explanation, used for planning; checked against CONSTITUTION.md | sahanapu |
+| 2026-12-22 | Claude Code (Claude Opus 5.6) | Anthropic | Scaffold the project: server tables and stubs, client connection, draft function stub, deploy config; run the Phase 0 spikes | Table definitions from the PRD, stubs with no feature logic, connection and token storage code with tests, input and origin checks in `api/draft-request.ts`, setup docs, spike results in `docs/spikes.md` | _team member_ |
 
 MLA citations for the entries above:
 
@@ -21,3 +22,4 @@ MLA citations for the entries above:
 - "Write a build roadmap for MentorshipMatch" prompt. Claude Code, Claude Opus 5.5, Anthropic, 20 Dec. 2026, claude.com/claude-code.
 - "Write a design and UI task list for Mustafa" prompt. Claude Code, Claude Opus 5.5, Anthropic, 20 Dec. 2026, claude.com/claude-code.
 - "Summarize my tasks and explain the BPA AI policy" prompt. Claude Code, Claude Opus 5.5, Anthropic, 20 Dec. 2026, claude.com/claude-code.
+- "Scaffold the MentorshipMatch server, client and deploy setup" prompt. Claude Code, Claude Opus 5.6, Anthropic, 22 Dec. 2026, claude.com/claude-code.

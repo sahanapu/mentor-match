@@ -1,0 +1,15 @@
+[package]
+name = "mentormatch-module"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "lib"]
+
+[dependencies]
+# Keep on the same minor version as the CLI (`spacetime --version`) and the npm SDK.
+spacetimedb = "=2.14.1"
+log = "0.4"
+# Password hashing for auth.rs. Parameters and timing are in docs/spikes.md.
+argon2 = { version = "0.5", default-features = false, features = ["alloc", "password-hash"] }
