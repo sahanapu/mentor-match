@@ -1,14 +1,16 @@
 import { centerSlugs } from "./places";
 import { createRoot } from "react-dom/client";
 
-const center = centerSlugs.indexOf(
-  location.pathname.match(/^\/centers\/([^/]+)\/?$/)?.[1] ?? "",
-);
+const center = location.pathname.match(/^\/centers\/outreach\/?$/)
+  ? 3
+  : centerSlugs.indexOf(
+      location.pathname.match(/^\/centers\/([^/]+)\/?$/)?.[1] ?? "",
+    );
 
 if (center >= 0) {
-  import("./Dashboard").then(({ CenterPage }) => {
+  import("./CenterWorkspace").then(({ CenterWorkspace }) => {
     createRoot(document.getElementById("root")!).render(
-      <CenterPage center={center} />,
+      <CenterWorkspace center={center} />,
     );
   });
 } else if (/^\/(dashboard\/?|campus\/?)?$/.test(location.pathname)) {
