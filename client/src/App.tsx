@@ -294,7 +294,7 @@ function Accounts({ signup }: { signup: boolean }) {
           <Field label="Password" type="password" />
         </PreviewForm>
         <p className="muted">
-          {signup ? 'Already registered? ' : 'New to MentorshipMatch? '}
+          {signup ? 'Already registered? ' : 'New to Atria? '}
           <a href={signup ? '/login' : '/signup'}>
             {signup ? 'Log in' : 'Sign up'}
           </a>
@@ -744,7 +744,7 @@ function Screen() {
     case 'about':
       return (
         <Page title="About">
-          <Panel title="MentorshipMatch">
+          <Panel title="Atria">
             <p>Student mentorship, career exploration and skill development.</p>
             <a href="/works-cited">Works cited</a>
           </Panel>
@@ -776,7 +776,7 @@ export function App() {
       </a>
       <header className="header">
         <a href="/" className="brand">
-          <span className="mark">M</span>MentorshipMatch
+          <span className="mark">M</span>Atria
         </a>
         <div className="header-actions">
           <span className="status">
@@ -818,7 +818,7 @@ export function App() {
           <Screen />
         </div>
         <footer>
-          MentorshipMatch · 2026–27 BPA V04 <a href="/works-cited">Credits</a>
+          Atria · 2026–27 BPA V04 <a href="/works-cited">Credits</a>
         </footer>
       </main>
     </div>

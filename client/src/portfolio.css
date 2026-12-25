@@ -1,0 +1,10 @@
+.site-nav,.social-nav{
+  background:linear-gradient(155deg,#ffffff55,#ffffff12 42%,#ffffff08 72%,#ffffff28);
+  box-shadow:0 7px 24px #00000020;
+  backdrop-filter:blur(3px) saturate(115%);
+  -webkit-backdrop-filter:blur(3px) saturate(115%);
+}
+@supports(backdrop-filter:url(#nav-refraction)){
+  .site-nav{backdrop-filter:url(#nav-refraction) blur(.65px) saturate(115%)}
+  .social-nav{backdrop-filter:url(#social-refraction) blur(.65px) saturate(115%)}
+}

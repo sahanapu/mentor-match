@@ -3,9 +3,26 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>MentorshipMatch</title>
+    <link rel="icon" href="data:," />
+    <link rel="preload" as="image" href="/campus.jpg" />
+    <title>Atria</title>
   </head>
   <body>
+    <svg width="0" height="0" style="position: absolute">
+      <defs>
+    <filter id="nav-refraction" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feImage preserveAspectRatio="none" result="bevel"/>
+      <feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0" result="red"/>
+      <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 1  0 1 0 0 0  0 0 0 0 1  0 0 0 1 0" result="green"/>
+      <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 1 0 0  0 0 0 1 0" result="blue"/>
+      <feDisplacementMap in="red" in2="bevel" scale="35" xChannelSelector="R" yChannelSelector="G" result="r"/>
+      <feDisplacementMap in="green" in2="bevel" scale="29" xChannelSelector="R" yChannelSelector="G" result="g"/>
+      <feDisplacementMap in="blue" in2="bevel" scale="23" xChannelSelector="R" yChannelSelector="G" result="b"/>
+      <feBlend in="r" in2="g" mode="multiply" result="rg"/>
+      <feBlend in="rg" in2="b" mode="multiply"/>
+    </filter>
+      </defs>
+    </svg>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
