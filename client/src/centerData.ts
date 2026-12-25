@@ -91,7 +91,7 @@ export const people = [
       "Hill University",
     ][id],
     mode: ["Remote", "Hybrid", "In person"][id % 3],
-    face: [2, 3, 1, 0][id % 6],
+    face: [0, 3, 2, 1][id % 6],
     popular: id === 0 || id === 2,
   };
 });
@@ -173,6 +173,8 @@ export function initial() {
   return {
     profile: sample,
     calendar: false,
+    invitation: "Pending",
+    inviteTime: new Date(Date.now() + 86400000 * 3).toISOString(),
     start: Date.now(),
     saved: [] as number[],
     status: { 5: "Accepted" } as Record<number, string>,
@@ -183,7 +185,7 @@ export function initial() {
   };
 }
 export function read(): ReturnType<typeof initial> {
-  return JSON.parse(localStorage.getItem(key) || "null") || initial();
+  return { ...initial(), ...JSON.parse(localStorage.getItem(key) || "{}") };
 }
 function safeProfile(s: typeof sample) {
   return {

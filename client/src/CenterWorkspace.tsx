@@ -1,4 +1,13 @@
-import { Glass } from "./Glass";
+import {
+  FiltersPanel,
+  facets,
+  fits,
+  Poster,
+  briefs,
+  type Filters,
+} from "./Directory";
+
+import { Clock3, SlidersHorizontal, CalendarDays } from "lucide-react";
 import { useEffect, useState, useRef, type ReactNode } from "react";
 import {
   ArrowLeft,
@@ -10,9 +19,7 @@ import {
   X,
   Trophy,
   Mail,
-  Users,
   Video,
-  GraduationCap,
 } from "lucide-react";
 import {
   people,
@@ -36,7 +43,7 @@ const path = (i: number) =>
 const labels = [
   ["Discover", "Requests", "Saved"],
   ["Explore", "Hackathons", "My entries"],
-  ["Meetings", "Schedule", "History"],
+  ["Meetings", "Schedule", "History", "Requests"],
   ["Professors", "Saved", "Outbox"],
 ];
 function Avatar({ p }: { p: Person }) {
@@ -44,16 +51,25 @@ function Avatar({ p }: { p: Person }) {
     <span
       className="portrait"
       style={
-        p.face === undefined
-          ? {}
-          : {
-              backgroundImage: "url(/faces.jpg)",
-              backgroundPosition:
-                (p.face % 2) * 100 + "% " + Math.floor(p.face / 2) * 100 + "%",
+        p.id < 6
+          ? {
+              backgroundImage: "url(/mentor" + p.id + ".jpg)",
+              backgroundSize: "cover",
             }
+          : p.face === undefined
+            ? {}
+            : {
+                backgroundImage: "url(/faces.jpg)",
+                backgroundPosition:
+                  (p.face % 2) * 100 +
+                  "% " +
+                  Math.floor(p.face / 2) * 100 +
+                  "%",
+              }
       }
     >
-      {p.face === undefined &&
+      {p.id >= 6 &&
+        p.face === undefined &&
         p.name
           .replace("Prof. ", "")
           .split(" ")
@@ -189,7 +205,7 @@ export function CenterWorkspace({
   featured?: string[][];
 }) {
   const params = new URLSearchParams(location.search),
-    item = Number(location.hash.split("item-")[1]),
+    item = Number(params.get("item") ?? location.hash.split("item-")[1]),
     out = c === 3;
   const [d, set] = useState(read),
     [tab, T] = useState(
@@ -198,18 +214,19 @@ export function CenterWorkspace({
         : Number(params.get("action")) || 0,
     ),
     [view, V] = useState(
-      params.get("view") ||
-        ((c === 0 || out) && item >= 0 && item < 6
+      ["analytics", "settings"].includes(params.get("view") || "")
+        ? params.get("view")!
+        : out && people[item + 6]
           ? "person"
-          : c === 1 && contests[item]
-            ? "contest"
-            : ""),
+          : "",
     ),
-    [id, I] = useState((out ? 6 : 0) + (item || 0)),
+    [id, I] = useState(
+      (out ? 6 : 0) + (Number.isInteger(item) && item >= 0 ? item : 0),
+    ),
     [q, Q] = useState(""),
-    [filter, F] = useState("All"),
+    [filters, F] = useState<Filters>({}),
     [sort, S] = useState("Best match"),
-    [mentor, M] = useState(false);
+    [mentor, M] = useState(params.has("mentor"));
   const profile = d.profile,
     close = () => V(""),
     open = (s: string, i = 0) => {
@@ -243,46 +260,39 @@ export function CenterWorkspace({
       : "New";
   }
   const group = people.slice(out ? 6 : 0, out ? 12 : 6);
-  const rows = group
-    .map((p) => ({ ...p, ...match(p, profile) }))
-    .filter(
-      (p) =>
-        (!tab ||
-          (c === 0 && tab === 1 ? !!d.status[p.id] : d.saved.includes(p.id))) &&
-        [p.name, p.org, p.field, p.skills, p.topic]
-          .join(" ")
-          .toLowerCase()
-          .includes(q.toLowerCase()) &&
-        [
-          "All",
-          p.mode,
-          p.field,
-          p.popular ? "Highly requested" : "",
-          contests.some((x) => x.host === p.id) ? "Competition" : "Direct",
-        ].includes(filter),
-    )
+  const ranked = group.map((p) => ({ ...p, ...match(p, profile) }));
+  const options = ranked.map((p) => facets(p, out, d.saved));
+  const candidates = ranked.filter(
+    (p) =>
+      (!tab ||
+        (c === 0 && tab === 1 ? !!d.status[p.id] : d.saved.includes(p.id))) &&
+      [p.name, p.org, p.field, p.skills, p.topic]
+        .join(" ")
+        .toLowerCase()
+        .includes(q.toLowerCase()),
+  );
+  const rows = candidates
+    .filter((p) => fits(facets(p, out, d.saved), filters))
     .sort((a, b) =>
       sort === "Name"
         ? a.name.localeCompare(b.name)
         : sort === "Rating"
           ? (+rating(b.id) || 0) - (+rating(a.id) || 0)
-          : b.total - a.total,
+          : metrics.includes(sort)
+            ? b.parts[metrics.indexOf(sort)] - a.parts[metrics.indexOf(sort)]
+            : b.total - a.total,
     );
   function actions(p: Person) {
     const i = p.id,
       state = d.status[i],
       event = contests.findIndex((x) => x.host === i);
-    if (out)
-      return (
-        <button className="dark" onClick={() => open("person", i)}>
-          Compose email <Mail />
-        </button>
-      );
+
     if (state === "Accepted")
       return (
-        <a className="dark" href={path(2) + "?action=1&host=" + i}>
-          Schedule meeting <ArrowUpRight />
-        </a>
+        <p>
+          Accepted · Return to Atria and enter Conference Center to schedule a
+          meeting.
+        </p>
       );
     if (state === "Invited" || (state === "Pending" && mentor))
       return (
@@ -297,11 +307,10 @@ export function CenterWorkspace({
       return <button onClick={() => status(i, "")}>Pending · Withdraw</button>;
     if (event >= 0)
       return (
-        <a className="dark" href={path(1) + "#item-" + event}>
-          <Trophy />
-          {contests[event].title}
-          <ArrowUpRight />
-        </a>
+        <p>
+          <Trophy /> {contests[event].title} · Enter Competition Center from
+          Atria to register.
+        </p>
       );
     return (
       <button className="dark" onClick={() => open("request", i)}>
@@ -326,600 +335,156 @@ export function CenterWorkspace({
     });
   }
   const count = Object.values(d.entries);
+  const detail =
+    ((c === 0 && id < 6) || (c === 1 && !!contest)) &&
+    Number.isInteger(item) &&
+    item >= 0;
+  useEffect(() => {
+    if (detail)
+      document.title = (c === 0 ? person.name : contest.title) + " · Atria";
+  }, [detail, c, person, contest]);
+  const activeFilters = Object.values(filters).flat();
+  const info = match(person, profile);
+  const save = (i: number) => (
+    <button
+      className="save"
+      aria-label={"Save " + people[i].name}
+      aria-pressed={d.saved.includes(i)}
+      onClick={() =>
+        update({
+          saved: d.saved.includes(i)
+            ? d.saved.filter((n) => n !== i)
+            : [...d.saved, i],
+        })
+      }
+    >
+      <Bookmark fill={d.saved.includes(i) ? "currentColor" : "none"} />
+    </button>
+  );
   return (
-    <div className="atria">
+    <div className={"atria center" + c}>
       <div className="wrap">
-        <div className="top flex">
-          <a href="/dashboard" className="brand">
-            <ArrowLeft /> Atria
-          </a>
-          <Glass className="switch flex">
-            {[Users, Trophy, Video, GraduationCap].map((Icon, i) => (
-              <a
-                key={i}
-                title={titles[i]}
-                aria-label={titles[i]}
-                className={i === c ? "on" : ""}
-                href={path(i)}
-              >
-                <Icon />
-                <span>{titles[i]}</span>
-              </a>
-            ))}
-          </Glass>
-          <div className="flex">
-            <button
-              className="glass"
-              aria-label="Analytics"
-              title="Analytics"
-              onClick={() => open("analytics")}
-            >
-              <ChartNoAxesCombined />
-            </button>
-            <button
-              className="glass"
-              aria-label="Settings"
-              title="Settings"
-              onClick={() => open("settings")}
-            >
-              <Settings2 />
-            </button>
-          </div>
-        </div>
-        <div className="intro">
-          <h1>{titles[c]}</h1>
-          <p>
-            {
-              [
-                "Find a mentor who shares your interests.",
-                "Compete for a place on a mentor’s team.",
-                "Make time for your next conversation.",
-                "Explore research and introduce yourself to professors.",
-              ][c]
-            }
-          </p>
-        </div>
-        <Glass className="bar flex">
-          <div className="flex">
-            {labels[c].map((name, i) => (
-              <button
-                key={i}
-                className={tab === i ? "on" : ""}
-                onClick={() => {
-                  T(i);
-                  Q("");
-                  F("All");
-                }}
-              >
-                {name}
-              </button>
-            ))}
-          </div>
-          {c !== 2 && !(out && tab === 2) && (
-            <label className="find">
-              <Search />
-              <input
-                placeholder={
-                  out
-                    ? "Search professors or research"
-                    : c === 1
-                      ? "Search competitions"
-                      : "Search mentors or skills"
-                }
-                value={q}
-                onChange={(e) => Q(e.target.value)}
-              />
-            </label>
-          )}
-          {(c === 0 || (out && tab !== 2)) && (
-            <>
-              <select
-                aria-label="Filter"
-                value={filter}
-                onChange={(e) => F(e.target.value)}
-              >
-                {[
-                  "All",
-                  "Remote",
-                  "Hybrid",
-                  "In person",
-                  ...(out ? [] : ["Highly requested", "Direct", "Competition"]),
-                  ...group.map((p) => p.field),
-                ].map((f) => (
-                  <option key={f} value={f}>
-                    {f === "All" ? "All filters" : f}
-                  </option>
-                ))}
-              </select>
-              <select
-                aria-label="Sort"
-                value={sort}
-                onChange={(e) => S(e.target.value)}
-              >
-                <option>Best match</option>
-                <option>Name</option>
-                {!out && <option>Rating</option>}
-              </select>
-            </>
-          )}
-          {((c === 0 && tab === 1) || c === 1) && (
-            <button onClick={() => M(!mentor)}>
-              {mentor ? "Student view" : "Mentor view"}
-            </button>
-          )}
-        </Glass>
-        {(c === 0 || (out && tab !== 2)) && (
-          <>
-            <div className="grid">
-              {rows.map((p) => {
-                const saved = d.saved.includes(p.id),
-                  event = contests.find((x) => x.host === p.id);
-                return (
-                  <div
-                    className="pane glass directory"
-                    key={p.id}
-                    onClick={(e) => {
-                      if (!(e.target as Element).closest("button,a"))
-                        open("person", p.id);
-                    }}
-                  >
-                    <div className="flex">
-                      <Avatar p={p} />
-                      <div
-                        className="ring"
-                        aria-label={p.total + "% overall match"}
-                        style={{
-                          background:
-                            "conic-gradient(#087761 " +
-                            p.total +
-                            "%,#172f4315 0)",
-                        }}
-                      >
-                        <b>
-                          {p.total}%<small>match</small>
-                        </b>
-                      </div>
-                      <button
-                        className="save"
-                        aria-label={"Save " + p.name}
-                        aria-pressed={saved}
-                        onClick={() =>
-                          update({
-                            saved: saved
-                              ? d.saved.filter((n) => n !== p.id)
-                              : [...d.saved, p.id],
-                          })
-                        }
-                      >
-                        <Bookmark fill={saved ? "currentColor" : "none"} />
-                      </button>
-                    </div>
-                    <h2>
-                      <button
-                        className="title"
-                        onClick={() => open("person", p.id)}
-                      >
-                        {p.name}
-                        <ArrowUpRight />
-                      </button>
-                    </h2>
-                    <div>
-                      {p.field} · {p.org}
-                    </div>
-                    <div className="chips flex">
-                      <span>
-                        {out
-                          ? p.mode
-                          : event
-                            ? "Competition-based"
-                            : "Direct mentorship"}
-                      </span>
-                      {!out && p.popular && <span>Highly requested</span>}
-                      {!out && <small>★ {rating(p.id)}</small>}
-                    </div>
-                    {out && <p>Research in {p.topic}</p>}
-                    <div className="metrics">
-                      {p.parts.map((v, i) => (
-                        <div key={i}>
-                          <div className="flex">
-                            {metrics[i]} <b>{v}%</b>
-                          </div>
-                          <div className="track">
-                            <div style={{ width: v + "%" }} />
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                    {d.status[p.id] && (
-                      <strong>
-                        {d.status[p.id] === "Invited"
-                          ? "Mentorship invitation"
-                          : d.status[p.id]}
-                      </strong>
-                    )}
-                    {mentor && d.notes[p.id] && (
-                      <p>
-                        {profile.name} · {d.notes[p.id]}
-                      </p>
-                    )}
-                    {event && (
-                      <small>
-                        Upcoming · {due(event.days).toLocaleDateString()}
-                      </small>
-                    )}
-                    <div className="bottom">{actions(p)}</div>
-                  </div>
-                );
-              })}
-            </div>
-            {!rows.length && (
-              <div className="glass pane">
-                No matches here. Try Discover or clear your filters.
+        <a className="back" href="/dashboard">
+          <ArrowLeft /> Go back to Atria
+        </a>
+        {detail ? (
+          c === 0 ? (
+            <div className="feature">
+              <div className="cover">
+                <img src={"/mentor" + id + ".jpg"} alt={person.name} />
+                {save(id)}
               </div>
-            )}
-            {!out && (
-              <a className="referral glass flex" href={path(3)}>
-                Looking for a research opportunity? Visit Outreach Hall{" "}
-                <ArrowUpRight />
-              </a>
-            )}
-          </>
-        )}
-        {out && tab === 2 && (
-          <div className="pane glass">
-            <h2>Atria outbox · preview</h2>
-            {d.outbox.map((m, i) => (
-              <details key={i}>
-                <summary>{m.split("\n")[0]}</summary>
-                <p>{m}</p>
-              </details>
-            ))}
-            {!d.outbox.length && "No drafts queued."}
-          </div>
-        )}
-        {c === 1 && (
-          <div className="grid">
-            {contests.map((x, i) => {
-              const a = d.entries[i];
-              if (
-                (tab === 1 && x.type !== "Hackathon") ||
-                (tab === 2 && !a) ||
-                !(x.title + x.type + people[x.host].name)
-                  .toLowerCase()
-                  .includes(q.toLowerCase())
-              )
-                return null;
-              return (
-                <div className="glass pane" key={i}>
-                  <div className="flex">
-                    <Avatar p={people[x.host]} />
-                    {people[x.host].name}
-                  </div>
-                  <small>
-                    {x.type} · Due {due(x.days).toLocaleDateString()}
-                  </small>
-                  <h2>{x.title}</h2>
-                  <p>{x.brief}</p>
-                  <b>{a?.selected ? 0 : 1} mentorship spot available</b>
-                  <button
-                    className="dark bottom"
-                    onClick={() => open("contest", i)}
-                  >
-                    {mentor
-                      ? "Evaluate entries"
-                      : a?.selected
-                        ? "Selected"
-                        : a?.url
-                          ? "View submission"
-                          : a
-                            ? "Submit project"
-                            : "View competition"}
-                    <ArrowUpRight />
-                  </button>
+              <div className="story">
+                <small>
+                  {person.field} / {person.org}
+                </small>
+                <h1>{person.name}</h1>
+                <div className="flex">
+                  <span>{person.mode}</span> ·{" "}
+                  {facets(ranked[id], false, d.saved).Availability} · ★{" "}
+                  {rating(id)}
                 </div>
-              );
-            })}
-            <div className="empty pane glass">No competitions here yet.</div>
-          </div>
-        )}
-        {c === 2 &&
-          (tab === 1 ? (
-            <form
-              className="pane glass narrow"
-              onSubmit={(e) => {
-                e.preventDefault();
-                const form = new FormData(e.currentTarget),
-                  time = String(form.get("time"));
-                if (
-                  +new Date(time) <= Date.now() ||
-                  d.meetings.some(
-                    (m) =>
-                      !m.done &&
-                      Math.abs(+new Date(m.time) - +new Date(time)) < 1800000,
-                  )
-                )
-                  return alert("Choose a future time without another meeting.");
-                update({
-                  meetings: [
-                    {
-                      id: Date.now(),
-                      host: Number(form.get("host")),
-                      time,
-                      topic: String(form.get("topic")),
-                      chat: [],
-                    },
-                    ...d.meetings,
-                  ],
-                });
-                T(0);
-              }}
-            >
-              <h2>Schedule a meeting</h2>
-              <label>
-                Accepted mentor
-                <select
-                  name="host"
-                  defaultValue={params.get("host") || accepted[0]?.id}
-                >
-                  {accepted.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Agenda
-                <input name="topic" required maxLength={150} />
-              </label>
-              <label>
-                Local time · 30 minutes
-                <input name="time" type="datetime-local" required />
-              </label>
-              <label>
-                <span>
-                  <input
-                    type="checkbox"
-                    checked={!!d.calendar}
-                    onChange={(e) => update({ calendar: e.target.checked })}
-                  />{" "}
-                  Google Calendar sync · preview only
-                </span>
-              </label>
-              <button className="dark" disabled={!accepted.length}>
-                Schedule meeting
-              </button>
-            </form>
-          ) : (
-            <div className="grid">
-              {d.meetings
-                .filter((m) => !!m.done === (tab === 2))
-                .map((m) => {
-                  const p = people[m.host],
-                    date = new Date(m.time),
-                    stamp = (t: number) =>
-                      new Date(t)
-                        .toISOString()
-                        .replace(/[-:]/g, "")
-                        .split(".")[0] + "Z";
-                  return (
-                    <div className="pane glass" key={m.id}>
-                      <div className="flex">
-                        <Avatar p={p} />
-                        {p.name}
-                      </div>
-                      <h2>{m.topic}</h2>
-                      {date.toLocaleString()}
-                      {d.calendar && !m.done && (
-                        <small>
-                          Calendar sync simulated · Add the event below to save
-                          it in Google Calendar.
-                        </small>
-                      )}
-                      {m.done ? (
-                        <>
-                          <details>
-                            <summary>Session notes</summary>
-                            {m.transcript ? (
-                              <>
-                                <p>{m.transcript}</p>
-                                <b>Summary · preview</b>
-                                <p>
-                                  You discussed {m.topic} with {p.name}.
-                                </p>
-                                <b>Action item</b>
-                                <p>
-                                  Send {p.name} a progress update on {m.topic}.
-                                </p>
-                              </>
-                            ) : (
-                              "Transcription was off."
-                            )}
-                          </details>
-                          {m.review ? (
-                            <p>
-                              ★ {m.stars} · {m.review}
-                            </p>
-                          ) : (
-                            <button onClick={() => open("review", m.id)}>
-                              Review session
-                            </button>
-                          )}
-                        </>
-                      ) : (
-                        <>
-                          <a
-                            target="_blank"
-                            rel="noreferrer"
-                            href={
-                              "https://calendar.google.com/calendar/render?" +
-                              new URLSearchParams({
-                                action: "TEMPLATE",
-                                text: m.topic + " · " + p.name,
-                                dates:
-                                  stamp(+date) + "/" + stamp(+date + 1800000),
-                                details: location.origin + path(2),
-                              })
-                            }
-                          >
-                            Add to Google Calendar ↗
-                          </a>
-                          <button
-                            className="dark"
-                            onClick={() => open("call", m.id)}
-                          >
-                            Join call <Video />
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  );
-                })}
-              <div className="empty pane glass">
-                {tab === 0 ? (
-                  <>
-                    <h2>No meetings scheduled</h2>
-                    <button className="dark" onClick={() => T(1)}>
-                      Schedule a meeting
-                    </button>
-                  </>
-                ) : (
-                  "No completed sessions."
-                )}
-              </div>
-            </div>
-          ))}
-        <p className="fine">
-          Atria preview · Sample directory · Changes saved on this device
-        </p>
-        {view && (
-          <Modal key={view} close={close}>
-            {view === "settings" && (
-              <Settings
-                profile={profile}
-                save={(profile) => {
-                  update({ profile });
-                  close();
-                }}
-              />
-            )}
-            {view === "analytics" && (
-              <>
-                <h2>Activity analytics</h2>
-                <b>Average match across {out ? "professors" : "mentors"}</b>
-                <div className="metrics">
-                  {metrics.map((label, i) => {
-                    const average = Math.round(
-                      group.reduce(
-                        (sum, p) => sum + match(p, profile).parts[i],
-                        0,
-                      ) / group.length,
-                    );
-                    return (
-                      <div key={label}>
-                        <div className="flex">
-                          {label}
-                          <b>{average}%</b>
-                        </div>
-                        <div className="track">
-                          <div style={{ width: average + "%" }} />
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-                {Object.entries({
-                  "Saved profiles": d.saved.length,
-                  "Accepted mentors": accepted.length,
-                  "Pending requests": Object.values(d.status).filter(
-                    (x) => x === "Pending",
-                  ).length,
-                  Registrations: count.length,
-                  Submissions: count.filter((x) => x.url).length,
-                  "Completed meetings": d.meetings.filter((m) => m.done).length,
-                  "Outreach drafts": d.outbox.length,
-                }).map(([k, v]) => (
-                  <div className="stat flex" key={k}>
-                    {k}
-                    <b>{v}</b>
-                  </div>
-                ))}
-                <button onClick={() => V("settings")}>
-                  Edit matching settings
-                </button>
-              </>
-            )}
-            {view === "person" && (
-              <>
-                <Avatar p={person} />
-                <h2>{person.name}</h2>
-                {person.org} · {person.mode}
-                <p>{person.bio}</p>
-                <b>
-                  {person.field} · {person.skills}
-                </b>
                 <p>
-                  Overall match {match(person, profile).total}% · Equal weight
-                  for résumé evidence, professor expertise, research topic and
-                  career goals.
+                  {person.bio} I work with students exploring {person.topic}.
+                  Bring a project or a question, and we’ll map out a practical
+                  next step.
                 </p>
-                {out ? (
-                  <Composer
-                    person={person}
-                    profile={profile}
-                    queue={(m) => {
-                      update({ outbox: [m, ...d.outbox] });
-                      T(2);
-                      close();
-                    }}
-                  />
-                ) : (
-                  <>
-                    {actions(person)}
-                    <h3>Student reviews · ★ {rating(id)}</h3>
-                    {reviews(id).map((m) => (
-                      <p key={m.id}>
-                        {"★".repeat(m.stars!)} {m.review}
-                      </p>
-                    ))}
-                    {!reviews(id).length && "No reviews yet."}
-                  </>
-                )}
-              </>
-            )}
-            {view === "request" && (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  status(
-                    id,
-                    "Pending",
-                    String(new FormData(e.currentTarget).get("note")),
-                  );
-                  close();
-                  T(1);
-                  F("All");
-                  Q("");
-                }}
-              >
-                <h2>Request mentorship</h2>To {person.name}
-                <label>
-                  What would you like help with?
-                  <textarea
-                    name="note"
-                    required
-                    defaultValue={"I’d like guidance on " + profile.goals + "."}
-                  />
-                </label>
-                <button className="dark">Send request</button>
-              </form>
-            )}
-            {view === "contest" && contest && (
-              <>
-                <h2>{contest.title}</h2>
-                {people[contest.host].name} · {contest.type}
-                <p>{contest.brief}</p>
-                <b>Deadline · {due(contest.days).toLocaleString()}</b>
+                <div className="flex">
+                  {person.skills.split(" ").map((x) => (
+                    <span className="tag" key={x}>
+                      {x}
+                    </span>
+                  ))}
+                </div>
+                <div className="panel">
+                  <h2>{info.total}% overall match</h2>
+                  {metrics.map((m, i) => (
+                    <div key={m} className="measure">
+                      {m}
+                      <meter min="0" max="100" value={info.parts[i]} />
+                      {info.parts[i]}%
+                    </div>
+                  ))}
+                  <small>Each category contributes equally.</small>
+                  {d.notes[id] && d.status[id] && (
+                    <p>
+                      {profile.name} · {d.notes[id]}
+                    </p>
+                  )}
+                  {actions(person)}
+                </div>
+                <h2>Professional experience</h2>
+                <p>
+                  {person.org} · 2022 — Present
+                  <br />
+                  {person.bio}
+                </p>
+                <p>
+                  Student project adviser · 2020 — 2022
+                  <br />
+                  Coached first-time teams in {person.field.toLowerCase()} from
+                  proposal to final presentation.
+                </p>
+                <h2>Reviews ({reviews(id).length})</h2>
+                {reviews(id).map((m) => (
+                  <p key={m.id}>
+                    {"★".repeat(m.stars!)} {m.review}
+                  </p>
+                ))}
+                {!reviews(id).length && "No session reviews yet."}
+              </div>
+            </div>
+          ) : (
+            <div className="eventPage">
+              <Poster index={id} />
+              <div className="story">
+                <small>
+                  {contest.type} / {people[contest.host].name}
+                </small>
+                <h1>{contest.title}</h1>
+                <p>{briefs[id][0]}</p>
+                <h2>Submission requirements</h2>
+                <p>
+                  Open to high school and college students.{" "}
+                  {id === 1
+                    ? "Enter solo or with up to three teammates."
+                    : "Individual entries only."}{" "}
+                  Submit original work and credit any external material.
+                </p>
+                <ul>
+                  <li>{briefs[id][1]}</li>
+                  <li>{briefs[id][2]}</li>
+                  <li>
+                    A short description of your contribution and what you’d
+                    improve.
+                  </li>
+                </ul>
+                <h2>How to submit</h2>
+                <ol>
+                  <li>Register on this page before the deadline.</li>
+                  <li>
+                    Place your files in a shared folder or repository. Check
+                    that reviewers can open the link without signing in.
+                  </li>
+                  <li>
+                    Paste the HTTPS link and project description in the entry
+                    form. Select Submit project once you’re ready. Only one
+                    entry is allowed.
+                  </li>
+                </ol>
+                <h2>Judging and mentorship</h2>
+                <p>
+                  {briefs[id][3]} (50%), originality (30%) and clarity (20%).{" "}
+                  {people[contest.host].name} will invite one student to four
+                  weekly mentoring sessions. Check Requests in Mentorship Hall
+                  within seven days of the deadline.
+                </p>
+              </div>
+              <div className="panel entry">
+                <h2>Your entry</h2>
+                <small>Deadline · Local time</small>
+                <b>{due(contest.days).toLocaleString()}</b>
+                <p>{entry?.selected ? 0 : 1} mentorship spot available</p>
                 {entry?.url && (
                   <>
                     <p>
@@ -936,9 +501,9 @@ export function CenterWorkspace({
                   </p>
                 )}
                 {entry?.selected ? (
-                  <a className="dark" href={path(0) + "?action=1"}>
-                    View mentorship decision ↗
-                  </a>
+                  <p>
+                    Selected · Respond in Requests in Mentorship Hall via Atria.
+                  </p>
                 ) : mentor ? (
                   entry?.url ? (
                     <form
@@ -1019,7 +584,686 @@ export function CenterWorkspace({
                 <button onClick={() => M(!mentor)}>
                   {mentor ? "Student view" : "Mentor view"}
                 </button>
+              </div>
+            </div>
+          )
+        ) : (
+          <>
+            <div className="heading">
+              <h1>{titles[c]}</h1>
+              <div className="utility flex">
+                {" "}
+                <button
+                  title="Analytics"
+                  aria-label="Analytics"
+                  onClick={() => V("analytics")}
+                >
+                  <ChartNoAxesCombined />
+                </button>
+                <button
+                  title="Matching settings"
+                  aria-label="Settings"
+                  onClick={() => V("settings")}
+                >
+                  <Settings2 />
+                </button>
+              </div>
+            </div>
+            {c === 2 && (
+              <div className="calendar">
+                <CalendarDays />
+                <div>
+                  <b>Google Calendar sync</b>
+                  <small>
+                    {d.calendar
+                      ? "Sync simulated · No account connected"
+                      : "Preview only · No account connected"}
+                  </small>
+                </div>
+                <button
+                  className={d.calendar ? "" : "dark"}
+                  onClick={() => update({ calendar: !d.calendar })}
+                >
+                  {d.calendar ? "Disconnect" : "Sync calendar"}
+                </button>
+              </div>
+            )}
+            <div className="tools flex">
+              <div className="tabs flex">
+                {labels[c].map((x, i) => (
+                  <button
+                    key={x}
+                    aria-pressed={tab === i}
+                    className={tab === i ? "on" : ""}
+                    onClick={() => {
+                      T(i);
+                      Q("");
+                      F({});
+                      M(false);
+                    }}
+                  >
+                    {x}
+                    {c === 2 && i === 3 && d.invitation === "Pending"
+                      ? " (1)"
+                      : ""}
+                  </button>
+                ))}
+              </div>
+              {c !== 2 && !(out && tab === 2) && (
+                <label className="find">
+                  <Search />
+                  <input
+                    aria-label="Search"
+                    placeholder={
+                      out
+                        ? "Professor, topic, university"
+                        : c === 1
+                          ? "Search challenges"
+                          : "Search mentors, skills…"
+                    }
+                    value={q}
+                    onChange={(e) => Q(e.target.value)}
+                  />
+                </label>
+              )}
+              {(c === 0 || (out && tab !== 2)) && (
+                <>
+                  <button onClick={() => V("filters")}>
+                    <SlidersHorizontal />
+                    Filters {activeFilters.length || ""}
+                  </button>
+                  <select
+                    aria-label="Sort"
+                    value={sort}
+                    onChange={(e) => S(e.target.value)}
+                  >
+                    {[
+                      "Best match",
+                      ...metrics,
+                      "Name",
+                      ...(out ? [] : ["Rating"]),
+                    ].map((x) => (
+                      <option key={x}>{x}</option>
+                    ))}
+                  </select>
+                </>
+              )}
+              {(c === 1 || (c === 0 && tab === 1)) && (
+                <button onClick={() => M(!mentor)}>
+                  {mentor ? "Student view" : "Mentor view"}
+                </button>
+              )}
+            </div>
+            {(c === 0 || (out && tab !== 2)) && (
+              <>
+                {!!activeFilters.length && (
+                  <div className="flex chips">
+                    {activeFilters.join(" · ")}
+                    <button onClick={() => F({})}>
+                      Clear all <X />
+                    </button>
+                  </div>
+                )}
+                <div className={out ? "research" : "people"}>
+                  {rows.map((p) => {
+                    const event = contests.find((x) => x.host === p.id);
+                    return out ? (
+                      <div className="faculty" key={p.id}>
+                        <Avatar p={p} />
+                        <div>
+                          <h2>{p.name}</h2>
+                          {p.org} · {p.mode}
+                        </div>
+                        <div>
+                          <small>{p.field}</small>
+                          <b>{p.topic}</b>
+                          <small>{p.skills.split(" ").join(" · ")}</small>
+                        </div>
+                        <div>
+                          <b>{p.total}% match</b>
+                          <div className="gauge">
+                            <div style={{ width: p.total + "%" }} />
+                          </div>
+                        </div>
+                        {save(p.id)}
+                        <button
+                          className="dark"
+                          onClick={() => open("person", p.id)}
+                        >
+                          Reach out <Mail />
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="card" key={p.id}>
+                        <a
+                          href={
+                            path(c) +
+                            "?item=" +
+                            p.id +
+                            (mentor ? "&mentor" : "")
+                          }
+                          target="_blank"
+                          rel="noopener"
+                        >
+                          <div className="identity">
+                            <Avatar p={p} />
+                            <div>
+                              <h2>{p.name}</h2>
+                              <p>{p.field}</p>
+                              <small>{p.org}</small>
+                            </div>
+                          </div>
+                          <div className="availability">
+                            <Clock3 />
+                            {facets(p, false, d.saved).Availability} · {p.mode}
+                            {reviews(p.id).length > 0 && (
+                              <b>★ {rating(p.id)}</b>
+                            )}
+                          </div>
+                          <div className="matchline">
+                            <b>{p.total}% match</b>
+                            <div className="gauge">
+                              <div style={{ width: p.total + "%" }} />
+                            </div>
+                          </div>
+                          <div className="parts">
+                            {metrics.map((m, i) => (
+                              <div key={m}>
+                                <small>{m}</small>
+                                <b>{p.parts[i]}%</b>
+                              </div>
+                            ))}
+                          </div>
+                          <div className="cardfoot">
+                            <div>
+                              {d.status[p.id] ||
+                                (event
+                                  ? "Competition-based"
+                                  : "Direct mentorship")}
+                              {event ? (
+                                <small>
+                                  {event.title} ·{" "}
+                                  {due(event.days).toLocaleDateString()}
+                                </small>
+                              ) : (
+                                p.popular && <small>Highly requested</small>
+                              )}
+                            </div>
+                            <strong>
+                              View profile <ArrowUpRight />
+                            </strong>
+                          </div>
+                        </a>
+                        {save(p.id)}
+                        {tab === 1 &&
+                          (mentor || d.status[p.id] === "Invited") &&
+                          actions(p)}
+                      </div>
+                    );
+                  })}
+                </div>
+                {!rows.length && (
+                  <p className="blank">
+                    No results here. Try another tab or clear your search and
+                    filters.
+                  </p>
+                )}
+                {!out && (
+                  <p className="refer">
+                    Looking for a research opportunity? Return to Atria and
+                    enter Outreach Hall.
+                  </p>
+                )}
               </>
+            )}
+            {out && tab === 2 && (
+              <div className="pane glass">
+                <h2>Atria outbox · preview</h2>
+                {d.outbox.map((m, i) => (
+                  <details key={i}>
+                    <summary>{m.split("\n")[0]}</summary>
+                    <p>{m}</p>
+                  </details>
+                ))}
+                {!d.outbox.length && "No drafts queued."}
+              </div>
+            )}
+            {c === 1 && (
+              <div className="events">
+                {contests.map((x, i) => {
+                  const a = d.entries[i];
+                  if (
+                    (tab === 1 && x.type !== "Hackathon") ||
+                    (tab === 2 && !a) ||
+                    ![x.type, x.title, people[x.host].name, x.brief]
+                      .join(" ")
+                      .toLowerCase()
+                      .includes(q.toLowerCase())
+                  )
+                    return null;
+                  return (
+                    <a
+                      target="_blank"
+                      rel="noopener"
+                      key={i}
+                      href={path(c) + "?item=" + i + (mentor ? "&mentor" : "")}
+                      className="event"
+                    >
+                      <Poster index={i} />
+                      <div>
+                        <small>
+                          {x.type} · {people[x.host].name}
+                        </small>
+                        <h2>{x.title}</h2>
+                        <p>{x.brief}</p>
+                      </div>
+                      <div>
+                        <b>Due {due(x.days).toLocaleDateString()}</b>
+                        <p>
+                          {a?.selected
+                            ? "Selected"
+                            : a?.url
+                              ? "Submitted"
+                              : a
+                                ? "Registered"
+                                : "1 mentorship spot"}
+                        </p>
+                        <span className="dark">
+                          {mentor ? "Evaluate entries" : "View competition"}{" "}
+                          <ArrowUpRight />
+                        </span>
+                      </div>
+                    </a>
+                  );
+                })}
+                <p className="empty">No competitions here yet.</p>
+              </div>
+            )}
+            {c === 2 && (
+              <div className="week">
+                {Array.from({ length: 7 }, (_, i) => {
+                  const day = new Date();
+                  day.setDate(day.getDate() + i);
+                  return (
+                    <div key={i} className={i === 0 ? "today" : ""}>
+                      <small>
+                        {day.toLocaleDateString("en", { weekday: "short" })}
+                      </small>
+                      <h2>{day.getDate()}</h2>
+                      {d.meetings
+                        .filter(
+                          (m) =>
+                            !m.done &&
+                            new Date(m.time).toDateString() ===
+                              day.toDateString(),
+                        )
+                        .map((m) => (
+                          <small key={m.id}>
+                            {new Date(m.time).toLocaleTimeString([], {
+                              hour: "numeric",
+                              minute: "2-digit",
+                            })}{" "}
+                            · {people[m.host].name}
+                          </small>
+                        ))}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+            {c === 2 && tab === 3 && (
+              <div className="grid">
+                <div className="pane">
+                  <h2>Meeting request</h2>
+                  <b>Rina Shah · Career planning</b>
+                  <p>{new Date(d.inviteTime).toLocaleString()} · 30 min</p>
+                  {d.invitation === "Pending" ? (
+                    <div className="flex">
+                      <button
+                        className="dark"
+                        onClick={() => {
+                          if (
+                            +new Date(d.inviteTime) < Date.now() ||
+                            d.meetings.some(
+                              (m) =>
+                                !m.done &&
+                                Math.abs(
+                                  +new Date(m.time) - +new Date(d.inviteTime),
+                                ) < 1800000,
+                            )
+                          )
+                            return alert(
+                              "This time is unavailable. Schedule another meeting.",
+                            );
+                          update({
+                            invitation: "Accepted",
+                            meetings: [
+                              ...d.meetings,
+                              {
+                                host: 5,
+                                id: Date.now(),
+                                time: d.inviteTime,
+                                topic: "Career planning",
+                                chat: [],
+                              },
+                            ],
+                          });
+                          T(0);
+                        }}
+                      >
+                        Accept
+                      </button>
+                      <button
+                        onClick={() => update({ invitation: "Declined" })}
+                      >
+                        Decline
+                      </button>
+                    </div>
+                  ) : (
+                    d.invitation
+                  )}
+                </div>
+                {people
+                  .slice(0, 6)
+                  .filter((p) =>
+                    ["Pending", "Invited"].includes(d.status[p.id]),
+                  )
+                  .map((p) => (
+                    <div className="pane" key={p.id}>
+                      <h2>{p.name}</h2>Mentorship · {d.status[p.id]}
+                      {actions(p)}
+                    </div>
+                  ))}
+              </div>
+            )}
+            {c === 2 &&
+              tab !== 3 &&
+              (tab === 1 ? (
+                <form
+                  className="pane glass narrow"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const form = new FormData(e.currentTarget),
+                      time = String(form.get("time"));
+                    if (
+                      +new Date(time) <= Date.now() ||
+                      d.meetings.some(
+                        (m) =>
+                          !m.done &&
+                          Math.abs(+new Date(m.time) - +new Date(time)) <
+                            1800000,
+                      )
+                    )
+                      return alert(
+                        "Choose a future time without another meeting.",
+                      );
+                    update({
+                      meetings: [
+                        {
+                          id: Date.now(),
+                          host: Number(form.get("host")),
+                          time,
+                          topic: String(form.get("topic")),
+                          chat: [],
+                        },
+                        ...d.meetings,
+                      ],
+                    });
+                    T(0);
+                  }}
+                >
+                  <h2>Schedule a meeting</h2>
+                  <label>
+                    Accepted mentor
+                    <select
+                      name="host"
+                      defaultValue={params.get("host") || accepted[0]?.id}
+                    >
+                      {accepted.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Agenda
+                    <input name="topic" required maxLength={150} />
+                  </label>
+                  <label>
+                    Local time · 30 minutes
+                    <input name="time" type="datetime-local" required />
+                  </label>
+                  <button className="dark" disabled={!accepted.length}>
+                    Schedule meeting
+                  </button>
+                </form>
+              ) : (
+                <div className="grid">
+                  {d.meetings
+                    .filter((m) => !!m.done === (tab === 2))
+                    .map((m) => {
+                      const p = people[m.host],
+                        date = new Date(m.time),
+                        stamp = (t: number) =>
+                          new Date(t)
+                            .toISOString()
+                            .replace(/[-:]/g, "")
+                            .split(".")[0] + "Z";
+                      return (
+                        <div className="pane glass" key={m.id}>
+                          <div className="flex">
+                            <Avatar p={p} />
+                            {p.name}
+                          </div>
+                          <h2>{m.topic}</h2>
+                          {date.toLocaleString()}
+                          {d.calendar && !m.done && (
+                            <small>
+                              Calendar sync simulated · Add the event below to
+                              save it in Google Calendar.
+                            </small>
+                          )}
+                          {m.done ? (
+                            <>
+                              <details>
+                                <summary>Session notes</summary>
+                                {m.transcript ? (
+                                  <>
+                                    <p>{m.transcript}</p>
+                                    <b>Summary · preview</b>
+                                    <p>
+                                      You discussed {m.topic} with {p.name}.
+                                    </p>
+                                    <b>Action item</b>
+                                    <p>
+                                      Send {p.name} a progress update on{" "}
+                                      {m.topic}.
+                                    </p>
+                                  </>
+                                ) : (
+                                  "Transcription was off."
+                                )}
+                              </details>
+                              {m.review ? (
+                                <p>
+                                  ★ {m.stars} · {m.review}
+                                </p>
+                              ) : (
+                                <button onClick={() => open("review", m.id)}>
+                                  Review session
+                                </button>
+                              )}
+                            </>
+                          ) : (
+                            <>
+                              <a
+                                target="_blank"
+                                rel="noreferrer"
+                                href={
+                                  "https://calendar.google.com/calendar/render?" +
+                                  new URLSearchParams({
+                                    action: "TEMPLATE",
+                                    text: m.topic + " · " + p.name,
+                                    dates:
+                                      stamp(+date) +
+                                      "/" +
+                                      stamp(+date + 1800000),
+                                    details: location.origin + path(2),
+                                  })
+                                }
+                              >
+                                Add to Google Calendar ↗
+                              </a>
+                              <button
+                                className="dark"
+                                onClick={() => open("call", m.id)}
+                              >
+                                Join call <Video />
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      );
+                    })}
+                  <div className="empty pane glass">
+                    {tab === 0 ? (
+                      <>
+                        <h2>No meetings scheduled</h2>
+                        <button className="dark" onClick={() => T(1)}>
+                          Schedule a meeting
+                        </button>
+                      </>
+                    ) : (
+                      "No completed sessions."
+                    )}
+                  </div>
+                </div>
+              ))}
+          </>
+        )}
+        <p className="fine">
+          Atria preview · Sample directory · Changes saved on this device
+        </p>
+        {view && (
+          <Modal key={view} close={close}>
+            {view === "filters" && (
+              <FiltersPanel
+                all={options}
+                candidates={candidates.map((p) => facets(p, out, d.saved))}
+                value={filters}
+                apply={(v) => {
+                  F(v);
+                  close();
+                }}
+              />
+            )}
+            {view === "settings" && (
+              <Settings
+                profile={profile}
+                save={(profile) => {
+                  update({ profile });
+                  close();
+                }}
+              />
+            )}
+            {view === "analytics" && (
+              <>
+                <h2>Activity analytics</h2>
+                <b>Average match across {out ? "professors" : "mentors"}</b>
+                <div className="metrics">
+                  {metrics.map((label, i) => {
+                    const average = Math.round(
+                      group.reduce(
+                        (sum, p) => sum + match(p, profile).parts[i],
+                        0,
+                      ) / group.length,
+                    );
+                    return (
+                      <div key={label}>
+                        <div className="flex">
+                          {label}
+                          <b>{average}%</b>
+                        </div>
+                        <div className="track">
+                          <div style={{ width: average + "%" }} />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+                {Object.entries({
+                  "Saved profiles": d.saved.length,
+                  "Accepted mentors": accepted.length,
+                  "Pending requests": Object.values(d.status).filter(
+                    (x) => x === "Pending",
+                  ).length,
+                  Registrations: count.length,
+                  Submissions: count.filter((x) => x.url).length,
+                  "Completed meetings": d.meetings.filter((m) => m.done).length,
+                  "Outreach drafts": d.outbox.length,
+                }).map(([k, v]) => (
+                  <div className="stat flex" key={k}>
+                    {k}
+                    <b>{v}</b>
+                  </div>
+                ))}
+                <button onClick={() => V("settings")}>
+                  Edit matching settings
+                </button>
+              </>
+            )}
+            {view === "person" && (
+              <>
+                <Avatar p={person} />
+                <h2>{person.name}</h2>
+                {person.org} · {person.mode}
+                <p>{person.bio}</p>
+                <b>
+                  {person.field} · {person.skills}
+                </b>
+                <p>
+                  Overall match {match(person, profile).total}% · Equal weight
+                  for résumé evidence, professor expertise, research topic and
+                  career goals.
+                </p>
+                <Composer
+                  person={person}
+                  profile={profile}
+                  queue={(m) => {
+                    update({ outbox: [m, ...d.outbox] });
+                    T(2);
+                    close();
+                  }}
+                />
+              </>
+            )}
+            {view === "request" && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  status(
+                    id,
+                    "Pending",
+                    String(new FormData(e.currentTarget).get("note")),
+                  );
+                  close();
+                  T(1);
+                  F({});
+                  Q("");
+                }}
+              >
+                <h2>Request mentorship</h2>To {person.name}
+                <label>
+                  What would you like help with?
+                  <textarea
+                    name="note"
+                    required
+                    defaultValue={"I’d like guidance on " + profile.goals + "."}
+                  />
+                </label>
+                <button className="dark">Send request</button>
+              </form>
             )}
             {view === "call" && meeting && (
               <Room
