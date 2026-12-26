@@ -8,6 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "seed": "node scripts/seed.mjs",
     "gen": "spacetime generate --yes --no-config --lang typescript --out-dir src/module_bindings --module-path ../server"
   },
   "dependencies": {

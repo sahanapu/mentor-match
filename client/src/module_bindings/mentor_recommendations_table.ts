@@ -9,9 +9,22 @@ import {
   type AlgebraicTypeType as __AlgebraicTypeType,
   type Infer as __Infer,
 } from "spacetimedb";
+import {
+  PersonKind,
+} from "./types";
+
 
 export default __t.row({
-  mentorId: __t.u64().name("mentor_id"),
-  score: __t.u32(),
+  get kind() {
+    return PersonKind;
+  },
+  targetId: __t.u64().name("target_id"),
+  total: __t.u32(),
+  resume: __t.u32(),
+  expertise: __t.u32(),
+  topic: __t.u32(),
+  career: __t.u32(),
   reason: __t.string(),
+  popular: __t.bool(),
+  full: __t.bool(),
 });

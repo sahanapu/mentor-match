@@ -25,4 +25,5 @@ export default __t.row({
   },
   createdAt: __t.timestamp().name("created_at"),
   respondedAt: __t.option(__t.timestamp()).name("responded_at"),
+  invited: __t.bool(),
 });

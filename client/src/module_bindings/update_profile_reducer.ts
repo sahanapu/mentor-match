@@ -11,19 +11,11 @@ import {
 } from "spacetimedb";
 
 import {
-  Visibility,
+  ProfileInput,
 } from "./types";
 
 export default {
-  headline: __t.string(),
-  field: __t.string(),
-  org: __t.string(),
-  bio: __t.string(),
-  careerGoals: __t.string(),
-  get bioVisibility() {
-    return Visibility;
-  },
-  get goalsVisibility() {
-    return Visibility;
+  get input() {
+    return ProfileInput;
   },
 };

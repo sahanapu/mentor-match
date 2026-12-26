@@ -15,6 +15,7 @@ export default __t.row({
   trackId: __t.u64().name("track_id"),
   position: __t.u32(),
   title: __t.string(),
-  contentMd: __t.string().name("content_md"),
+  content: __t.string(),
   createdAt: __t.timestamp().name("created_at"),
+  listed: __t.bool(),
 });

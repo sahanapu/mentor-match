@@ -9,9 +9,16 @@ import {
   type AlgebraicTypeType as __AlgebraicTypeType,
   type Infer as __Infer,
 } from "spacetimedb";
+import {
+  TagKind,
+} from "./types";
+
 
 export default __t.row({
   id: __t.u64().primaryKey(),
   userId: __t.u64().name("user_id"),
   interestId: __t.u64().name("interest_id"),
+  get kind() {
+    return TagKind;
+  },
 });

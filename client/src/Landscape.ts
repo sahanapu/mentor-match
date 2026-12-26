@@ -11,6 +11,10 @@ export const pads = [
   [0, 43, 15.8],
 ];
 const tau = Math.PI * 2;
+
+/** Lets the browser draw and answer clicks before the next piece of work. */
+export const breathe = () => new Promise((resolve) => setTimeout(resolve));
+
 // Use one reduced-resolution planar reflection for all canals and pools.
 function lake() {
   const water = new Reflector(new T.PlaneGeometry(600, 600), {
@@ -52,11 +56,14 @@ function lake() {
   return water;
 }
 
-export function landscape(
+export type Land = Awaited<ReturnType<typeof landscape>>;
+
+/** Everything on the campus except the buildings. It pauses often so the page never freezes. */
+export async function landscape(
   scene: T.Scene,
-  photo: HTMLImageElement,
-  clouds: HTMLImageElement,
-  trees: HTMLImageElement,
+  photo: ImageBitmap,
+  clouds: ImageBitmap,
+  trees: ImageBitmap,
 ) {
   let seed = 77131;
   function rand() {
@@ -69,10 +76,13 @@ export function landscape(
   scene.fog = new T.FogExp2(0xeadde2, 0.00189);
   // The panorama only occupies the distant horizon above the waterline.
   const map = new T.Texture(photo);
+  // These photos arrive already flipped. See Buildings.tsx.
+  map.flipY = false;
   map.colorSpace = T.SRGBColorSpace;
   map.needsUpdate = true;
   // Tone-mapped photographic panorama, keeping just the lower city strip.
   const panorama = new T.Texture(clouds);
+  panorama.flipY = false;
   panorama.colorSpace = T.SRGBColorSpace;
   panorama.wrapS = T.RepeatWrapping;
   panorama.needsUpdate = true;
@@ -146,6 +156,7 @@ export function landscape(
     trunk = new T.CylinderGeometry(0.65, 1, 1, 6),
     disk = new T.CylinderGeometry(1, 1, 1, 96);
   const foliage = new T.Texture(trees);
+  foliage.flipY = false;
   foliage.colorSpace = T.SRGBColorSpace;
   foliage.needsUpdate = true;
   const crowns = new Set<T.BufferGeometry>();
@@ -178,6 +189,7 @@ export function landscape(
     crowns.add(geo);
     return geo;
   }
+  await breathe();
   const close = [0, 1, 2, 3].map((i) => canopy(i, false));
   const distant = [0, 1, 2, 3].map((i) => canopy(i, true));
   const bush = canopy(2, false, true),
@@ -268,6 +280,7 @@ export function landscape(
   const concrete = 0xcfc4bd,
     edge = 0xeee5dc;
   for (const [x, z, r] of pads) {
+    await breathe();
     place(disk, 0x897f87, x, 0.3, z, 25, 0.95, 25);
     place(disk, concrete, x, 0.84, z, 25.15, 0.32, 25.15);
     place(lawn, 0x819342, x, 1, z, 23.75, 0.21, 23.75);
@@ -322,6 +335,7 @@ export function landscape(
       }
     }
   }
+  await breathe();
   // Each inscription lies on a stone tablet set into the entrance apron.
   pads.forEach(([x, z], index) => {
     const art = document.createElement("canvas");
@@ -426,6 +440,7 @@ export function landscape(
     bridge(x, z, 0, 0, 24.85, 6.85, 1.16);
     bridge(x, z, x * 2, z * 2, 24.82, Math.hypot(x, z) * 2 - 78, -1.2);
   }
+  await breathe();
   // Outer park and the curved waterfront promenade.
   ring(0, 0, 145, 67, 0.98, 0x566935);
   ring(0, 0, 82, 4, 1.01, concrete);
@@ -448,6 +463,7 @@ export function landscape(
       lamp(78.4 * Math.sin(b), 78.4 * Math.cos(b), 1);
     }
   }
+  await breathe();
   // Tapered grass clumps share one small mesh and one draw call.
   const tuft = new T.BufferGeometry();
   const blades = [];
@@ -488,6 +504,7 @@ export function landscape(
       );
     }
   }
+  await breathe();
   // Fine stone joints and warm recessed lighting around the paths.
   for (const [x, z] of pads) {
     for (let j = 0; j < 96; j++) {
@@ -530,6 +547,7 @@ export function landscape(
         place(box, 0x9d6241, x + d * dx, 1.61, z + d * dz, 1.7, 0.08, 0.158, a);
       }
     }
+  await breathe();
   // Repeated ornamental grasses and small flowering drifts along the walkways.
   const flowers = new T.IcosahedronGeometry(1, 0);
   for (const [cx, cz] of pads)
@@ -563,6 +581,7 @@ export function landscape(
   );
   scene.add(halo);
   for (const [g, b] of batches) {
+    await breathe();
     const mesh = new T.InstancedMesh(g, b.mat, b.colors.length);
     b.matrices.forEach((m, i) => {
       mesh.setMatrixAt(i, m);
@@ -603,6 +622,7 @@ export function landscape(
     scene.add(mesh);
   }
   for (const batch of [paths, lit]) {
+    await breathe();
     const mat = (batch === lit ? glow : stone).clone();
     mat.side = T.DoubleSide;
     mat.vertexColors = true;
@@ -612,11 +632,15 @@ export function landscape(
     batch.forEach((g) => g.dispose());
   }
   return {
+    skyline: map,
     panorama,
     foliage,
     bush,
     oak: close[0],
+    water,
     lake: water.material as T.ShaderMaterial,
+    /** What the water reflects is drawn here first. */
+    mirror: water.getRenderTarget(),
     waterFrame(time: number, cache: boolean) {
       const u = (water.material as T.ShaderMaterial).uniforms;
       u.cacheMask.value = cache ? 0 : 1;

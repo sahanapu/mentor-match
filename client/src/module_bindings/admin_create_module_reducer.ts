@@ -12,7 +12,6 @@ import {
 
 export default {
   trackId: __t.u64(),
-  position: __t.u32(),
   title: __t.string(),
-  contentMd: __t.string(),
+  content: __t.string(),
 };

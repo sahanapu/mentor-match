@@ -19,12 +19,16 @@ export default __t.row({
   id: __t.u64().primaryKey(),
   hostId: __t.u64().name("host_id"),
   title: __t.string(),
+  category: __t.string(),
   prompt: __t.string(),
+  requirements: __t.string(),
+  judging: __t.string(),
   field: __t.string(),
   get prizeKind() {
     return PrizeKind.name("prize_kind");
   },
   prizeText: __t.string().name("prize_text"),
+  spots: __t.u8(),
   deadline: __t.timestamp(),
   get status() {
     return CompetitionStatus;

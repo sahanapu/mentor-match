@@ -2,39 +2,60 @@
 //!
 //! - **Table**: stored data. Private unless marked `public`.
 //! - **Reducer**: a write that fully succeeds or fully rolls back.
-//! - **View**: read-only rows picked for the person asking.
-//! - **Procedure**: may call outside APIs (500 ms cap per request).
+//! - **View**: read-only rows picked for the person asking. Views can only read through an
+//!   index, so tables that a view lists in full have an indexed column such as `listed`.
+//! - **Procedure**: may call outside APIs (500 ms cap per request) and return a value.
 //!
-//! Functions that return `not_built("TASK-0NN")` or an empty list are stubs. They refuse
-//! or hide everything until their owner writes the logic, so a half-built module is safe.
-
-// Stub arguments are unused until the logic is written. Delete this line in TASK-044.
-#![allow(unused_variables)]
+//! Reducers reach a table through its trait (`user_account`), and views through a read-only
+//! twin (`user_account__view`), so some files import both.
+//!
+//! Every reducer that changes someone's data starts with a guard from `auth.rs`.
 
 use spacetimedb::{ReducerContext, SpacetimeType};
 
 pub mod admin;
 pub mod auth;
 pub mod booking;
+pub mod calls;
 pub mod chat;
+pub mod check;
 pub mod competitions;
 pub mod curriculum;
+pub mod directory;
+pub mod drafts;
 pub mod externships;
+pub mod forum;
 pub mod matching;
 pub mod notify;
+pub mod outreach;
 pub mod profiles;
+pub mod providers;
+pub mod recovery;
+pub mod removal;
+pub mod reports;
 pub mod requests;
 pub mod reviews;
+
+#[cfg(test)]
+mod tests;
 
 /// Settings passed in at publish time, never committed. See README, "Server settings".
 #[spacetimedb::env]
 pub struct Env {
     /// The account that registers with this email becomes the first admin.
     pub ADMIN_EMAIL: Option<String>,
-    /// Daily.co key for video rooms.
+    /// Daily.co key for backup video rooms.
     pub DAILY_API_KEY: Option<String>,
-    /// Resend key for email notifications.
+    /// Resend key for email notifications, and the address they come from.
     pub RESEND_API_KEY: Option<String>,
+    pub MAIL_FROM: Option<String>,
+    /// At least 32 random characters. Password reset emails need it to make codes nobody can guess.
+    pub CODE_SECRET: Option<String>,
+    /// Where the site lives, such as `https://example.com`. Used for links in emails.
+    pub SITE_URL: Option<String>,
+    /// Public ids that prove a Google or Apple token was made for this site.
+    pub GOOGLE_CLIENT_ID: Option<String>,
+    pub APPLE_CLIENT_ID: Option<String>,
 }
 
 /// What a user is allowed to do.
@@ -44,6 +65,10 @@ pub enum Role {
     Mentor,
     Company,
     Admin,
+}
+
+impl Role {
+    pub const ALL: [Role; 4] = [Role::Student, Role::Mentor, Role::Company, Role::Admin];
 }
 
 /// Education or career stage shown on a profile.
@@ -61,13 +86,8 @@ pub enum Visibility {
     Private,
 }
 
-/// Placeholder result for a reducer whose logic is not written yet.
-pub(crate) fn not_built(task: &str) -> Result<(), String> {
-    Err(format!("Not built yet ({task})"))
-}
-
 /// Runs once, when the database is first created.
 #[spacetimedb::reducer(init)]
-pub fn init(ctx: &ReducerContext) {
+pub fn init(_ctx: &ReducerContext) {
     log::info!("MentorshipMatch database created");
 }

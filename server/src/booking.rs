@@ -1,7 +1,15 @@
-//! Mentor availability, bookings and video rooms. TASK-018, TASK-031, TASK-033.
+//! Mentor availability, sessions and video rooms. TASK-018, TASK-031, TASK-033.
 
-use crate::not_built;
-use spacetimedb::{ProcedureContext, ReducerContext, SpacetimeType, Timestamp, ViewContext};
+use crate::auth::{require_role, require_user, viewer};
+use crate::calls::call_signal;
+use crate::notify::{tell, EmailKind};
+use crate::requests::{mentor_request, RequestStatus};
+use crate::{check, Role};
+use spacetimedb::{
+    ProcedureContext, ReducerContext, SpacetimeType, Table, TimeDuration, Timestamp, ViewContext,
+};
+
+const MINUTE: i64 = 60_000_000;
 
 /// How a session happens.
 #[derive(SpacetimeType, Clone, Copy, Debug, PartialEq, Eq)]
@@ -10,15 +18,17 @@ pub enum SessionMode {
     Chat,
 }
 
-/// Where a booking stands.
+/// Where a booking stands. `Proposed` means the mentor picked the time and the student has
+/// not answered yet.
 #[derive(SpacetimeType, Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BookingStatus {
     Scheduled,
     Completed,
     Cancelled,
+    Proposed,
 }
 
-/// Whether a mentor is taking requests, and how many at once.
+/// Whether a mentor is taking requests, and how many can wait at once.
 #[spacetimedb::table(accessor = mentor_settings, public)]
 pub struct MentorSettings {
     #[primary_key]
@@ -42,6 +52,7 @@ pub struct AvailabilitySlot {
 
 /// A session booked in one slot. Private: seen by the two people in it.
 #[spacetimedb::table(accessor = booking)]
+#[derive(Clone)]
 pub struct Booking {
     #[primary_key]
     #[auto_inc]
@@ -55,73 +66,405 @@ pub struct Booking {
     pub student_id: u64,
     #[index(btree)]
     pub mentor_id: u64,
+    /// Copied from the slot, because a mentor may delete a slot after a cancelled session.
+    pub starts_at: Timestamp,
+    pub ends_at: Timestamp,
+    pub topic: String,
     pub mode: SessionMode,
     pub video_url: Option<String>,
+    /// Notes both people can edit.
+    pub notes: String,
+    #[index(btree)]
     pub status: BookingStatus,
     pub created_at: Timestamp,
 }
 
-/// Set whether the mentor takes requests and how many (1-20). TASK-018.
+impl Booking {
+    pub fn includes(&self, user_id: u64) -> bool {
+        self.student_id == user_id || self.mentor_id == user_id
+    }
+
+    /// Booked or proposed, and not over yet.
+    pub fn is_open(&self) -> bool {
+        matches!(
+            self.status,
+            BookingStatus::Scheduled | BookingStatus::Proposed
+        )
+    }
+}
+
+/// Load a booking and check that the caller is one of its two people.
+pub fn my_booking(ctx: &ReducerContext, booking_id: u64) -> Result<(Booking, u64), String> {
+    let me = require_user(ctx)?;
+    let booking = ctx
+        .db
+        .booking()
+        .id()
+        .find(booking_id)
+        .ok_or("Session not found.")?;
+    if !booking.includes(me.id) {
+        return Err("That isn't your session.".into());
+    }
+    Ok((booking, me.id))
+}
+
+/// Set whether the mentor takes requests and how many can wait (1-20).
 #[spacetimedb::reducer]
 pub fn set_mentor_settings(
     ctx: &ReducerContext,
     accepting: bool,
     max_open_requests: u8,
 ) -> Result<(), String> {
-    not_built("TASK-018")
+    let me = require_role(ctx, &[Role::Mentor])?;
+    if !(1..=20).contains(&max_open_requests) {
+        return Err("Choose a limit from 1 to 20.".into());
+    }
+    let settings = MentorSettings {
+        user_id: me.id,
+        accepting,
+        max_open_requests,
+    };
+    ctx.db.mentor_settings().user_id().delete(me.id);
+    ctx.db.mentor_settings().insert(settings);
+    Ok(())
 }
 
-/// Open a time slot. TASK-018: 15-120 minutes, in the future, no overlap.
+/// One time a mentor wants to open.
+#[derive(SpacetimeType, Clone, Copy, Debug)]
+pub struct SlotTime {
+    pub starts_at: Timestamp,
+    pub ends_at: Timestamp,
+}
+
+/// Open one or more time slots, such as the same hour for 8 weeks. All of them are saved, or none.
+/// Works during setup too, because that's where mentors add their first times.
 #[spacetimedb::reducer]
-pub fn add_slot(
-    ctx: &ReducerContext,
-    starts_at: Timestamp,
-    ends_at: Timestamp,
-) -> Result<(), String> {
-    not_built("TASK-018")
+pub fn add_slots(ctx: &ReducerContext, times: Vec<SlotTime>) -> Result<(), String> {
+    let me = require_role(ctx, &[Role::Mentor])?;
+    if times.is_empty() || times.len() > 12 {
+        return Err("Add from 1 to 12 times at once.".into());
+    }
+    for time in times {
+        open_slot(ctx, me.id, time)?;
+    }
+    Ok(())
 }
 
-/// Remove an open slot. TASK-018: the mentor's own, not booked.
+/// Save one slot: 15 to 120 minutes, in the future, not on top of another slot.
+fn open_slot(ctx: &ReducerContext, mentor_id: u64, time: SlotTime) -> Result<(), String> {
+    let SlotTime { starts_at, ends_at } = time;
+    check::upcoming("time", ctx.timestamp, starts_at)?;
+    let start = starts_at.to_micros_since_unix_epoch();
+    let end = ends_at.to_micros_since_unix_epoch();
+    if !(15 * MINUTE..=120 * MINUTE).contains(&end.saturating_sub(start)) {
+        return Err("A slot lasts from 15 minutes to 2 hours.".into());
+    }
+    let slots = ctx.db.availability_slot().mentor_id().filter(mentor_id);
+    let coming: Vec<_> = slots.filter(|slot| slot.ends_at > ctx.timestamp).collect();
+    check::limit(
+        coming.len(),
+        200,
+        "You have 200 open times. Remove some first.",
+    )?;
+    if coming
+        .iter()
+        .any(|slot| slot.starts_at < ends_at && starts_at < slot.ends_at)
+    {
+        return Err("One of these times is on top of a time you already have.".into());
+    }
+    ctx.db.availability_slot().insert(AvailabilitySlot {
+        id: 0,
+        mentor_id,
+        starts_at,
+        ends_at,
+        booked: false,
+    });
+    Ok(())
+}
+
+/// Remove one of the mentor's own open slots.
 #[spacetimedb::reducer]
 pub fn remove_slot(ctx: &ReducerContext, slot_id: u64) -> Result<(), String> {
-    not_built("TASK-018")
+    let me = require_role(ctx, &[Role::Mentor])?;
+    let slot = ctx
+        .db
+        .availability_slot()
+        .id()
+        .find(slot_id)
+        .ok_or("Slot not found.")?;
+    if slot.mentor_id != me.id {
+        return Err("That isn't your slot.".into());
+    }
+    if slot.booked {
+        return Err("Someone booked this time. Cancel the session first.".into());
+    }
+    ctx.db.availability_slot().id().delete(slot_id);
+    Ok(())
 }
 
-/// Book a slot. TASK-031: accepted request, slot belongs to that mentor; mark the slot booked
-/// in the same transaction; "That time was just taken." when someone else won.
+/// Book a slot. The student's booking is final; the mentor's waits for the student.
+///
+/// Reducers run one at a time and commit all at once, so when two students want one slot the
+/// second always sees `booked == true`.
 #[spacetimedb::reducer]
 pub fn book_session(
     ctx: &ReducerContext,
     request_id: u64,
     slot_id: u64,
     mode: SessionMode,
+    topic: String,
 ) -> Result<(), String> {
-    not_built("TASK-031")
+    let me = require_role(ctx, &[Role::Student, Role::Mentor])?;
+    let topic = check::text("Agenda", &topic, 1, 150)?;
+    let request = ctx
+        .db
+        .mentor_request()
+        .id()
+        .find(request_id)
+        .ok_or("Request not found.")?;
+    if !request.includes(me.id) || request.status != RequestStatus::Accepted {
+        return Err("You can only book during an accepted mentorship.".into());
+    }
+    let mut slot = ctx
+        .db
+        .availability_slot()
+        .id()
+        .find(slot_id)
+        .ok_or("That time is gone.")?;
+    if slot.mentor_id != request.mentor_id {
+        return Err("That time belongs to another mentor.".into());
+    }
+    if slot.booked {
+        return Err("That time was just taken.".into());
+    }
+    if slot.starts_at <= ctx.timestamp {
+        return Err("That time has passed.".into());
+    }
+    let busy = ctx
+        .db
+        .booking()
+        .student_id()
+        .filter(request.student_id)
+        .any(|other| {
+            other.is_open() && other.starts_at < slot.ends_at && slot.starts_at < other.ends_at
+        });
+    if busy {
+        return Err("The student already has a session at that time.".into());
+    }
+    let by_student = me.id == request.student_id;
+    let booking = ctx.db.booking().insert(Booking {
+        id: 0,
+        request_id,
+        slot_id,
+        student_id: request.student_id,
+        mentor_id: request.mentor_id,
+        starts_at: slot.starts_at,
+        ends_at: slot.ends_at,
+        topic,
+        mode,
+        video_url: None,
+        notes: String::new(),
+        status: if by_student {
+            BookingStatus::Scheduled
+        } else {
+            BookingStatus::Proposed
+        },
+        created_at: ctx.timestamp,
+    });
+    slot.booked = true;
+    ctx.db.availability_slot().id().update(slot);
+    if by_student {
+        let kind = EmailKind::BookingMade;
+        tell(ctx, kind, booking.id, me.id, booking.mentor_id);
+    }
+    Ok(())
 }
 
-/// Cancel a booking and free its slot. TASK-031.
+/// Give a booking's slot back so someone else can take it.
+pub fn free_slot(ctx: &ReducerContext, slot_id: u64) {
+    if let Some(mut slot) = ctx.db.availability_slot().id().find(slot_id) {
+        slot.booked = false;
+        ctx.db.availability_slot().id().update(slot);
+    }
+}
+
+/// The student accepts or declines a time the mentor proposed.
+#[spacetimedb::reducer]
+pub fn respond_proposal(ctx: &ReducerContext, booking_id: u64, accept: bool) -> Result<(), String> {
+    let (mut booking, me) = my_booking(ctx, booking_id)?;
+    if booking.status != BookingStatus::Proposed || booking.student_id != me {
+        return Err("There is nothing to answer here.".into());
+    }
+    if accept && booking.starts_at <= ctx.timestamp {
+        return Err("That time has passed.".into());
+    }
+    booking.status = if accept {
+        BookingStatus::Scheduled
+    } else {
+        BookingStatus::Cancelled
+    };
+    if accept {
+        let kind = EmailKind::BookingMade;
+        tell(ctx, kind, booking_id, me, booking.mentor_id);
+    } else {
+        free_slot(ctx, booking.slot_id);
+    }
+    ctx.db.booking().id().update(booking);
+    Ok(())
+}
+
+/// Cancel a session that has not started yet, and free its slot. One that started can only be
+/// finished, so nobody can cancel it afterward to avoid a review.
 #[spacetimedb::reducer]
 pub fn cancel_booking(ctx: &ReducerContext, booking_id: u64) -> Result<(), String> {
-    not_built("TASK-031")
+    let (booking, _) = my_booking(ctx, booking_id)?;
+    if !booking.is_open() {
+        return Err("This session is already over.".into());
+    }
+    if booking.status == BookingStatus::Scheduled && booking.starts_at <= ctx.timestamp {
+        return Err("This session already started. Finish it instead.".into());
+    }
+    close(ctx, booking, BookingStatus::Cancelled);
+    Ok(())
 }
 
-/// Mark a booking done, which unlocks reviews. TASK-031: only after the slot ends.
+/// Finish a session one way or the other. A cancelled one gives its slot back.
+fn close(ctx: &ReducerContext, mut booking: Booking, status: BookingStatus) {
+    if status == BookingStatus::Cancelled {
+        free_slot(ctx, booking.slot_id);
+    }
+    ctx.db.call_signal().booking_id().delete(booking.id);
+    booking.status = status;
+    ctx.db.booking().id().update(booking);
+}
+
+/// Close every open session of a mentorship that is ending. One that already started counts
+/// as done, so both people can still review it.
+pub fn close_sessions(ctx: &ReducerContext, request_id: u64) {
+    let open: Vec<Booking> = ctx
+        .db
+        .booking()
+        .request_id()
+        .filter(request_id)
+        .filter(Booking::is_open)
+        .collect();
+    for booking in open {
+        let happened =
+            booking.status == BookingStatus::Scheduled && booking.starts_at <= ctx.timestamp;
+        let status = if happened {
+            BookingStatus::Completed
+        } else {
+            BookingStatus::Cancelled
+        };
+        close(ctx, booking, status);
+    }
+}
+
+/// Mark a session done, which unlocks reviews. Only after it has started.
 #[spacetimedb::reducer]
 pub fn complete_booking(ctx: &ReducerContext, booking_id: u64) -> Result<(), String> {
-    not_built("TASK-031")
+    let (booking, _) = my_booking(ctx, booking_id)?;
+    if booking.status != BookingStatus::Scheduled {
+        return Err("This session is already over.".into());
+    }
+    if ctx.timestamp < booking.starts_at {
+        return Err("This session hasn't started yet.".into());
+    }
+    close(ctx, booking, BookingStatus::Completed);
+    Ok(())
 }
 
-/// Create the video room for a booking.
+/// Save the notes both people share. They can't change once the mentorship is over, so they
+/// can't be used to reach someone who left.
+#[spacetimedb::reducer]
+pub fn save_notes(ctx: &ReducerContext, booking_id: u64, notes: String) -> Result<(), String> {
+    let (mut booking, _) = my_booking(ctx, booking_id)?;
+    let request = ctx.db.mentor_request().id().find(booking.request_id);
+    if !request.is_some_and(|request| request.status == RequestStatus::Accepted) {
+        return Err("This mentorship is over, so its notes can't change.".into());
+    }
+    booking.notes = check::text("Notes", &notes, 0, 4_000)?;
+    ctx.db.booking().id().update(booking);
+    Ok(())
+}
+
+/// Create a backup video room for a session, for networks that block the built-in call.
 ///
-/// TASK-033: check the caller is in the booking, POST to Daily `/v1/rooms`, then save
-/// `video_url` in one short transaction. If the call fails, save a Jitsi link instead.
+/// With `DAILY_API_KEY` set this makes a private Daily.co room. Without it, or when Daily
+/// does not answer in time, it saves a Jitsi link. Its name ends in `secret`, a random code the
+/// caller's browser made, so nobody else can guess it.
 #[spacetimedb::procedure]
-pub fn create_video_room(ctx: &mut ProcedureContext, booking_id: u64) -> Result<(), String> {
-    not_built("TASK-033")
+pub fn create_video_room(
+    ctx: &mut ProcedureContext,
+    booking_id: u64,
+    secret: String,
+) -> Result<(), String> {
+    let secret = check::secret(&secret)?;
+    // Never hold a transaction open while waiting on the network: read, call, then write.
+    let booking = ctx.try_with_tx(|tx| my_booking(tx, booking_id).map(|(booking, _)| booking))?;
+    if booking.status != BookingStatus::Scheduled || booking.mode != SessionMode::Video {
+        return Err("This session has no video room.".into());
+    }
+    if booking.video_url.is_some() {
+        return Ok(());
+    }
+    let expires = booking.ends_at + TimeDuration::from_micros(60 * MINUTE);
+    let from_daily = match ctx.env.get("DAILY_API_KEY") {
+        Some(key) => daily_room(ctx, &key, expires),
+        None => None,
+    };
+    let url = match from_daily {
+        Some(url) => url,
+        None => format!("https://meet.jit.si/MentorshipMatch-{booking_id}-{secret}"),
+    };
+    ctx.try_with_tx(|tx| {
+        let (mut booking, _) = my_booking(tx, booking_id)?;
+        // The other person may have made one while we waited. Keep theirs.
+        booking.video_url.get_or_insert(url.clone());
+        tx.db.booking().id().update(booking);
+        Ok(())
+    })
 }
 
-/// Bookings the caller is part of. TASK-031.
+/// Ask Daily.co for a room that closes an hour after the session. `None` on any failure.
+fn daily_room(ctx: &mut ProcedureContext, key: &str, expires: Timestamp) -> Option<String> {
+    let body = serde_json::json!({
+        "properties": { "exp": expires.to_micros_since_unix_epoch() / 1_000_000 }
+    });
+    let request = spacetimedb::http::Request::builder()
+        .method("POST")
+        .uri("https://api.daily.co/v1/rooms")
+        .header("Authorization", format!("Bearer {key}"))
+        .header("Content-Type", "application/json")
+        .body(body.to_string())
+        .ok()?;
+    let response = match ctx.http.send(request) {
+        Ok(response) if response.status().is_success() => response,
+        Ok(response) => {
+            log::warn!("Daily returned {}", response.status());
+            return None;
+        }
+        Err(error) => {
+            log::warn!("Daily did not answer: {error}");
+            return None;
+        }
+    };
+    let room: serde_json::Value =
+        serde_json::from_str(&response.into_body().into_string().ok()?).ok()?;
+    room["url"].as_str().map(String::from)
+}
+
+/// Sessions one user is part of. Other views build on this.
+pub fn bookings_of(ctx: &ViewContext, user_id: u64) -> Vec<Booking> {
+    let as_student = ctx.db.booking().student_id().filter(user_id);
+    let as_mentor = ctx.db.booking().mentor_id().filter(user_id);
+    as_student.chain(as_mentor).collect()
+}
+
+/// Sessions the caller is part of.
 #[spacetimedb::view(accessor = my_bookings, public)]
 pub fn my_bookings(ctx: &ViewContext) -> Vec<Booking> {
-    Vec::new()
+    viewer(ctx)
+        .map(|me| bookings_of(ctx, me.id))
+        .unwrap_or_default()
 }

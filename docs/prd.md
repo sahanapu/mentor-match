@@ -45,7 +45,7 @@ flowchart LR
 | Frontend | React + Vite + TypeScript, Tailwind CSS | Team's most recent stack; static build on Vercel |
 | Backend | SpacetimeDB Rust module (reducers + procedures) + 1 Vercel function | Reducers are the server-side logic; procedures call outside APIs; AI call needs more than 500 ms so it runs on Vercel |
 | Database | SpacetimeDB (Maincloud) | Relational tables, SQL subscriptions, live updates |
-| Auth | Custom email + password in the module (argon2) | Rubric scores hashing and role-based access; code stays the team's own |
+| Auth | Custom email + password in the module (argon2), plus optional Google and Apple sign-in | Rubric scores hashing and role-based access; code stays the team's own. No auth service or library |
 | Payments | None | Free product for a nonprofit client |
 
 ### Stack Integration Guide
@@ -55,7 +55,7 @@ Setup order:
 3. **Bindings:** `spacetime generate --lang typescript --out-dir client/src/module_bindings --module-path server` after every schema change. Commit the bindings.
 4. **Client:** Vite React TS app in `client/` using the `spacetimedb` npm SDK. One connection module (`client/src/lib/conn.ts`) owns connect, reconnect with backoff, token storage and subscription setup.
 5. **Vercel function:** `api/draft-request.ts` at repo root (Vercel picks up `/api`).
-6. **Secrets for procedures:** `DAILY_API_KEY`, `RESEND_API_KEY` and `ADMIN_EMAIL` are module environment settings (`Env` in `server/src/lib.rs`), read from the shell by `spacetime publish`. Never commit them. Works locally; Maincloud check pending (`docs/spikes.md`).
+6. **Secrets for procedures:** `DAILY_API_KEY`, `RESEND_API_KEY`, `SITE_URL`, `ADMIN_EMAIL`, `GOOGLE_CLIENT_ID` and `APPLE_CLIENT_ID` are module environment settings (`Env` in `server/src/lib.rs`), read from the shell by `spacetime publish`. Never commit them. Works locally; Maincloud check pending (`docs/spikes.md`).
 
 Environment variables:
 | Variable | Where | Purpose |
@@ -64,6 +64,7 @@ Environment variables:
 | `VITE_STDB_DB` | Vercel + `.env.local` | Database name |
 | `ANTHROPIC_API_KEY` | Vercel only (server) | Claude API for drafts |
 | `ALLOWED_ORIGIN` | Vercel only | Origin check for `/api/draft-request` |
+| `VITE_GOOGLE_CLIENT_ID`, `VITE_APPLE_CLIENT_ID` | Vercel + `.env.local` | Optional. Show the Google and Apple buttons |
 
 Gotchas (from the SDK source and past SpacetimeDB work):
 - **Reducers cannot make network calls.** Procedures can (`#[spacetimedb::procedure]`, `ctx.http`), are stable in 2.x, and every outside request is capped at **500 ms**. Procedures are not automatically transactional: call the API first, then write the result in one short transaction; never hold a transaction open across a request.
@@ -126,6 +127,8 @@ TLS everywhere (`wss://`, `https://`). Passwords hashed with argon2id in the mod
 
 ## 3. Data Model
 
+> **Changed Dec 25:** the full, current list of tables and fields is `docs/diagrams/database.md`, which matches the Rust code. The listing below is the original plan. Added since: `resume`, `professor`, `saved_person`, `forum_post`, `forum_reply`, `mentor_invite`, `password_reset`, `provider_login`, `provider_attempt`, `call_signal`, `draft_use` and `email_sent`. `profile` is now private and served by the `profiles` view to signed-in members.
+
 All tables are private unless marked `public`. Syntax follows SpacetimeDB 2.x as used in the team's existing module (`#[spacetimedb::table(accessor = name, public)]`); confirm `#[auto_inc]`, `#[unique]` and `#[index(btree)]` names against the 2.x docs.
 
 ```rust
@@ -184,7 +187,7 @@ Remaining tables (same conventions; `id: u64` auto-increment primary key, `creat
 | `email_job` | private | scheduled_id, scheduled_at, kind {RequestSent, RequestAccepted, BookingMade}, ref_id; a queue that runs `notify_email` |
 
 ### Relationships
-- `user_account` 1:1 `profile`, `profile_detail`, `mentor_settings` (by `user_id`). Deleting an account is a soft suspend; rows stay for audit.
+- `user_account` 1:1 `profile`, `profile_detail`, `mentor_settings` (by `user_id`). Suspending keeps every row. Deleting an account removes its rows and everything that depends on them; only the audit log stays.
 - `profile` M:N `interest` through `profile_interest` (no repeated interest strings).
 - `mentor_request` N:1 student and N:1 mentor; 1:N `message`; 1:N `booking`.
 - `booking` N:1 `availability_slot` (one active booking per slot, enforced in the reducer); 1:N `review` (one per side).
@@ -203,20 +206,31 @@ RPC over the SpacetimeDB WebSocket. **Reducers** are transactional writes (all o
 | Name | Kind | Args | Allowed | Behavior / errors |
 |---|---|---|---|---|
 | `register` | reducer | email, password, role (Student/Mentor/Company), display_name, level | anyone | Validates email format, password ≥ 10 chars with a letter and digit; argon2id hash; creates account, profile, session. Errors: "Email already registered" |
-| `login` | reducer | email, password | anyone | Verifies hash; 5 failures lock 15 min; binds `ctx.sender()` to account. Generic error "Email or password is wrong" |
+| `login` | procedure | email, password | anyone | Verifies hash; 5 failures lock 15 min; binds `ctx.sender()` to account. Generic error "Email or password is wrong" |
 | `logout` | reducer | - | signed in | Deletes this identity's session |
 | `change_password` | reducer | old, new | signed in | Re-verifies old password |
+| `logout_others` | reducer | none | signed in | Ends every other session of this account |
+| `request_password_reset` | reducer | email | anyone | Emails a link that works once, for one hour, at most every 5 min. Same answer whether or not the email has an account |
+| `reset_password` | reducer | code, new password | the link's code | Checks the hashed code, logs out other browsers, signs in |
+| `admin_save_reset_code` | reducer | user_id, secret | Admin | Saves the hash of a code the admin's browser made, for a reset link to pass on when email isn't set up. Written to the audit log |
+| `delete_my_account` | reducer | password | signed in, not admins | Deletes the account and everything that depends on it |
 | `update_profile` | reducer | headline, field, org, bio, career_goals, bio_visibility, goals_visibility | owner | Length limits: headline 80, bio 1,000, goals 500 |
-| `set_interests` | reducer | names: Vec<String> | owner | 1-8 interests, each 2-40 chars, normalized to lowercase; creates missing `interest` rows |
+| `set_tags` | reducer | kind (Interest/Skill), names: Vec<String> | owner | Up to 8 of each kind, each 2-40 chars; capitals are ignored when comparing; creates missing `interest` rows |
+| `finish_onboarding` | reducer | - | owner | Refuses until the profile is complete enough. Mentors stay hidden from students until then |
+| `begin_provider_sign_in` / `finish_provider_sign_in` | reducer | nonce / display_name | anyone / the provider's token | Google and Apple sign-in. Checks the token's issuer, audience and one-time code |
+| `use_draft` | reducer | - | Student | Called by the Vercel function. 10 AI drafts in 24 hours |
+| `send_signal` | reducer | booking_id, kind, payload | booking party | Short messages two browsers use to start a direct video call |
+| `create_post` / `create_reply` | reducer | fields | signed in | Community Commons discussions |
 | `set_mentor_settings` | reducer | accepting, max_open_requests (1-20) | Mentor | |
-| `add_slot` / `remove_slot` | reducer | starts_at, ends_at / id | Mentor (own) | 15-120 min, in the future, no overlap; cannot remove booked |
+| `add_slots` / `remove_slot` | reducer | 1 to 12 times / id | Mentor (own) | 15-120 min, within the next year, no overlap; all of them are saved or none; cannot remove booked |
 | `save_draft` | reducer | mentor_id, project_summary, draft_text | Student | Stores the edited AI draft |
 | `send_request` | reducer | mentor_id, project_summary, note | Student | Mentor must be accepting and under `max_open_requests`; one pending request per pair |
 | `respond_request` | reducer | request_id, accept | Mentor (own) | Pending only |
 | `withdraw_request` | reducer | request_id | Student (own) | Pending only |
+| `end_mentorship` | reducer | request_id | request parties | Accepted only. Closes the chat, cancels sessions that haven't started; the student may ask again |
 | `book_session` | reducer | request_id, slot_id, mode | Student (own, Accepted) | Marks slot booked in the same transaction; then client calls `create_video_room` for Video |
-| `create_video_room` | procedure | booking_id | booking party | POST Daily.co `/v1/rooms` (500 ms cap), then writes `video_url` |
-| `cancel_booking` / `complete_booking` | reducer | booking_id | booking party | Cancel frees the slot; complete only after `ends_at` |
+| `create_video_room` | procedure | booking_id, secret | booking party | POST Daily.co `/v1/rooms` (500 ms cap), then writes `video_url` |
+| `cancel_booking` / `complete_booking` | reducer | booking_id | booking party | Cancel frees the slot, and only works before the session starts; complete only after it starts |
 | `send_message` | reducer | request_id, body | request parties | Accepted requests only; 1-2,000 chars |
 | `leave_review` | reducer | booking_id, rating, comment, visibility | booking party | Completed bookings only; one per side; updates `profile.avg_rating_x10` |
 | `flag_content` | reducer | target_kind, target_id, reason | signed in | Reason 5-500 chars; one open flag per reporter and target |
@@ -225,17 +239,28 @@ RPC over the SpacetimeDB WebSocket. **Reducers** are transactional writes (all o
 | `submit_entry` / `score_submission` | reducer | competition_id, link, summary / submission_id, score, placement | Student / host | One entry per student; link must be https |
 | `post_externship` / `apply_externship` / `decide_application` | reducer | fields | Company / Student / Company | Statement 50-1,500 chars |
 | `submit_quiz` | reducer | module_id, answers: Vec<u8> | Student | Server scores; ≥ 80% passes; last module passed awards track badge |
-| `admin_*` | reducer | `set_user_status`, `set_role`, `edit_profile`, `delete_review`, `resolve_flag`, `create_track`/`module`/`question` | Admin | Every call writes `audit_log`; client confirms destructive actions |
+| `admin_*` | reducer | `add_user`, `delete_user`, `set_user_status`, `set_role`, `edit_profile`, `delete_content`, `resolve_flag`, `create_track`/`module`/`question`, `edit_track`/`module`, `import_mentors`/`professors` | Admin | Every call writes `audit_log`; client confirms destructive actions. Suspending someone or changing their role ends their mentorships, sessions and open listings. Deleting content closes the reports about it |
 | `my_account`, `my_requests`, `my_bookings`, `my_messages`, `my_drafts`, `visible_reviews`, `visible_profile_details`, `my_submissions`, `host_submissions`, `my_applications`, `company_applications`, `quiz_prompts`, `my_quiz_attempts`, `mentor_recommendations` | views | - | caller-scoped | Filter by `ctx.sender()` |
 | `admin_users`, `admin_flags`, `admin_audit`, `admin_reports` | views | - | Admin | Reports: signups per week by role, requests sent/accepted, sessions completed, average rating, open flags |
 
-**`mentor_recommendations` scoring** (explainable for judges): +3 per shared interest, +2 same field, +2 if accepting with open capacity, +1 per 0.5 average rating above 3.0, +1 if a slot exists in the next 14 days; top 10 with a `reason` string naming the biggest factors.
+**`mentor_recommendations` scoring** (explainable for judges, code in `server/src/matching.rs`): four scores from 0 to 100, each "what share of their words are also in yours", matching the four numbers on Mustafa's mentor cards. The total is their average.
+
+| Score | The mentor's words | The student's words |
+|---|---|---|
+| Résumé | skills | résumé |
+| Expertise | field and skills | skills and interests |
+| Topic | interests | interests |
+| Career | job title | career goals |
+
+A `reason` line names the strongest thing they share. Mentors who aren't accepting or are full are marked, not hidden.
 
 **Vercel function `POST /api/draft-request`**
 ```
 Body: { mentorName: string, mentorField: string, mentorInterests: string[], studentInterests: string[], projectSummary: string (20-800 chars), goal: string (≤ 300) }
 Response 200: { draft: string }   // 90-150 words, plain text
-Response 400: { error: "Invalid input" }   403: { error: "Forbidden origin" }   502: { error: "Draft unavailable, write your own note" }
+Header: Authorization: Bearer <the student's SpacetimeDB token>
+Response 400: { error: "Invalid input" }   401: not logged in   403: { error: "Forbidden origin" }
+Response 429: today's drafts are used up   502: { error: "Draft unavailable, write your own note" }
 ```
 Implementation: `import Anthropic from "@anthropic-ai/sdk"`, `const client = new Anthropic()` (reads `ANTHROPIC_API_KEY`), `client.beta.messages.create({ model: "claude-opus-5-5", max_tokens: 4000, output_config: { effort: "low" }, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default", system, messages })`. Read text blocks only; treat `stop_reason === "refusal"` as 502. Catch `Anthropic.RateLimitError` then `Anthropic.APIError`. No email addresses or full names beyond the mentor's display name are sent.
 
@@ -283,12 +308,12 @@ Implementation: `import Anthropic from "@anthropic-ai/sdk"`, `const client = new
 | FR-012 | Flagging | P0 | Flag any user content; one open flag per reporter and target | US-013 |
 | FR-013 | Admin panel | P0 | Password-protected, Admin role only; add, edit, delete users and content; resolve flags; confirmation on destructive actions | US-014 |
 | FR-014 | Audit log | P0 | Every admin action recorded and viewable | US-014 |
-| FR-015 | Admin reports | P0 | Interactive charts (recharts) from live data; numbers match SQL counts | US-014 |
+| FR-015 | Admin reports | P0 | Interactive charts (our own SVG) from live data; numbers match SQL counts | US-014 |
 | FR-016 | Required site credits | P0 | Footer on every page: chapter, team names, theme, school, city, state, year | - |
 | FR-017 | Recommendations | P1 | Scoring per §4 with reasons | US-004 |
 | FR-018 | AI-drafted request | P1 | Per §4 function; draft saved and editable; fallback path | US-005 |
 | FR-019 | Video rooms | P1 | Procedure creates Daily room; fallback: Jitsi link if the call fails | US-007 |
-| FR-020 | Email notifications | P1 | On request sent, accepted, booking made; never blocks the action | US-006 |
+| FR-020 | Email notifications | P1 | On request sent, accepted, booking made; never blocks the action. At most one of each kind an hour from the same person to the same person, and 20 a day per sender. No text that a member wrote, except names | US-006 |
 | FR-021 | Competitions | P1 | Create, submit, score, close with placement badges | US-010 |
 | FR-022 | Externships | P2 | Post, apply, decide; live status | US-011 |
 | FR-023 | Skill tracks and badges | P2 | Server-scored quizzes; answers never sent to clients | US-012 |
@@ -355,6 +380,8 @@ Every data screen has four states: **Loading** (skeleton cards matching the fina
 | Settings | `/settings` | Profile edit, visibility, password, log out |
 | Admin | `/admin/*` | Users, Flags (queue), Content, Reports (charts), Audit log, Tracks editor |
 | About | `/about`, `/works-cited` | How it works, safety, team, sources |
+
+> **Changed Dec 25:** the screens above now live inside the campus and its four centers. A profile is `/centers/mentorship?person=ID`, a mentorship with its chat and sessions is `/centers/mentorship?with=ID`, a session with its confirmation and notes is `/centers/conferences?item=ID`, and a password reset link opens `/reset`.
 
 ## 9. Design System
 

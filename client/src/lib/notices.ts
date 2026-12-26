@@ -1,0 +1,144 @@
+/** The Notifications panel: what is waiting for this person, and what changed. */
+import type { Member } from "./live";
+import { places } from "../places";
+import { DAY, ms, showSoon } from "./time";
+
+export type Notice = {
+  id: string;
+  title: string;
+  detail: string;
+  href: string;
+  /** True when the person has to do something. */
+  todo: boolean;
+  at: number;
+};
+
+const [hall, contests, conference] = places;
+
+export function notices(live: Member, now: number): Notice[] {
+  const { me, nameOf } = live;
+  const list: Notice[] = [];
+  const add = (
+    todo: boolean,
+    id: string,
+    at: number,
+    title: string,
+    detail: string,
+    href: string,
+  ) => list.push({ id, title, detail, href, todo, at });
+
+  for (const r of live.requests) {
+    const other = nameOf(r.studentId === me.id ? r.mentorId : r.studentId);
+    const page = "/centers/mentorship?tab=requests";
+    const asked =
+      (r.status.tag === "Pending" && r.mentorId === me.id) ||
+      (r.status.tag === "Invited" && r.studentId === me.id);
+    if (asked)
+      add(
+        true,
+        "request" + r.id,
+        ms(r.createdAt),
+        r.status.tag === "Invited"
+          ? other + " invited you to mentorship"
+          : other + " asked for mentorship",
+        "Accept or decline in " + hall,
+        page,
+      );
+    else if (r.respondedAt && now - ms(r.respondedAt) < 14 * DAY) {
+      const [title, detail, href] =
+        r.status.tag === "Accepted"
+          ? [
+              "You and " + other + " are matched",
+              "Book a session in " + conference,
+              "/centers/conferences?tab=schedule&with=" + r.id,
+            ]
+          : r.status.tag === "Ended"
+            ? [
+                "Your mentorship with " + other + " ended",
+                "You can still read your messages",
+                "/centers/mentorship?with=" + r.id,
+              ]
+            : ["The request with " + other + " was declined", hall, page];
+      add(false, "answer" + r.id, ms(r.respondedAt), title, detail, href);
+    }
+  }
+  for (const b of live.bookings) {
+    const other = nameOf(b.studentId === me.id ? b.mentorId : b.studentId);
+    const when = showSoon(b.startsAt, now);
+    const page = "/centers/conferences?item=" + b.id;
+    if (b.status.tag === "Proposed" && b.studentId === me.id)
+      add(
+        true,
+        "proposal" + b.id,
+        ms(b.createdAt),
+        other + " proposed a time",
+        b.topic + " · " + when,
+        page,
+      );
+    const reviewed = live.reviews.some(
+      (r) => r.bookingId === b.id && r.reviewerId === me.id,
+    );
+    if (b.status.tag === "Completed" && !reviewed)
+      add(
+        true,
+        "review" + b.id,
+        ms(b.endsAt),
+        "Review your session with " + other,
+        b.topic,
+        page,
+      );
+    const soon = ms(b.startsAt) - now < DAY && ms(b.endsAt) > now;
+    if (b.status.tag === "Scheduled" && soon)
+      add(
+        true,
+        "session" + b.id,
+        ms(b.startsAt),
+        "Session with " + other,
+        b.topic + " · " + when,
+        page,
+      );
+  }
+  const titleOf = (id: bigint) =>
+    live.competitions.find((c) => c.id === id)?.title ?? contests;
+  for (const s of live.mySubmissions)
+    if (s.score !== undefined)
+      add(
+        false,
+        "score" + s.id,
+        ms(s.createdAt),
+        titleOf(s.competitionId) + " was scored",
+        s.score + " out of 100",
+        "/centers/competitions?item=" + s.competitionId,
+      );
+  for (const s of live.hostSubmissions)
+    if (s.link && s.score === undefined)
+      add(
+        true,
+        "entry" + s.id,
+        ms(s.createdAt),
+        nameOf(s.studentId) + " submitted a project",
+        titleOf(s.competitionId),
+        "/centers/competitions?item=" + s.competitionId,
+      );
+  for (const a of live.companyApplications)
+    if (a.status.tag === "Submitted")
+      add(
+        true,
+        "application" + a.id,
+        ms(a.createdAt),
+        nameOf(a.studentId) + " applied",
+        live.externships.find((e) => e.id === a.externshipId)?.title ?? "",
+        "/centers/competitions?tab=externships",
+      );
+  for (const a of live.myApplications)
+    if (a.status.tag !== "Submitted")
+      add(
+        false,
+        "decision" + a.id,
+        ms(a.createdAt),
+        "Your application was " + a.status.tag.toLowerCase(),
+        live.externships.find((e) => e.id === a.externshipId)?.title ?? "",
+        "/centers/competitions?tab=externships",
+      );
+  return list.sort((a, b) => +b.todo - +a.todo || b.at - a.at);
+}

@@ -7,7 +7,10 @@ import { type Infer as __Infer } from "spacetimedb";
 
 // Import all procedure arg schemas
 import * as CreateVideoRoomProcedure from "../create_video_room_procedure";
+import * as LoginProcedure from "../login_procedure";
 
 export type CreateVideoRoomArgs = __Infer<typeof CreateVideoRoomProcedure.params>;
 export type CreateVideoRoomResult = __Infer<typeof CreateVideoRoomProcedure.returnType>;
+export type LoginArgs = __Infer<typeof LoginProcedure.params>;
+export type LoginResult = __Infer<typeof LoginProcedure.returnType>;
 

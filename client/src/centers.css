@@ -655,7 +655,7 @@ body:has(.atria) {
     display: grid;
     gap: 6px;
   }
-  input:not([type="checkbox"]),
+  input:not([type="checkbox"], [type="radio"]),
   textarea,
   form select {
     font: inherit;
@@ -665,7 +665,7 @@ body:has(.atria) {
     background: white;
     width: 100%;
   }
-  .find input:not([type="checkbox"]) {
+  .find input:not([type="checkbox"], [type="radio"]) {
     background: none;
     border: 0;
     padding: 0;

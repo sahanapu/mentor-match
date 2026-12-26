@@ -8,7 +8,7 @@ Built on [SpacetimeDB](https://spacetimedb.com). The database and the server log
 
 ## Status
 
-The frame is in place: every table, and a stub for every reducer, view and procedure. Stubs refuse all calls until their owner writes the logic. See `docs/product-roadmap.md`.
+A full working draft runs on the `feature/live-platform` branch: accounts, matching, requests, booking, video calls, chat, competitions, externships, workshops, discussions and the admin pages. AI wrote most of its code, so it can't merge until Sriyan (server) and Mustafa (client) have reviewed it, rewritten the feature logic and can explain it. `docs/AI-LOG.md` has the details, and `docs/product-roadmap.md` has the plan.
 
 ## Getting started
 
@@ -43,7 +43,7 @@ npm install
 npm run dev
 ```
 
-The page should say "Connected".
+You should see the campus with a "Join Atria" card. To fill your local database with sample people, competitions, externships and a workshop, run `npm run seed` in `client/`. It only works on a local server. It prints the password every sample account uses.
 
 After changing a table, or the arguments of a reducer, view or procedure, run `npm run gen` in `client/` and commit the result.
 
@@ -64,8 +64,36 @@ Set these in your shell when you publish. Never commit them. Publishing again wi
 | Name | What it does |
 |---|---|
 | `ADMIN_EMAIL` | The account that registers with this email becomes the first admin |
-| `DAILY_API_KEY` | Video rooms |
-| `RESEND_API_KEY` | Email notifications |
+| `GOOGLE_CLIENT_ID` | "Continue with Google". Use the same value for `VITE_GOOGLE_CLIENT_ID` in the client |
+| `APPLE_CLIENT_ID` | "Continue with Apple". Use the same value for `VITE_APPLE_CLIENT_ID` in the client |
+| `DAILY_API_KEY` | Backup video rooms, for when a direct call can't connect |
+| `RESEND_API_KEY` | Email notifications and password reset emails |
+| `MAIL_FROM` | The sender of those emails, such as `Atria <hello@example.com>`. Its domain must be verified in Resend. Without it, Resend only delivers to the owner of the key |
+| `SITE_URL` | The address of the site, such as `https://example.com`. Used for the link in password reset emails |
+| `CODE_SECRET` | Secret. At least 32 random characters, such as the output of `openssl rand -hex 32`. Password reset emails need it, because SpacetimeDB's random numbers start from the clock and could be guessed |
+
+Register the `ADMIN_EMAIL` account right after the first publish. Emails aren't verified, so whoever registers it first becomes the admin.
+
+### Google and Apple sign-in
+
+Both buttons stay hidden until their client ids are set. The ids are public, and there is no secret to store.
+
+**Google:** in the Google Cloud console, open Google Auth Platform, fill in the app's name and contact email, and create a client of type "Web application". Add these authorized redirect URIs: `http://localhost:5173/auth/callback` and `https://<your site>/auth/callback`. Publish the app so anyone can sign in, not only test users.
+
+**Apple:** needs a paid Apple Developer account and the live site, because Apple doesn't allow `localhost`. Create a Services ID with "Sign in with Apple" turned on, add the site's domain, and use `https://<your site>/auth/callback` as the return URL. The Services ID is the client id.
+
+### Vercel settings
+
+| Name | What it does |
+|---|---|
+| `VITE_STDB_HOST`, `VITE_STDB_DB` | Which SpacetimeDB database the site and the AI draft use |
+| `VITE_GOOGLE_CLIENT_ID`, `VITE_APPLE_CLIENT_ID` | Show the Google and Apple buttons |
+| `ANTHROPIC_API_KEY` | Secret. AI drafts of a request note |
+| `ALLOWED_ORIGIN` | The site's address, such as `https://example.org`. Only pages from there can ask for a draft |
+
+### Security headers
+
+`vercel.json` tells browsers which servers the site may talk to. If the database moves away from `maincloud.spacetimedb.com`, change the address there too, or the site can't connect. `'unsafe-eval'` has to stay, because the SpacetimeDB library builds small functions from our table names.
 
 ## Team
 

@@ -11,16 +11,11 @@ import {
 } from "spacetimedb";
 
 import {
-  PrizeKind,
+  CompetitionInput,
 } from "./types";
 
 export default {
-  title: __t.string(),
-  prompt: __t.string(),
-  field: __t.string(),
-  get prizeKind() {
-    return PrizeKind;
+  get input() {
+    return CompetitionInput;
   },
-  prizeText: __t.string(),
-  deadline: __t.timestamp(),
 };

@@ -13,3 +13,15 @@ spacetimedb = "=2.14.1"
 log = "0.4"
 # Password hashing for auth.rs. Parameters and timing are in docs/spikes.md.
 argon2 = { version = "0.5", default-features = false, features = ["alloc", "password-hash"] }
+# Reads the claims in a Google or Apple token, and builds the bodies sent to outside APIs.
+serde_json = "1"
+
+[dev-dependencies]
+# An in-memory database, so `cargo test` can run reducers and views without a server.
+spacetimedb = { version = "=2.14.1", features = ["test-utils", "unstable"] }
+# Not used by us. The test database breaks with newer versions of this one.
+icu_calendar = "~2.1"
+
+# The in-memory test database is large. Leaving out debug info keeps `target/` a few GB smaller.
+[profile.dev]
+debug = false

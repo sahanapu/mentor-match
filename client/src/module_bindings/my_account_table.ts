@@ -24,4 +24,5 @@ export default __t.row({
   get status() {
     return AccountStatus;
   },
+  hasPassword: __t.bool().name("has_password"),
 });

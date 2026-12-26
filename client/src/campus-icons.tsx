@@ -40,3 +40,6 @@ export const Menu = glyph("M4 7h16M4 12h11M4 17h16");
 export const PanelLeftClose = glyph("M4 5h16v14H4zm5 0v14m7-10-3 3 3 3");
 export const PanelLeftOpen = glyph("M4 5h16v14H4zm5 0v14m4-10 3 3-3 3");
 export const Send = glyph("m3 4 18 8-18 8 4-8zm4 8h14");
+export const Shield = glyph(
+  "M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM9 12l2 2 4-4",
+);

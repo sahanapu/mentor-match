@@ -21,10 +21,14 @@ export default __t.row({
   slotId: __t.u64().name("slot_id"),
   studentId: __t.u64().name("student_id"),
   mentorId: __t.u64().name("mentor_id"),
+  startsAt: __t.timestamp().name("starts_at"),
+  endsAt: __t.timestamp().name("ends_at"),
+  topic: __t.string(),
   get mode() {
     return SessionMode;
   },
   videoUrl: __t.option(__t.string()).name("video_url"),
+  notes: __t.string(),
   get status() {
     return BookingStatus;
   },

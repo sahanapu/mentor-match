@@ -12,5 +12,6 @@ import {
 
 export const params = {
   bookingId: __t.u64(),
+  secret: __t.string(),
 };
 export const returnType = __t.result(__t.unit(), __t.string())

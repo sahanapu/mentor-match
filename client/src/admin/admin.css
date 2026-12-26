@@ -1,0 +1,262 @@
+.atria.admin {
+  .numbers {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(148px, 1fr));
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+  .tableWrap {
+    overflow-x: auto;
+    padding: 8px 18px;
+    border-radius: 20px;
+    background: white;
+  }
+  form .tableWrap {
+    padding: 0;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  caption {
+    text-align: left;
+    padding: 10px 0;
+    font-weight: 620;
+  }
+  th,
+  td {
+    text-align: left;
+    padding: 11px 10px 11px 0;
+    border-bottom: 1px solid var(--line);
+    overflow-wrap: anywhere;
+  }
+  th {
+    font-size: 12px;
+    overflow-wrap: normal;
+    color: #56677a;
+  }
+  tr:last-child td {
+    border-bottom: 0;
+  }
+  td button {
+    min-height: 34px;
+  }
+  .quoted {
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: #f2f5f9;
+  }
+  .sheet select {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px;
+    background: white;
+    width: 100%;
+  }
+  .numbers .pane {
+    gap: 6px;
+    padding: 18px 16px;
+  }
+  .numbers strong {
+    font-size: 25px;
+    line-height: 1.2;
+    letter-spacing: -0.04em;
+    font-weight: 620;
+  }
+
+  .lessonTools {
+    padding: 14px 0 6px 18px;
+    border-left: 2px solid var(--line);
+  }
+
+  /* The charts. Each column is a button, so it works with a finger and with a keyboard. */
+  .charts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+  .chart {
+    margin: 0;
+    gap: 14px;
+  }
+  .chart h2 {
+    font-size: 18px;
+  }
+  .chart ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 13px;
+  }
+  .legend i,
+  .tip i {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 7px;
+    border-radius: 3px;
+  }
+  .graph,
+  .weeks {
+    margin-left: 30px;
+  }
+  .graph {
+    position: relative;
+    height: 190px;
+    margin-top: 8px;
+  }
+  .mark {
+    position: absolute;
+    left: 0;
+    right: 0;
+    border-top: 1px solid #e6ebf1;
+  }
+  .mark:first-child {
+    border-color: #b9c4d0;
+  }
+  .mark b {
+    position: absolute;
+    right: calc(100% + 8px);
+    top: -8px;
+    font-size: 11px;
+    line-height: 16px;
+    font-weight: 500;
+    white-space: nowrap;
+    color: #56677a;
+    font-variant-numeric: tabular-nums;
+  }
+  .bars {
+    position: absolute;
+    inset: 0;
+    display: flex;
+  }
+  .bars button {
+    flex: 1;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 2px;
+    min-height: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 8px 8px 0 0;
+    transition: none;
+  }
+  .bars button:hover,
+  .bars button:focus-visible {
+    background: #213d590d;
+  }
+  .bars button:active {
+    transform: none;
+  }
+  .bars i {
+    flex: 0 1 38%;
+    max-width: 22px;
+    border-radius: 4px 4px 0 0;
+    transition: height 0.3s ease-out;
+  }
+  .bars i:only-child {
+    flex-basis: 76%;
+  }
+  .stacked button {
+    flex-direction: column-reverse;
+    gap: 0;
+    justify-content: flex-start;
+    align-items: center;
+  }
+  .stacked button i {
+    flex: none;
+    width: 76%;
+    border-radius: 0;
+    /* The gap between two parts, without making the column taller. */
+    box-shadow: inset 0 2px white;
+  }
+  .stacked button i:last-child {
+    border-radius: 4px 4px 0 0;
+    box-shadow: none;
+  }
+  .tip {
+    position: absolute;
+    top: 0;
+    z-index: 2;
+    display: grid;
+    gap: 3px;
+    width: max-content;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: white;
+    border: 1px solid var(--line);
+    box-shadow: 0 8px 24px #17263b24;
+    font-size: 13px;
+    pointer-events: none;
+  }
+  .tip b {
+    float: right;
+    margin-left: 18px;
+  }
+  .weeks {
+    display: flex;
+    font-size: 11px;
+    color: #56677a;
+  }
+  .weeks span {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    width: 0;
+    white-space: nowrap;
+  }
+  .weeks b {
+    font-weight: 500;
+  }
+  .chart .stars {
+    flex: 1;
+    flex-direction: column;
+    justify-content: space-evenly;
+  }
+  .stars li {
+    display: grid;
+    grid-template-columns: 52px 1fr;
+    align-items: center;
+    gap: 12px;
+  }
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding-right: 40px;
+  }
+  .bar b {
+    flex: none;
+  }
+  .bar i {
+    height: 18px;
+    border-radius: 0 4px 4px 0;
+    background: #2454b8;
+    transition: width 0.3s ease-out;
+  }
+  .stars li:hover i {
+    background: #17263b;
+  }
+  @media (max-width: 900px) {
+    .charts {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .chart i {
+      transition: none;
+    }
+  }
+  /* Windows high contrast removes background colors unless we ask to keep them. */
+  @media (forced-colors: active) {
+    .chart i {
+      forced-color-adjust: none;
+    }
+  }
+}

@@ -13,9 +13,10 @@ import {
 export default __t.row({
   id: __t.u64(),
   studentId: __t.u64().name("student_id"),
-  mentorId: __t.u64().name("mentor_id"),
-  projectSummary: __t.string().name("project_summary"),
-  draftText: __t.string().name("draft_text"),
-  sent: __t.bool(),
+  professorId: __t.u64().name("professor_id"),
+  toEmail: __t.string().name("to_email"),
+  subject: __t.string(),
+  body: __t.string(),
+  opened: __t.bool(),
   createdAt: __t.timestamp().name("created_at"),
 });

@@ -11,7 +11,8 @@ import {
 } from "spacetimedb";
 
 export default {
-  mentorId: __t.u64(),
-  projectSummary: __t.string(),
-  draftText: __t.string(),
+  professorId: __t.u64(),
+  toEmail: __t.string(),
+  subject: __t.string(),
+  body: __t.string(),
 };

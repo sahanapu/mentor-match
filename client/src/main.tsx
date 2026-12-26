@@ -1,22 +1,54 @@
-import { centerSlugs } from "./places";
+/** Picks the screen for the address. Each one loads only the code and styles it needs. */
+import { lazy, Suspense, type ComponentType } from "react";
 import { createRoot } from "react-dom/client";
+import { SpacetimeDBProvider } from "spacetimedb/react";
+import { connectionBuilder } from "./lib/conn";
+import { LiveProvider } from "./lib/live";
+import { Crash } from "./ui/Crash";
+import { Toast } from "./ui/Toast";
 
-const center = location.pathname.match(/^\/centers\/outreach\/?$/)
-  ? 3
-  : centerSlugs.indexOf(
-      location.pathname.match(/^\/centers\/([^/]+)\/?$/)?.[1] ?? "",
-    );
+type Load = () => Promise<{ default: ComponentType }>;
 
-if (center >= 0) {
-  import("./CenterWorkspace").then(({ CenterWorkspace }) => {
-    createRoot(document.getElementById("root")!).render(
-      <CenterWorkspace center={center} />,
-    );
-  });
-} else if (/^\/(dashboard\/?|campus\/?)?$/.test(location.pathname)) {
-  import("./Dashboard").then(({ App }) => {
-    createRoot(document.getElementById("root")!).render(<App />);
-  });
-} else {
-  void import("./legacy");
-}
+const campus: Load = () =>
+  import("./Dashboard").then(({ App }) => ({ default: App }));
+const screens: [RegExp, Load][] = [
+  [/^\/(dashboard|campus|invite|reset)?\/?$/, campus],
+  [
+    /^\/centers\/[a-z]+\/?$/,
+    () => import("./centers/Center").then((m) => ({ default: m.Center })),
+  ],
+  [
+    /^\/admin\/?$/,
+    () => import("./admin/Admin").then((m) => ({ default: m.Admin })),
+  ],
+  [
+    /^\/auth\/callback\/?$/,
+    () => import("./pages/Callback").then((m) => ({ default: m.Callback })),
+  ],
+  [
+    /^\/about\/?$/,
+    () => import("./pages/Info").then((m) => ({ default: m.About })),
+  ],
+  [
+    /^\/works-cited\/?$/,
+    () => import("./pages/Info").then((m) => ({ default: m.WorksCited })),
+  ],
+];
+const missing: Load = () =>
+  import("./pages/Info").then((m) => ({ default: m.NotFound }));
+
+const load = screens.find(([path]) => path.test(location.pathname))?.[1];
+const Screen = lazy(load ?? missing);
+
+createRoot(document.getElementById("root")!).render(
+  <SpacetimeDBProvider connectionBuilder={connectionBuilder}>
+    <LiveProvider>
+      <Crash>
+        <Suspense>
+          <Screen />
+        </Suspense>
+      </Crash>
+      <Toast />
+    </LiveProvider>
+  </SpacetimeDBProvider>,
+);

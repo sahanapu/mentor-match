@@ -9,9 +9,20 @@ import {
   type AlgebraicTypeType as __AlgebraicTypeType,
   type Infer as __Infer,
 } from "spacetimedb";
+import {
+  Visibility,
+} from "./types";
+
 
 export default __t.row({
   userId: __t.u64().name("user_id"),
   bio: __t.option(__t.string()),
   careerGoals: __t.option(__t.string()).name("career_goals"),
+  project: __t.option(__t.string()),
+  get bioVisibility() {
+    return __t.option(Visibility).name("bio_visibility");
+  },
+  get goalsVisibility() {
+    return __t.option(Visibility).name("goals_visibility");
+  },
 });

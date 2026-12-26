@@ -13,5 +13,5 @@ import {
 export default {
   submissionId: __t.u64(),
   score: __t.u8(),
-  placement: __t.option(__t.u8()),
+  feedback: __t.string(),
 };

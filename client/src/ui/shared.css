@@ -1,0 +1,164 @@
+/* Small additions to Musty's system, used on the campus and in the centers. */
+.initials {
+  display: grid;
+  place-content: center;
+  background: #e3e9ef !important;
+  color: #2b3f57;
+  font-weight: 620;
+  letter-spacing: -0.02em;
+}
+.tagInput {
+  display: grid;
+  gap: 8px;
+}
+.tagList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tagInput .tagList button {
+  background: white;
+  border: 1px solid #213d591c;
+  border-radius: 12px;
+  min-height: 34px;
+  padding: 4px 11px;
+  font-size: 13px;
+}
+.problem {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #fdeceb;
+  color: #8c2018;
+}
+/* The small text buttons beside other people's writing. */
+button.quiet {
+  width: fit-content;
+  min-height: 0;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  font-size: 12px;
+  color: #56677a;
+  text-decoration: underline;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.check {
+  display: flex !important;
+  align-items: center;
+  gap: 8px !important;
+}
+.check input {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+
+.thread {
+  display: grid;
+  gap: 10px;
+}
+.bubbles {
+  display: grid;
+  gap: 8px;
+  max-height: 38dvh;
+  overflow: auto;
+}
+.bubble {
+  max-width: 88%;
+  width: fit-content;
+  padding: 9px 14px;
+  border-radius: 16px;
+  background: #eef1f4;
+  overflow-wrap: anywhere;
+}
+.bubble p {
+  margin: 0;
+  white-space: pre-wrap;
+}
+.bubble small {
+  margin: 2px 0 0;
+}
+.bubble.mine {
+  margin-left: auto;
+  background: #1e2a38;
+  color: white;
+}
+.bubble.mine small {
+  color: #ffffffb8;
+}
+.thread form.write {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.write input {
+  flex: 1;
+  min-width: 0;
+}
+.toast {
+  position: fixed;
+  z-index: 60;
+  left: 50%;
+  bottom: 26px;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 88vw;
+  padding: 12px 20px;
+  border-radius: 20px;
+  background: #1a1a1a;
+  color: white;
+  font:
+    15px/1.4 "Inter Variable",
+    sans-serif;
+  animation: toast 0.25s ease-out;
+}
+.toast:empty {
+  padding: 0;
+  animation: none;
+}
+@keyframes toast {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 10px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation: none;
+  }
+}
+
+.sure {
+  display: grid;
+  gap: 10px;
+}
+
+/* The credits on the campus: a quiet line under the scene. */
+main > .fine {
+  position: absolute;
+  right: 18px;
+  bottom: 9px;
+  z-index: 2;
+  display: block;
+  max-width: calc(100vw - 36px);
+  width: max-content;
+  padding: 2px 10px;
+  border-radius: 12px;
+  background: #ffffffc7;
+  color: #3b3f45;
+  font:
+    500 11px/1.5 "Inter Variable",
+    sans-serif;
+}
+main > .fine a {
+  color: inherit;
+}
+main[data-exploring="true"] > .fine {
+  visibility: hidden;
+}

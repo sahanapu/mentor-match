@@ -20,4 +20,5 @@ export default {
   get mode() {
     return SessionMode;
   },
+  topic: __t.string(),
 };

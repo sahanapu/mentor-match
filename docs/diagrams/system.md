@@ -23,6 +23,8 @@ flowchart LR
   C[Claude API<br/>Anthropic]
   D[Daily.co API<br/>video rooms]
   E[Resend API<br/>email]
+  G[Google and Apple<br/>sign-in]
+  B2[The other person's<br/>browser]
 
   U -- uses --> B
   H -- serves HTML, JS, CSS over HTTPS --> B
@@ -34,7 +36,11 @@ flowchart LR
   F -- Messages API: draft prompt --> C
   C -- draft text --> F
   F -- draft text --> B
-  P -- HTTPS: create room --> D
+  F -- HTTPS: count this draft,<br/>with the student's token --> R
+  B -- sign-in page --> G
+  G -- signed token --> B
+  B <-- WebRTC: picture and sound,<br/>browser to browser --> B2
+  P -- HTTPS: create backup room --> D
   P -- HTTPS: send email --> E
   P -- saves results --> T
 ```
@@ -46,11 +52,13 @@ flowchart LR
 | User | A student, mentor, company or admin using the site in a web browser. |
 | Static hosting (Vercel) | Serves the built React app: the HTML, JavaScript and CSS files. |
 | Browser app | Every screen. It talks to the database over one live WebSocket connection, so changes show up without refreshing. |
+| The other person's browser | In a video call, picture and sound go straight between the two browsers. They find each other by swapping short messages through the database. |
 | Reducers | The server-side logic. Every write (sign up, send a request, book a session) goes through one, and each one checks the user's role first. Passwords are hashed here with argon2id. |
 | Procedures | The only server code allowed to call outside services. Each outside call must finish within 500 ms. |
 | Views | Send each user only the rows they're allowed to see, such as their own messages and requests. |
 | Tables | Where all the data lives. Private tables (accounts, messages, reviews) never go straight to the browser. |
-| Vercel function | Writes the AI outreach draft. It runs on Vercel rather than in a procedure because the AI call takes longer than 500 ms. It checks where the request comes from and never sends email addresses to the AI. |
+| Vercel function | Writes the AI outreach draft. It runs on Vercel rather than in a procedure because the AI call takes longer than 500 ms. It checks where the request comes from, asks the database to count the draft (signed-in students only, 10 a day) and never sends email addresses to the AI. |
 | Claude API | Writes a first draft of a student's message to a mentor. The student edits it before sending. |
-| Daily.co | Creates a private video room for each booked session. |
+| Google and Apple | Optional sign-in. They give the browser a signed token, SpacetimeDB checks the signature, and our reducer links it to an account. |
+| Daily.co | Creates a backup video room when a direct call can't connect. |
 | Resend | Sends email notifications, such as a new request or a booking confirmation. |

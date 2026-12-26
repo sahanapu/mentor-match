@@ -1,0 +1,95 @@
+/* The desktop sidebar. Closed it is a 44px strip of icons. Hovering, tabbing into it, or
+   pinning it slides it open. Icons never move: only the width and the labels animate. */
+@media (min-width: 940.02px) and (min-aspect-ratio: 13/11) {
+  .rail {
+    --slide: 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: 5;
+    width: 44px;
+    padding: 5px 4px;
+    overflow: hidden auto;
+    /* Leaving waits a moment, so a slip of the mouse does not snap it shut. */
+    transition:
+      width var(--slide) 0.12s,
+      box-shadow var(--slide) 0.12s;
+  }
+  .rail :is(.brand, .rail-toggle, nav button, footer button) {
+    justify-content: flex-start;
+    flex: none;
+    width: 100%;
+    min-height: 34px;
+    padding: 0 8px;
+    gap: 14px;
+    white-space: nowrap;
+  }
+  .rail .rail-toggle {
+    width: 34px;
+    align-self: flex-start;
+  }
+  .rail .brand {
+    min-height: 42px;
+    padding-inline: 5px;
+    gap: 11px;
+  }
+  .rail .rail-profile {
+    padding-inline: 2px;
+    gap: 10px;
+  }
+  .rail svg,
+  .rail .face {
+    flex: none;
+  }
+  .rail button > span:not(.face) {
+    opacity: 0;
+    transform: translateX(-6px);
+    transition:
+      opacity 0.14s ease-out,
+      transform var(--slide);
+  }
+
+  .rail:is(:hover, :has(:focus-visible), [data-pinned="true"]) {
+    width: clamp(178px, 13.65vw, 220px);
+    transition-delay: 0.05s;
+  }
+  .rail:is(:hover, :has(:focus-visible), [data-pinned="true"])
+    button
+    > span:not(.face) {
+    opacity: 1;
+    transform: none;
+    transition-delay: 0.1s;
+  }
+  /* Popped out over the campus, it needs an edge. Pinned, it sits flat. */
+  .rail[data-pinned="false"]:is(:hover, :has(:focus-visible)) {
+    box-shadow: 0 10px 34px #15151526;
+  }
+
+  /* Only pinning makes room for the sidebar, so hovering never shifts the page. */
+  main[data-sidebar-collapsed="true"] {
+    --rail: 56px;
+  }
+  .event,
+  .campus-greeting {
+    transition:
+      left 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.24s,
+      visibility 0.24s;
+  }
+  main.still :is(.rail, .rail *) {
+    transition: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rail,
+  .rail * {
+    transition: none !important;
+  }
+}
+.rail button {
+  position: relative;
+}
+/* Sits on the corner of the icon, so it shows while the sidebar is closed too. */
+.rail .dot {
+  position: absolute;
+  left: 21px;
+  top: 5px;
+  border: 1px solid white;
+}

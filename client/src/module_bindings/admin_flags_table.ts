@@ -22,6 +22,8 @@ export default __t.row({
     return TargetKind.name("target_kind");
   },
   targetId: __t.u64().name("target_id"),
+  authorId: __t.option(__t.u64()).name("author_id"),
+  snapshot: __t.string(),
   reason: __t.string(),
   get status() {
     return FlagStatus;

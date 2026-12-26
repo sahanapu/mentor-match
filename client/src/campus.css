@@ -332,7 +332,7 @@ h1 svg {
   width: 4em;
   height: 3.6em;
   border-radius: 1.2em;
-  background: url(/campus.jpg) 70% 30%/300%;
+  background: url(/campus-small.webp) 70% 30%/300%;
   box-shadow: inset 0 0 1px white;
 }
 .tools,
@@ -733,33 +733,6 @@ main[data-exploring="true"] :is(header, .event, .toast) {
   width: 28px;
   flex: none;
 }
-main[data-sidebar-collapsed="true"] {
-  --rail: 76px;
-}
-main[data-sidebar-collapsed="true"] .rail {
-  width: 56px;
-  padding-inline: 5px;
-}
-main[data-sidebar-collapsed="true"]
-  .rail
-  :is(
-    .brand span,
-    nav button > span,
-    .rail-profile > span:not(.face),
-    footer button:not(.rail-profile) > span
-  ) {
-  display: none;
-}
-main[data-sidebar-collapsed="true"] .rail :is(nav, footer) button {
-  justify-content: center;
-  position: relative;
-  padding: 10px 0;
-}
-main[data-sidebar-collapsed="true"] .rail nav b {
-  position: absolute;
-  right: 0;
-  top: 0;
-}
 @media (max-width: 940px), (max-aspect-ratio: 13/11) {
   .rail.show footer {
     color: inherit;
@@ -833,21 +806,6 @@ main:has(canvas:is([data-ready="yes"], [data-ready="fallback"]))
 }
 main[data-sidebar-collapsed="true"] {
   --rail: 56px;
-}
-main[data-sidebar-collapsed="true"] .rail {
-  width: 44px;
-  padding: 5px 4px;
-}
-main[data-sidebar-collapsed="true"] .rail :is(nav, footer) button {
-  padding: 6px 0;
-}
-main[data-sidebar-collapsed="true"] .rail footer .rail-profile {
-  width: 34px;
-  height: 34px;
-  min-height: 0;
-  padding: 0;
-  justify-self: center;
-  border-radius: 50%;
 }
 .rail .rail-profile .face {
   width: 30px;
@@ -1116,4 +1074,9 @@ main[data-sidebar-collapsed="true"] .rail footer .rail-profile {
 .scrim.clear-scrim,
 .scrim.clear-scrim:hover {
   background: transparent;
+}
+main.callback {
+  display: grid;
+  place-content: center;
+  justify-items: center;
 }

@@ -14,9 +14,11 @@ export default __t.row({
   id: __t.u64(),
   competitionId: __t.u64().name("competition_id"),
   studentId: __t.u64().name("student_id"),
-  link: __t.string(),
+  link: __t.option(__t.string()),
   summary: __t.string(),
   score: __t.option(__t.u8()),
+  feedback: __t.string(),
+  selected: __t.bool(),
   placement: __t.option(__t.u8()),
   createdAt: __t.timestamp().name("created_at"),
 });

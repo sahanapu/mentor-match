@@ -18,13 +18,10 @@ export const AccountStatus = __t.enum("AccountStatus", {
 export type AccountStatus = __Infer<typeof AccountStatus>;
 
 export const AdminReports = __t.object("AdminReports", {
-  get signups() {
-    return __t.array(WeeklySignups);
+  get weeks() {
+    return __t.array(WeekReport);
   },
-  requestsSent: __t.u32(),
-  requestsAccepted: __t.u32(),
-  sessionsCompleted: __t.u32(),
-  avgRatingX10: __t.u16(),
+  sessionsUpcoming: __t.u32(),
   openFlags: __t.u32(),
 });
 export type AdminReports = __Infer<typeof AdminReports>;
@@ -53,6 +50,12 @@ export const Application = __t.object("Application", {
   createdAt: __t.timestamp(),
 });
 export type Application = __Infer<typeof Application>;
+
+export const ApplicationContact = __t.object("ApplicationContact", {
+  applicationId: __t.u64(),
+  email: __t.string(),
+});
+export type ApplicationContact = __Infer<typeof ApplicationContact>;
 
 // The tagged union or sum type for the algebraic type `ApplicationStatus`.
 export const ApplicationStatus = __t.enum("ApplicationStatus", {
@@ -109,10 +112,14 @@ export const Booking = __t.object("Booking", {
   slotId: __t.u64(),
   studentId: __t.u64(),
   mentorId: __t.u64(),
+  startsAt: __t.timestamp(),
+  endsAt: __t.timestamp(),
+  topic: __t.string(),
   get mode() {
     return SessionMode;
   },
   videoUrl: __t.option(__t.string()),
+  notes: __t.string(),
   get status() {
     return BookingStatus;
   },
@@ -125,19 +132,36 @@ export const BookingStatus = __t.enum("BookingStatus", {
   Scheduled: __t.unit(),
   Completed: __t.unit(),
   Cancelled: __t.unit(),
+  Proposed: __t.unit(),
 });
 export type BookingStatus = __Infer<typeof BookingStatus>;
+
+export const CallSignal = __t.object("CallSignal", {
+  id: __t.u64(),
+  bookingId: __t.u64(),
+  senderId: __t.u64(),
+  get kind() {
+    return SignalKind;
+  },
+  payload: __t.string(),
+  sentAt: __t.timestamp(),
+});
+export type CallSignal = __Infer<typeof CallSignal>;
 
 export const Competition = __t.object("Competition", {
   id: __t.u64(),
   hostId: __t.u64(),
   title: __t.string(),
+  category: __t.string(),
   prompt: __t.string(),
+  requirements: __t.string(),
+  judging: __t.string(),
   field: __t.string(),
   get prizeKind() {
     return PrizeKind;
   },
   prizeText: __t.string(),
+  spots: __t.u8(),
   deadline: __t.timestamp(),
   get status() {
     return CompetitionStatus;
@@ -146,13 +170,42 @@ export const Competition = __t.object("Competition", {
 });
 export type Competition = __Infer<typeof Competition>;
 
+export const CompetitionInput = __t.object("CompetitionInput", {
+  title: __t.string(),
+  category: __t.string(),
+  prompt: __t.string(),
+  requirements: __t.string(),
+  judging: __t.string(),
+  field: __t.string(),
+  get prizeKind() {
+    return PrizeKind;
+  },
+  prizeText: __t.string(),
+  spots: __t.u8(),
+  deadline: __t.timestamp(),
+});
+export type CompetitionInput = __Infer<typeof CompetitionInput>;
+
 // The tagged union or sum type for the algebraic type `CompetitionStatus`.
 export const CompetitionStatus = __t.enum("CompetitionStatus", {
   Open: __t.unit(),
-  Judging: __t.unit(),
   Closed: __t.unit(),
 });
 export type CompetitionStatus = __Infer<typeof CompetitionStatus>;
+
+export const ConnectedProvider = __t.object("ConnectedProvider", {
+  get provider() {
+    return Provider;
+  },
+});
+export type ConnectedProvider = __Infer<typeof ConnectedProvider>;
+
+export const DraftUse = __t.object("DraftUse", {
+  id: __t.u64(),
+  studentId: __t.u64(),
+  at: __t.timestamp(),
+});
+export type DraftUse = __Infer<typeof DraftUse>;
 
 export const EmailJob = __t.object("EmailJob", {
   scheduledId: __t.u64(),
@@ -169,8 +222,20 @@ export const EmailKind = __t.enum("EmailKind", {
   RequestSent: __t.unit(),
   RequestAccepted: __t.unit(),
   BookingMade: __t.unit(),
+  PasswordReset: __t.unit(),
 });
 export type EmailKind = __Infer<typeof EmailKind>;
+
+export const EmailSent = __t.object("EmailSent", {
+  id: __t.u64(),
+  senderId: __t.u64(),
+  recipientId: __t.u64(),
+  get kind() {
+    return EmailKind;
+  },
+  at: __t.timestamp(),
+});
+export type EmailSent = __Infer<typeof EmailSent>;
 
 export const Externship = __t.object("Externship", {
   id: __t.u64(),
@@ -202,6 +267,8 @@ export const Flag = __t.object("Flag", {
     return TargetKind;
   },
   targetId: __t.u64(),
+  authorId: __t.option(__t.u64()),
+  snapshot: __t.string(),
   reason: __t.string(),
   get status() {
     return FlagStatus;
@@ -219,8 +286,29 @@ export const FlagStatus = __t.enum("FlagStatus", {
 });
 export type FlagStatus = __Infer<typeof FlagStatus>;
 
+export const ForumPost = __t.object("ForumPost", {
+  id: __t.u64(),
+  authorId: __t.u64(),
+  field: __t.string(),
+  title: __t.string(),
+  body: __t.string(),
+  createdAt: __t.timestamp(),
+  listed: __t.bool(),
+});
+export type ForumPost = __Infer<typeof ForumPost>;
+
+export const ForumReply = __t.object("ForumReply", {
+  id: __t.u64(),
+  postId: __t.u64(),
+  authorId: __t.u64(),
+  body: __t.string(),
+  createdAt: __t.timestamp(),
+});
+export type ForumReply = __Infer<typeof ForumReply>;
+
 export const Interest = __t.object("Interest", {
   id: __t.u64(),
+  key: __t.string(),
   name: __t.string(),
 });
 export type Interest = __Infer<typeof Interest>;
@@ -241,6 +329,22 @@ export const LoginSession = __t.object("LoginSession", {
 });
 export type LoginSession = __Infer<typeof LoginSession>;
 
+// The tagged union or sum type for the algebraic type `MeetingFormat`.
+export const MeetingFormat = __t.enum("MeetingFormat", {
+  Remote: __t.unit(),
+  Hybrid: __t.unit(),
+  InPerson: __t.unit(),
+});
+export type MeetingFormat = __Infer<typeof MeetingFormat>;
+
+export const MentorInvite = __t.object("MentorInvite", {
+  code: __t.string(),
+  userId: __t.u64(),
+  createdAt: __t.timestamp(),
+  open: __t.bool(),
+});
+export type MentorInvite = __Infer<typeof MentorInvite>;
+
 export const MentorRequest = __t.object("MentorRequest", {
   id: __t.u64(),
   studentId: __t.u64(),
@@ -252,8 +356,26 @@ export const MentorRequest = __t.object("MentorRequest", {
   },
   createdAt: __t.timestamp(),
   respondedAt: __t.option(__t.timestamp()),
+  invited: __t.bool(),
 });
 export type MentorRequest = __Infer<typeof MentorRequest>;
+
+export const MentorRow = __t.object("MentorRow", {
+  email: __t.string(),
+  name: __t.string(),
+  field: __t.string(),
+  org: __t.string(),
+  career: __t.string(),
+  bio: __t.string(),
+  interests: __t.array(__t.string()),
+  skills: __t.array(__t.string()),
+  get format() {
+    return MeetingFormat;
+  },
+  photoUrl: __t.string(),
+  inviteCode: __t.string(),
+});
+export type MentorRow = __Infer<typeof MentorRow>;
 
 export const MentorSettings = __t.object("MentorSettings", {
   userId: __t.u64(),
@@ -280,27 +402,76 @@ export const MyAccount = __t.object("MyAccount", {
   get status() {
     return AccountStatus;
   },
+  hasPassword: __t.bool(),
 });
 export type MyAccount = __Infer<typeof MyAccount>;
 
 export const OutreachDraft = __t.object("OutreachDraft", {
   id: __t.u64(),
   studentId: __t.u64(),
-  mentorId: __t.u64(),
-  projectSummary: __t.string(),
-  draftText: __t.string(),
-  sent: __t.bool(),
+  professorId: __t.u64(),
+  toEmail: __t.string(),
+  subject: __t.string(),
+  body: __t.string(),
+  opened: __t.bool(),
   createdAt: __t.timestamp(),
 });
 export type OutreachDraft = __Infer<typeof OutreachDraft>;
+
+export const PasswordReset = __t.object("PasswordReset", {
+  userId: __t.u64(),
+  codeHash: __t.string(),
+  createdAt: __t.timestamp(),
+});
+export type PasswordReset = __Infer<typeof PasswordReset>;
+
+// The tagged union or sum type for the algebraic type `PersonKind`.
+export const PersonKind = __t.enum("PersonKind", {
+  Mentor: __t.unit(),
+  Professor: __t.unit(),
+});
+export type PersonKind = __Infer<typeof PersonKind>;
 
 // The tagged union or sum type for the algebraic type `PrizeKind`.
 export const PrizeKind = __t.enum("PrizeKind", {
   Internship: __t.unit(),
   LabSpot: __t.unit(),
   Other: __t.unit(),
+  Mentorship: __t.unit(),
 });
 export type PrizeKind = __Infer<typeof PrizeKind>;
+
+export const Professor = __t.object("Professor", {
+  id: __t.u64(),
+  name: __t.string(),
+  org: __t.string(),
+  field: __t.string(),
+  topic: __t.string(),
+  skills: __t.string(),
+  career: __t.string(),
+  bio: __t.string(),
+  email: __t.string(),
+  get format() {
+    return MeetingFormat;
+  },
+  listed: __t.bool(),
+});
+export type Professor = __Infer<typeof Professor>;
+
+export const ProfessorRow = __t.object("ProfessorRow", {
+  name: __t.string(),
+  org: __t.string(),
+  field: __t.string(),
+  topic: __t.string(),
+  skills: __t.string(),
+  career: __t.string(),
+  bio: __t.string(),
+  email: __t.string(),
+  get format() {
+    return MeetingFormat;
+  },
+});
+export type ProfessorRow = __Infer<typeof ProfessorRow>;
 
 export const Profile = __t.object("Profile", {
   userId: __t.u64(),
@@ -311,10 +482,16 @@ export const Profile = __t.object("Profile", {
   },
   field: __t.string(),
   org: __t.string(),
+  career: __t.string(),
+  get format() {
+    return MeetingFormat;
+  },
+  photoUrl: __t.string(),
   get role() {
     return Role;
   },
   avgRatingX10: __t.u16(),
+  onboarded: __t.bool(),
 });
 export type Profile = __Infer<typeof Profile>;
 
@@ -322,6 +499,7 @@ export const ProfileDetail = __t.object("ProfileDetail", {
   userId: __t.u64(),
   bio: __t.string(),
   careerGoals: __t.string(),
+  project: __t.string(),
   get bioVisibility() {
     return Visibility;
   },
@@ -331,12 +509,60 @@ export const ProfileDetail = __t.object("ProfileDetail", {
 });
 export type ProfileDetail = __Infer<typeof ProfileDetail>;
 
+export const ProfileInput = __t.object("ProfileInput", {
+  displayName: __t.string(),
+  headline: __t.string(),
+  field: __t.string(),
+  org: __t.string(),
+  career: __t.string(),
+  get format() {
+    return MeetingFormat;
+  },
+  bio: __t.string(),
+  careerGoals: __t.string(),
+  project: __t.string(),
+  get bioVisibility() {
+    return Visibility;
+  },
+  get goalsVisibility() {
+    return Visibility;
+  },
+});
+export type ProfileInput = __Infer<typeof ProfileInput>;
+
 export const ProfileInterest = __t.object("ProfileInterest", {
   id: __t.u64(),
   userId: __t.u64(),
   interestId: __t.u64(),
+  get kind() {
+    return TagKind;
+  },
 });
 export type ProfileInterest = __Infer<typeof ProfileInterest>;
+
+// The tagged union or sum type for the algebraic type `Provider`.
+export const Provider = __t.enum("Provider", {
+  Google: __t.unit(),
+  Apple: __t.unit(),
+});
+export type Provider = __Infer<typeof Provider>;
+
+export const ProviderAttempt = __t.object("ProviderAttempt", {
+  nonce: __t.string(),
+  browser: __t.identity(),
+  createdAt: __t.timestamp(),
+});
+export type ProviderAttempt = __Infer<typeof ProviderAttempt>;
+
+export const ProviderLogin = __t.object("ProviderLogin", {
+  key: __t.string(),
+  userId: __t.u64(),
+  get provider() {
+    return Provider;
+  },
+  createdAt: __t.timestamp(),
+});
+export type ProviderLogin = __Infer<typeof ProviderLogin>;
 
 export const QuizAttempt = __t.object("QuizAttempt", {
   id: __t.u64(),
@@ -367,9 +593,18 @@ export const QuizQuestion = __t.object("QuizQuestion", {
 export type QuizQuestion = __Infer<typeof QuizQuestion>;
 
 export const Recommendation = __t.object("Recommendation", {
-  mentorId: __t.u64(),
-  score: __t.u32(),
+  get kind() {
+    return PersonKind;
+  },
+  targetId: __t.u64(),
+  total: __t.u32(),
+  resume: __t.u32(),
+  expertise: __t.u32(),
+  topic: __t.u32(),
+  career: __t.u32(),
   reason: __t.string(),
+  popular: __t.bool(),
+  full: __t.bool(),
 });
 export type Recommendation = __Infer<typeof Recommendation>;
 
@@ -379,8 +614,18 @@ export const RequestStatus = __t.enum("RequestStatus", {
   Accepted: __t.unit(),
   Declined: __t.unit(),
   Withdrawn: __t.unit(),
+  Invited: __t.unit(),
+  Ended: __t.unit(),
 });
 export type RequestStatus = __Infer<typeof RequestStatus>;
+
+export const Resume = __t.object("Resume", {
+  userId: __t.u64(),
+  fileName: __t.string(),
+  text: __t.string(),
+  updatedAt: __t.timestamp(),
+});
+export type Resume = __Infer<typeof Resume>;
 
 export const Review = __t.object("Review", {
   id: __t.u64(),
@@ -405,6 +650,16 @@ export const Role = __t.enum("Role", {
 });
 export type Role = __Infer<typeof Role>;
 
+export const SavedPerson = __t.object("SavedPerson", {
+  id: __t.u64(),
+  userId: __t.u64(),
+  get kind() {
+    return PersonKind;
+  },
+  targetId: __t.u64(),
+});
+export type SavedPerson = __Infer<typeof SavedPerson>;
+
 // The tagged union or sum type for the algebraic type `SessionMode`.
 export const SessionMode = __t.enum("SessionMode", {
   Video: __t.unit(),
@@ -412,17 +667,41 @@ export const SessionMode = __t.enum("SessionMode", {
 });
 export type SessionMode = __Infer<typeof SessionMode>;
 
+// The tagged union or sum type for the algebraic type `SignalKind`.
+export const SignalKind = __t.enum("SignalKind", {
+  Join: __t.unit(),
+  Offer: __t.unit(),
+  Answer: __t.unit(),
+  Ice: __t.unit(),
+});
+export type SignalKind = __Infer<typeof SignalKind>;
+
+export const SlotTime = __t.object("SlotTime", {
+  startsAt: __t.timestamp(),
+  endsAt: __t.timestamp(),
+});
+export type SlotTime = __Infer<typeof SlotTime>;
+
 export const Submission = __t.object("Submission", {
   id: __t.u64(),
   competitionId: __t.u64(),
   studentId: __t.u64(),
-  link: __t.string(),
+  link: __t.option(__t.string()),
   summary: __t.string(),
   score: __t.option(__t.u8()),
+  feedback: __t.string(),
+  selected: __t.bool(),
   placement: __t.option(__t.u8()),
   createdAt: __t.timestamp(),
 });
 export type Submission = __Infer<typeof Submission>;
+
+// The tagged union or sum type for the algebraic type `TagKind`.
+export const TagKind = __t.enum("TagKind", {
+  Interest: __t.unit(),
+  Skill: __t.unit(),
+});
+export type TagKind = __Infer<typeof TagKind>;
 
 // The tagged union or sum type for the algebraic type `TargetKind`.
 export const TargetKind = __t.enum("TargetKind", {
@@ -434,6 +713,11 @@ export const TargetKind = __t.enum("TargetKind", {
   Externship: __t.unit(),
   Flag: __t.unit(),
   Track: __t.unit(),
+  Post: __t.unit(),
+  Reply: __t.unit(),
+  Professor: __t.unit(),
+  Lesson: __t.unit(),
+  Question: __t.unit(),
 });
 export type TargetKind = __Infer<typeof TargetKind>;
 
@@ -451,15 +735,16 @@ export const TrackModule = __t.object("TrackModule", {
   trackId: __t.u64(),
   position: __t.u32(),
   title: __t.string(),
-  contentMd: __t.string(),
+  content: __t.string(),
   createdAt: __t.timestamp(),
+  listed: __t.bool(),
 });
 export type TrackModule = __Infer<typeof TrackModule>;
 
 export const UserAccount = __t.object("UserAccount", {
   id: __t.u64(),
   email: __t.string(),
-  passwordHash: __t.string(),
+  passwordHash: __t.option(__t.string()),
   get role() {
     return Role;
   },
@@ -483,15 +768,25 @@ export const VisibleProfileDetail = __t.object("VisibleProfileDetail", {
   userId: __t.u64(),
   bio: __t.option(__t.string()),
   careerGoals: __t.option(__t.string()),
+  project: __t.option(__t.string()),
+  get bioVisibility() {
+    return __t.option(Visibility);
+  },
+  get goalsVisibility() {
+    return __t.option(Visibility);
+  },
 });
 export type VisibleProfileDetail = __Infer<typeof VisibleProfileDetail>;
 
-export const WeeklySignups = __t.object("WeeklySignups", {
+export const WeekReport = __t.object("WeekReport", {
   weekStart: __t.timestamp(),
-  get role() {
-    return Role;
-  },
-  count: __t.u32(),
+  students: __t.u32(),
+  mentors: __t.u32(),
+  companies: __t.u32(),
+  requestsSent: __t.u32(),
+  requestsAccepted: __t.u32(),
+  sessionsCompleted: __t.u32(),
+  ratings: __t.array(__t.u32()),
 });
-export type WeeklySignups = __Infer<typeof WeeklySignups>;
+export type WeekReport = __Infer<typeof WeekReport>;
 

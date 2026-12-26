@@ -3,7 +3,20 @@
 //! A reducer cannot call an outside API, so it inserts an `email_job` row and SpacetimeDB
 //! runs `notify_email` for it afterward. The user's action never waits on the email.
 
-use spacetimedb::{ProcedureContext, ScheduleAt, SpacetimeType};
+use crate::admin::{audit, TargetKind};
+use crate::auth::{user_account, AccountStatus};
+use crate::booking::booking;
+use crate::profiles::profile;
+use crate::recovery::email_link;
+use crate::requests::{mentor_request, RequestStatus};
+use spacetimedb::{ProcedureContext, ReducerContext, ScheduleAt};
+use spacetimedb::{SpacetimeType, Table, Timestamp};
+use std::time::Duration;
+
+const HOUR: Duration = Duration::from_secs(60 * 60);
+const DAY: Duration = Duration::from_secs(24 * 60 * 60);
+/// How many emails one person can cause in a day.
+const DAILY_EMAILS: usize = 20;
 
 /// Which email to send.
 #[derive(SpacetimeType, Clone, Copy, Debug, PartialEq, Eq)]
@@ -11,6 +24,7 @@ pub enum EmailKind {
     RequestSent,
     RequestAccepted,
     BookingMade,
+    PasswordReset,
 }
 
 /// An email waiting to go out. Private; SpacetimeDB deletes the row after it runs.
@@ -21,15 +35,174 @@ pub struct EmailJob {
     pub scheduled_id: u64,
     pub scheduled_at: ScheduleAt,
     pub kind: EmailKind,
-    /// The request or booking id, depending on `kind`.
+    /// The request, booking or account id, depending on `kind`.
     pub ref_id: u64,
 }
 
-/// Send one queued email.
+/// Who caused an email to whom, for a day, so nobody can flood someone's inbox. Private.
+#[spacetimedb::table(accessor = email_sent)]
+pub struct EmailSent {
+    #[primary_key]
+    #[auto_inc]
+    pub id: u64,
+    #[index(btree)]
+    pub sender_id: u64,
+    pub recipient_id: u64,
+    pub kind: EmailKind,
+    pub at: Timestamp,
+}
+
+/// Tell `recipient_id` about something `sender_id` did. The site always shows it. The email is
+/// skipped if they got the same kind from the same person in the last hour, or if the sender
+/// caused too many today.
+pub fn tell(ctx: &ReducerContext, kind: EmailKind, ref_id: u64, sender_id: u64, recipient_id: u64) {
+    let sent = ctx.db.email_sent();
+    let (today, old): (Vec<_>, Vec<_>) = sent
+        .sender_id()
+        .filter(sender_id)
+        .partition(|email| ctx.timestamp < email.at + DAY);
+    for email in old {
+        sent.id().delete(email.id);
+    }
+    let repeated = today.iter().any(|email| {
+        email.recipient_id == recipient_id && email.kind == kind && ctx.timestamp < email.at + HOUR
+    });
+    if repeated || today.len() >= DAILY_EMAILS {
+        return;
+    }
+    sent.insert(EmailSent {
+        id: 0,
+        sender_id,
+        recipient_id,
+        kind,
+        at: ctx.timestamp,
+    });
+    queue_email(ctx, kind, ref_id);
+}
+
+/// Queue an email. Skipped when email is not set up, so local testing sends nothing.
+pub fn queue_email(ctx: &ReducerContext, kind: EmailKind, ref_id: u64) {
+    if ctx.env.get("RESEND_API_KEY").is_none() {
+        return;
+    }
+    ctx.db.email_job().insert(EmailJob {
+        scheduled_id: 0,
+        scheduled_at: ctx.timestamp.into(),
+        kind,
+        ref_id,
+    });
+}
+
+/// Who gets an email and what it says: address, subject, text.
 ///
-/// TASK-029: read the recipient in a short transaction, POST to Resend with
-/// `ctx.env.RESEND_API_KEY()`, and write an `audit_log` row if it fails.
+/// Names are the only thing in it that a member wrote. Addresses are never checked, so without
+/// this rule anyone could use the site to send their own text to a stranger.
+pub fn compose(
+    ctx: &ReducerContext,
+    kind: EmailKind,
+    ref_id: u64,
+) -> Option<(String, String, String)> {
+    let email = |user_id: u64| {
+        let account = ctx.db.user_account().id().find(user_id)?;
+        (account.status == AccountStatus::Active).then_some(account.email)
+    };
+    let name = |user_id: u64| {
+        ctx.db
+            .profile()
+            .user_id()
+            .find(user_id)
+            .map(|p| p.display_name)
+    };
+    match kind {
+        EmailKind::RequestSent => {
+            let request = ctx.db.mentor_request().id().find(ref_id)?;
+            let student = name(request.student_id)?;
+            Some((
+                email(request.mentor_id)?,
+                format!("{student} asked for mentorship"),
+                format!("Log in to read what {student} wrote, then accept or decline."),
+            ))
+        }
+        EmailKind::RequestAccepted => {
+            let request = ctx.db.mentor_request().id().find(ref_id)?;
+            if request.status != RequestStatus::Accepted {
+                return None;
+            }
+            // A student answers an invitation, so then the news is for the mentor.
+            let (reader, other) = if request.invited {
+                (request.mentor_id, name(request.student_id)?)
+            } else {
+                (request.student_id, name(request.mentor_id)?)
+            };
+            Some((
+                email(reader)?,
+                format!("You and {other} are matched"),
+                format!("Your mentorship with {other} is on. Log in to plan your first session."),
+            ))
+        }
+        // The code is made here, so it never waits in a table where someone could read it.
+        EmailKind::PasswordReset => {
+            let link = email_link(ctx, ref_id)?;
+            Some((
+                email(ref_id)?,
+                "Reset your password".into(),
+                format!(
+                    "Choose a new password here:\n\n{link}\n\nThe link works once, for one hour. If you didn't ask for this, you can ignore it."
+                ),
+            ))
+        }
+        EmailKind::BookingMade => {
+            let booking = ctx.db.booking().id().find(ref_id)?;
+            let student = name(booking.student_id)?;
+            Some((
+                email(booking.mentor_id)?,
+                format!("{student} booked a session"),
+                format!("Log in to see what {student} wants to talk about, and when."),
+            ))
+        }
+    }
+}
+
+/// Send one queued email through Resend. A failure goes to the audit log and nothing else
+/// breaks. Only SpacetimeDB itself may run this.
 #[spacetimedb::procedure]
 pub fn notify_email(ctx: &mut ProcedureContext, job: EmailJob) {
-    log::warn!("Not built yet (TASK-029)");
+    if ctx.sender() != ctx.database_identity() {
+        return;
+    }
+    let Some(key) = ctx.env.get("RESEND_API_KEY") else {
+        return;
+    };
+    let from = ctx
+        .env
+        .get("MAIL_FROM")
+        .unwrap_or("onboarding@resend.dev".into());
+    // Read what we need, let go of the database, and only then use the network.
+    let Some((to, subject, text)) = ctx.with_tx(|tx| compose(tx, job.kind, job.ref_id)) else {
+        return;
+    };
+    let body = serde_json::json!({ "from": from, "to": [to], "subject": subject, "text": text });
+    let request = spacetimedb::http::Request::builder()
+        .method("POST")
+        .uri("https://api.resend.com/emails")
+        .header("Authorization", format!("Bearer {key}"))
+        .header("Content-Type", "application/json")
+        .body(body.to_string());
+    let problem = match request.map(|request| ctx.http.send(request)) {
+        Ok(Ok(response)) if response.status().is_success() => return,
+        Ok(Ok(response)) => format!("Resend returned {}", response.status()),
+        Ok(Err(error)) => format!("Resend did not answer: {error}"),
+        Err(error) => format!("Bad request: {error}"),
+    };
+    let detail = format!("{:?} for {}: {problem}", job.kind, job.ref_id);
+    ctx.with_tx(|tx| {
+        audit(
+            tx,
+            None,
+            "Email failed",
+            TargetKind::User,
+            0,
+            detail.clone(),
+        )
+    });
 }

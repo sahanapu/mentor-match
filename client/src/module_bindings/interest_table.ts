@@ -12,5 +12,6 @@ import {
 
 export default __t.row({
   id: __t.u64().primaryKey(),
+  key: __t.string(),
   name: __t.string(),
 });

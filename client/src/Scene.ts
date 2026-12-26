@@ -2,7 +2,7 @@ import { ripples } from "./Ripples";
 import * as T from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
-import { landscape, pads } from "./Landscape";
+import { breathe, landscape, pads, type Land } from "./Landscape";
 const models = import.meta.glob("./models/*.glb", {
   query: "?url",
   import: "default",
@@ -110,7 +110,7 @@ function pavilion(
   i: number,
   level: number,
   photo: HTMLImageElement,
-  land: ReturnType<typeof landscape>,
+  land: Land,
 ) {
   const { panorama } = land;
   const group = new T.Group();
@@ -531,11 +531,14 @@ function pavilion(
 
   return group;
 }
-export function mount(
+/** Builds the campus in small steps, then returns the function that takes it down. */
+export async function mount(
   canvas: HTMLCanvasElement,
-  sky: HTMLImageElement,
+  sky: ImageBitmap,
+  skyline: ImageBitmap,
+  /** The same skyline the right way up, for the windows. */
   photo: HTMLImageElement,
-  trees: HTMLImageElement,
+  trees: ImageBitmap,
   view: () => {
     levels: string;
     yaw: number;
@@ -545,19 +548,23 @@ export function mount(
     interacting: boolean;
     still: boolean;
   },
+  wanted: () => boolean,
 ) {
   const renderer = new T.WebGLRenderer({
     canvas,
     alpha: true,
     antialias: true,
   });
+  // Asking the driver about shader mistakes stops the page, so only do it while developing.
+  renderer.debug.checkShaderErrors = import.meta.env.DEV;
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(34, 1, 0.45, 700);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
-  const land = landscape(scene, photo, sky, trees);
+  await breathe();
+  const land = await landscape(scene, skyline, sky, trees);
   const water = ripples(renderer, camera, land.lake);
   const plots = Array.from(
     canvas.parentElement!.querySelectorAll<HTMLElement>(".plot"),
@@ -803,6 +810,54 @@ export function mount(
     renderer.setSize(w, h, false);
     schedule();
   }
+  /**
+   * Everything slow about the first picture, a step at a time: the buildings, the photos, the
+   * shaders (which the graphics driver prepares in the background), and then a practice
+   * picture of a few objects at a time that nobody sees.
+   */
+  async function prepare() {
+    for (let i = 0; i < pads.length && wanted(); i++) {
+      replace(i, +start.levels[i]);
+      await breathe();
+    }
+    for (const texture of [land.panorama, land.skyline, land.foliage]) {
+      if (!wanted()) return;
+      renderer.initTexture(texture);
+      await breathe();
+    }
+    if (!wanted()) return;
+    camera.position.set(0, 90, 150);
+    camera.lookAt(0, 0, 0);
+    camera.updateMatrixWorld();
+    const parts = scene.children.filter(
+      (part) => !(part instanceof T.Light) && part !== land.water,
+    );
+    const shaders: Promise<unknown>[] = [
+      renderer.compileAsync(land.water, camera, scene),
+    ];
+    for (const part of parts) {
+      if (!wanted()) return;
+      // The reflection in the water uses its own version of every shader.
+      renderer.setRenderTarget(land.mirror);
+      shaders.push(renderer.compileAsync(part, camera, scene));
+      renderer.setRenderTarget(null);
+      shaders.push(renderer.compileAsync(part, camera, scene));
+      await breathe();
+    }
+    await Promise.all(shaders);
+    for (const part of parts) part.visible = false;
+    for (let i = 0; i < parts.length && wanted(); i += 3) {
+      const few = parts.slice(i, i + 3);
+      for (const part of few) part.visible = true;
+      renderer.shadowMap.needsUpdate = true;
+      renderer.render(scene, camera);
+      for (const part of few) part.visible = false;
+      await breathe();
+    }
+    for (const part of parts) part.visible = true;
+    renderer.shadowMap.needsUpdate = true;
+  }
+  await prepare();
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
   resize();

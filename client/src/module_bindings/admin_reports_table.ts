@@ -10,17 +10,14 @@ import {
   type Infer as __Infer,
 } from "spacetimedb";
 import {
-  WeeklySignups,
+  WeekReport,
 } from "./types";
 
 
 export default __t.row({
-  get signups() {
-    return __t.array(WeeklySignups);
+  get weeks() {
+    return __t.array(WeekReport);
   },
-  requestsSent: __t.u32().name("requests_sent"),
-  requestsAccepted: __t.u32().name("requests_accepted"),
-  sessionsCompleted: __t.u32().name("sessions_completed"),
-  avgRatingX10: __t.u16().name("avg_rating_x_10"),
+  sessionsUpcoming: __t.u32().name("sessions_upcoming"),
   openFlags: __t.u32().name("open_flags"),
 });

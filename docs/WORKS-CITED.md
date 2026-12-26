@@ -4,23 +4,39 @@ MLA format per the BPA 2026-2027 Style & Reference Manual (p. 67). Add an entry 
 
 ## Software, libraries and services
 _Add entries as they are installed._
+- Anthropic. *Anthropic TypeScript SDK*. Version 1.25, 2026, npmjs.com/package/@anthropic-ai/sdk.
 - Clockwork Labs. *SpacetimeDB*. Version 2.14.1, 2026, spacetimedb.com.
 - Colin McDonnell. *Zod*. Version 4, 2026, zod.dev.
+- James Long and Contributors. *Prettier*. Version 3.10, 2026, prettier.io.
 - Meta Platforms. *React*. Version 19, 2026, react.dev.
 - Microsoft. *TypeScript*. Version 7, 2026, typescriptlang.org.
+- Mozilla. *PDF.js*. Version 5.4, 2026, mozilla.github.io/pdf.js.
 - RustCrypto Developers. *argon2*. Version 0.5, crates.io/crates/argon2.
 - The Rust Project Developers. *log*. Version 0.4, crates.io/crates/log.
+- serde-rs. *serde_json*. Version 1.0, github.com/serde-rs/json.
+- Three.js Authors. *Three.js*. Version 0.188, 2026, threejs.org.
 - VoidZero and Vite Contributors. *Vite*. Version 8, 2026, vite.dev.
 - VoidZero and Vitest Contributors. *Vitest*. Version 4, 2026, vitest.dev.
 
 ## Fonts and icons
-_Add entries as they are installed._
+- Lucide Icons and Contributors. *Lucide*. Version 1.96, 2026, lucide.dev.
+- Apple. *Apple logo*, on the "Continue with Apple" button. Path from Simple Icons, 2026, simpleicons.org.
+- Google. *Google "G" logo*, on the "Continue with Google" button. 2026, developers.google.com/identity/branding-guidelines.
+- The Inter Project Authors. *Inter*. Packaged by Fontsource, version 5.3, 2016, github.com/rsms/inter.
 
 ## APIs
-_Add entries as they are integrated (Claude API, Daily.co, Resend)._
+- Anthropic. *Claude API*. Claude Opus 5.5, 2026, platform.claude.com.
+- Daily. *Daily REST API*. 2026, docs.daily.co.
+- Google. *Public STUN server*, used to connect video calls. 2026, stun.l.google.com.
+- Resend. *Resend API*. 2026, resend.com.
+
+_Add the Google sign-in and Sign in with Apple services here once their client ids are set._
 
 ## Images
 _Credit the page where each image was posted, not the search engine. No more than five images by one artist without permission._
+- "Kloofendal 48d Partly Cloudy (Pure Sky)." *Poly Haven*, CC0, polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky.
+
+_Mustafa: add where these came from, or who made them: `campus.webp` and `campus-small.webp` (made smaller from your `campus.jpg`), `faces.jpg`, `mentor0.jpg` to `mentor5.jpg`, `trees.webp`, the building models, and the portfolio code in `client/src/portfolio.js`._
 
 ## Generative AI
 Copied from `docs/AI-LOG.md`; keep both in sync.
@@ -33,5 +49,7 @@ Copied from `docs/AI-LOG.md`; keep both in sync.
 - "Scaffold the MentorshipMatch server, client and deploy setup" prompt. Claude Code, Claude Opus 5.6, Anthropic, 22 Dec. 2026, claude.com/claude-code.
 - "Draft the system and database diagrams for MentorshipMatch" prompt. Claude Code, Claude Opus 5.5, Anthropic, 22 Dec. 2026, claude.com/claude-code.
 - "Set up git and GitHub and list my tasks" prompt. Claude Code, Claude Opus 5.5, Anthropic, 22 Dec. 2026, claude.com/claude-code.
-- "Draft the system and database diagrams for MentorshipMatch" prompt. Claude Code, Claude Opus 5.5, Anthropic, 22 Dec. 2026, claude.com/claude-code.
-- "Set up git and GitHub and list my tasks" prompt. Claude Code, Claude Opus 5.5, Anthropic, 22 Dec. 2026, claude.com/claude-code.
+- "Draft the server logic, sign-in, onboarding and every screen's behavior on top of Mustafa's design" prompt. Claude Code, Claude Opus 5.6, Anthropic, 25 Dec. 2026, claude.com/claude-code.
+- "Draft the missing student and mentor screens: profiles, mentorships, sessions and password reset" prompt. Claude Code, Claude Opus 5.6, Anthropic, 25 Dec. 2026, claude.com/claude-code.
+- "Finish sign-in, including Google and Apple" prompt. Claude Code, Claude Opus 5.6, Anthropic, 25 Dec. 2026, claude.com/claude-code.
+- "Find and close every remaining gap: admin tools, reports, account deletion, speed, accessibility and security" prompt. Claude Code, Claude Opus 5.6, Anthropic, 25 Dec. 2026, claude.com/claude-code.
