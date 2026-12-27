@@ -1,3 +1,5 @@
+import { useId, useState, type ReactNode } from "react";
+import { Star } from "lucide-react";
 /** Reviews and badges, as they appear on every profile. */
 import type { Review } from "../module_bindings/types";
 import { useMember } from "../lib/live";
@@ -10,10 +12,7 @@ export function ReviewText({ review }: { review: Review }) {
   return (
     <div>
       <p>
-        <span aria-label={review.rating + " out of 5 stars"}>
-          {"★".repeat(review.rating)}
-        </span>{" "}
-        {review.comment}
+        <RatingStars rating={review.rating} /> {review.comment}
       </p>
       <small>
         <PersonLink id={review.reviewerId} /> · {showDay(review.createdAt)}
@@ -30,12 +29,38 @@ export function Reviews({ of }: { of: bigint }) {
     .filter((r) => r.revieweeId === of)
     .sort((a, b) => ms(b.createdAt) - ms(a.createdAt));
   return (
-    <>
-      <h2>Reviews ({reviews.length})</h2>
-      {reviews.map((review) => (
+    <ReviewList
+      key={String(of)}
+      entries={reviews.map((review) => (
         <ReviewText key={String(review.id)} review={review} />
       ))}
-      {!reviews.length && <p>No session reviews yet.</p>}
+    />
+  );
+}
+
+export function ReviewList({ entries }: { entries: ReactNode[] }) {
+  const [expanded, setExpanded] = useState(false);
+  const id = useId();
+  return (
+    <>
+      <h2>Reviews ({entries.length})</h2>
+      <div id={id} className="review-list">
+        {entries.slice(0, expanded ? undefined : 2)}
+      </div>
+      {!entries.length && <p>No session reviews yet.</p>}
+      {entries.length > 2 && (
+        <button
+          type="button"
+          className="review-more"
+          aria-expanded={expanded}
+          aria-controls={id}
+          onClick={() => setExpanded(!expanded)}
+        >
+          {expanded
+            ? "See fewer reviews"
+            : `See more reviews (${entries.length - 2})`}
+        </button>
+      )}
     </>
   );
 }
@@ -56,5 +81,24 @@ export function Badges({ of }: { of: bigint }) {
         ))}
       </div>
     </>
+  );
+}
+
+export function RatingStars({ rating }: { rating: number }) {
+  return (
+    <span
+      role="img"
+      className="rating-stars"
+      aria-label={rating + " out of 5 stars"}
+    >
+      {[1, 2, 3, 4, 5].map((n) => (
+        <Star
+          key={n}
+          aria-hidden="true"
+          fill={n <= rating ? "#e4a11c" : "#ded9d4"}
+          stroke="none"
+        />
+      ))}
+    </span>
   );
 }

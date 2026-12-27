@@ -13,7 +13,7 @@ use crate::externships::{application, externship};
 use crate::forum::{forum_post, forum_reply, remove_post};
 use crate::notify::email_sent;
 use crate::outreach::{outreach_draft, professor, saved_person, PersonKind};
-use crate::profiles::{profile, profile_detail, remove_tags, resume};
+use crate::profiles::{mentor_portfolio, profile, profile_detail, remove_tags, resume};
 use crate::providers::provider_login;
 use crate::recovery::password_reset;
 use crate::requests::mentor_request;
@@ -174,6 +174,7 @@ fn remove_person(ctx: &ReducerContext, user_id: u64) {
 
     ctx.db.resume().user_id().delete(user_id);
     remove_tags(ctx, user_id);
+    ctx.db.mentor_portfolio().mentor_id().delete(user_id);
     ctx.db.profile_detail().user_id().delete(user_id);
     ctx.db.profile().user_id().delete(user_id);
     ctx.db.mentor_invite().user_id().delete(user_id);

@@ -45,3 +45,6 @@ MLA citations for the entries above:
 - "Anchor the onboarding header and add custom choices" prompt. Codex, OpenAI, 27 Dec. 2026. Setup layout and topic selection. Review pending.
 - "Campus-facing entrances and animated hall entry" prompt. Codex, OpenAI, 27 Dec. 2026. Three.js architecture, camera and navigation. Review pending.
 - "Load halls during the entrance animation and crossfade" prompt. Codex, OpenAI, 27 Dec. 2026. Hall navigation and transition. Review pending.
+- "Database-backed mentor profile with portrait cutout and match graphs" prompt. Codex, OpenAI. Profile UI, local portrait processing and portfolio schema. Review pending.
+- "Refine mentor typography, iridescence, match visualization and availability" prompt. Codex, OpenAI. Profile styling, radar and calendar. Review pending.
+- "Refine mentor profile experience, reviews, calendar and mentorship cards" prompt. Codex and OpenAI ImageGen. Profile presentation and mentorship card photography. Review pending.

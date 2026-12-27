@@ -61,19 +61,7 @@ export function AboutFields({ form: { draft, set }, role }: Props) {
       {role === "Mentor" && (
         <>
           {text("career", "Job title", 60, "Software engineer", true)}
-          <label>
-            How you like to meet
-            <select
-              value={draft.format}
-              onChange={(e) =>
-                set({ format: e.target.value as MeetingFormat["tag"] })
-              }
-            >
-              <option value="Remote">Remote</option>
-              <option value="Hybrid">Hybrid</option>
-              <option value="InPerson">In person</option>
-            </select>
-          </label>
+          <MeetingFormatField form={{ draft, set }} />
         </>
       )}
       <label>
@@ -87,6 +75,19 @@ export function AboutFields({ form: { draft, set }, role }: Props) {
         />
       </label>
     </>
+  );
+}
+
+export function MeetingFormatField({ form: { draft, set } }: { form: Pick<ProfileDraft, "draft" | "set"> }) {
+  return (
+    <label>
+      How you like to meet
+      <select value={draft.format} onChange={(e) => set({ format: e.target.value as MeetingFormat["tag"] })}>
+        <option value="Remote">Remote</option>
+        <option value="Hybrid">Hybrid</option>
+        <option value="InPerson">In person</option>
+      </select>
+    </label>
   );
 }
 
@@ -224,7 +225,9 @@ export function ResumeFields({
         <textarea
           aria-label="Experience"
           rows={4}
-          placeholder={"Fill this with your hobbies or anything you’ve done!\n\nI make cereal every day! I play soccer with my friends, and sometimes I help my little brother with his homework."}
+          placeholder={
+            "Fill this with your hobbies or anything you’ve done!\n\nI make cereal every day! I play soccer with my friends, and sometimes I help my little brother with his homework."
+          }
           maxLength={MAX_TEXT}
           readOnly={listening}
           value={draft.resume}
@@ -249,14 +252,21 @@ export function MatchFields({ form, role }: Props) {
         known={names}
         change={(interests) => set({ interests })}
       />
-      <TagInput
-        label="Skills"
-        hint="Python, public speaking, Figma…"
-        value={draft.skills}
-        known={names}
-        change={(skills) => set({ skills })}
-      />
+      <SkillFields form={form} />
     </>
+  );
+}
+
+export function SkillFields({ form: { draft, set } }: { form: ProfileDraft }) {
+  const names = useLive().interests.map((i) => i.name);
+  return (
+    <TagInput
+      label="Skills"
+      hint="Python, public speaking, Figma…"
+      value={draft.skills}
+      known={names}
+      change={(skills) => set({ skills })}
+    />
   );
 }
 

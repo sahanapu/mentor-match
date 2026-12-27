@@ -7,6 +7,7 @@ import {
   openSlots,
   search,
   similar,
+  smartPeopleSearch,
   sorted,
   type Person,
 } from "./people";
@@ -75,6 +76,24 @@ test("search looks at names, places, fields and skills", () => {
   expect(names(search(people, " FIGMA "))).toEqual(["Maya"]);
   expect(names(search(people, "motion"))).toEqual(["Leo"]);
   expect(search(people, "")).toHaveLength(2);
+});
+
+test("mentor search tolerates typos, accents and query words in a different order", () => {
+  const people = [
+    someone("José Rivera", {
+      field: "Software engineering",
+      skills: ["Python"],
+    }),
+    someone("Maya", { field: "Design", skills: ["Figma"] }),
+  ];
+  expect(names(smartPeopleSearch(people, "pyhton jose"))).toEqual([
+    "José Rivera",
+  ]);
+  expect(names(smartPeopleSearch(people, "engineernig softwre"))).toEqual([
+    "José Rivera",
+  ]);
+  expect(names(smartPeopleSearch(people, "figm"))).toEqual(["Maya"]);
+  expect(smartPeopleSearch(people, "nursing")).toEqual([]);
 });
 
 test("sorting works by match, one score, rating or name, and leaves the list alone", () => {

@@ -1,0 +1,255 @@
+.atria .mentorship-directory dialog:has(.mentor-filter-body) {
+  width: min(518px, calc(100vw - 20px));
+  background: linear-gradient(155deg, #f7f7f7ec, #eeeef5f5);
+  border: 1px solid #ffffffc9;
+  border-radius: 16px;
+  box-shadow:
+    0 16px 48px #25223126,
+    inset 0 1px 2px #fff;
+  backdrop-filter: blur(20px) saturate(125%);
+}
+
+.atria .sheet:has(.mentor-filter-body) {
+  padding: 0;
+  gap: 0;
+
+  > h2 {
+    font-size: 20px;
+    padding: 16px 60px 16px 16px;
+    border-bottom: 1px solid #d9dbe0;
+  }
+  > .close {
+    top: 7px;
+    right: 11px;
+    width: 38px;
+    min-height: 38px;
+    background: #fff7;
+  }
+}
+
+.atria .mentor-filter-body {
+  max-height: min(68dvh, 660px);
+  padding-inline: 16px;
+  overscroll-behavior: contain;
+}
+
+.atria .mentor-filter-section {
+  padding: 16px 0 20px;
+  border-bottom: 1px solid #d9dbe0;
+
+  h3 {
+    font-size: 18px;
+    font-weight: 650;
+    letter-spacing: -0.035em;
+  }
+  h3:not(:first-child) {
+    margin-top: 9px;
+  }
+}
+
+.atria .mentor-filter-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.atria .mentor-filter-clear {
+  min-height: 30px;
+  padding: 0;
+  border: 0;
+  color: #5946a7;
+}
+
+.atria .mentor-filter-save {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(96px, 118px);
+  align-items: center;
+  gap: 12px;
+  margin: 11px 0 13px;
+
+  input,
+  button {
+    min-height: 46px;
+    background: #f3f4f5e6;
+    border: 1px solid #fff8;
+    box-shadow: 0 4px 12px #1515220b;
+  }
+  input {
+    border-radius: 7px;
+  }
+  button {
+    font-weight: 600;
+  }
+  button:disabled {
+    color: #6b6d70;
+    cursor: default;
+  }
+}
+
+.atria .mentor-filter-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    max-width: 100%;
+    background: #fff8;
+    border-radius: 99px;
+  }
+  button {
+    min-height: 32px;
+    border: 0;
+    overflow-wrap: anywhere;
+  }
+  button:last-child {
+    flex: none;
+    padding: 0 8px;
+  }
+  svg {
+    width: 13px;
+    height: 13px;
+  }
+}
+
+.atria .mentor-filter-switch {
+  justify-content: space-between;
+  width: 100%;
+  min-height: 38px;
+  padding: 0;
+  border: 0;
+  text-align: left;
+
+  span {
+    display: flex;
+    align-items: center;
+    flex: none;
+    width: 46px;
+    height: 27px;
+    padding: 3px;
+    border-radius: 99px;
+    background: #dcdee2;
+  }
+  span::after {
+    content: "";
+    width: 21px;
+    height: 21px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 4px #15152230;
+  }
+  &[aria-checked="true"] span {
+    justify-content: flex-end;
+    background: #242528;
+  }
+}
+
+.atria .mentor-filter-range-label {
+  margin-top: 13px;
+  color: #575d66;
+  font-size: 13px;
+}
+
+.atria .mentor-filter-range {
+  position: relative;
+  margin: 11px 0 7px;
+  height: 27px;
+
+  input[type="range"] {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    padding: 0;
+    appearance: none;
+    border: 0;
+    background: transparent;
+    pointer-events: none;
+  }
+  input:focus {
+    z-index: 1;
+  }
+  input::-webkit-slider-thumb {
+    appearance: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 6px #15152240;
+    cursor: grab;
+    pointer-events: auto;
+  }
+  input::-moz-range-thumb {
+    width: 22px;
+    height: 22px;
+    border: 0;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 6px #15152240;
+    cursor: grab;
+    pointer-events: auto;
+  }
+}
+
+.atria .mentor-filter-choices {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 9px;
+  margin-top: 10px;
+
+  &[aria-label="Match score presets"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  button {
+    min-height: 37px;
+    padding: 4px 9px;
+    background: #f1f2f3de;
+    border: 1px solid #fff8;
+    box-shadow: 0 4px 10px #1515220b;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+  button[aria-pressed="true"] {
+    background: #222325;
+    color: white;
+    border-color: transparent;
+  }
+}
+
+.atria .mentor-filter-groups {
+  margin-top: 12px;
+
+  details {
+    padding: 13px 10px;
+  }
+  summary {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    align-items: center;
+    gap: 8px;
+    min-height: 35px;
+    list-style: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  summary span {
+    color: #575d66;
+    overflow-wrap: anywhere;
+  }
+  details[open] summary svg {
+    transform: rotate(90deg);
+  }
+}
+
+.atria .mentor-filter-actions {
+  padding: 12px 16px;
+
+  button {
+    width: 100%;
+  }
+}

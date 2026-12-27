@@ -5,11 +5,12 @@
 //! | Score     | Their words        | Your words               |
 //! |-----------|--------------------|--------------------------|
 //! | résumé    | skills             | résumé                   |
-//! | expertise | field and skills   | skills and interests     |
-//! | topic     | interests          | interests                |
+//! | expertise | field and skills   | field, skills, interests |
+//! | topic     | mentoring topics   | interests and project    |
 //! | career    | job title          | career goals             |
 //!
-//! The total is their average, so every part counts the same and is easy to explain.
+//! The total averages the scores with information on both sides. An omitted résumé or
+//! career goal does not lower the total. A mentor's field is used if they have no topics.
 
 use crate::auth::viewer;
 use crate::booking::mentor_settings__view;
@@ -47,8 +48,10 @@ pub struct Recommendation {
 #[derive(Default)]
 pub struct Seeker {
     pub resume: String,
+    pub field: String,
     pub skills: String,
     pub interests: String,
+    pub project: String,
     pub goals: String,
 }
 
@@ -70,30 +73,46 @@ fn words(text: &str) -> BTreeSet<String> {
         .collect()
 }
 
-/// The percentage of `theirs` that also appears in `yours`. Nothing to compare scores zero.
-fn coverage(yours: &str, theirs: &str) -> u32 {
+/// The percentage of `theirs` that also appears in `yours`, when both sides have words.
+fn overlap(yours: &str, theirs: &str) -> Option<u32> {
     let (yours, theirs) = (words(yours), words(theirs));
-    if theirs.is_empty() {
-        return 0;
+    (!yours.is_empty() && !theirs.is_empty())
+        .then(|| (100 * theirs.intersection(&yours).count() / theirs.len()) as u32)
+}
+
+fn coverage(yours: &str, theirs: &str) -> u32 {
+    overlap(yours, theirs).unwrap_or(0)
+}
+
+fn guide_topics(guide: &Guide) -> &str {
+    if guide.interests.trim().is_empty() {
+        &guide.field
+    } else {
+        &guide.interests
     }
-    (100 * theirs.intersection(&yours).count() / theirs.len()) as u32
 }
 
 /// Score one person. Returns résumé, expertise, topic, career, and the total.
 pub fn score(seeker: &Seeker, guide: &Guide) -> [u32; 5] {
-    let resume = coverage(&seeker.resume, &guide.skills);
-    let expertise = coverage(
-        &format!("{} {}", seeker.skills, seeker.interests),
+    let resume = overlap(&seeker.resume, &guide.skills);
+    let expertise = overlap(
+        &format!("{} {} {}", seeker.field, seeker.skills, seeker.interests),
         &format!("{} {}", guide.field, guide.skills),
     );
-    let topic = coverage(&seeker.interests, &guide.interests);
-    let career = coverage(&seeker.goals, &guide.career);
+    let topic = overlap(
+        &format!("{} {}", seeker.interests, seeker.project),
+        guide_topics(guide),
+    );
+    let career = overlap(&seeker.goals, &guide.career);
+    let scores = [resume, expertise, topic, career];
+    let total = scores.iter().flatten().sum::<u32>();
+    let compared = scores.iter().flatten().count() as u32;
     [
-        resume,
-        expertise,
-        topic,
-        career,
-        (resume + expertise + topic + career) / 4,
+        resume.unwrap_or(0),
+        expertise.unwrap_or(0),
+        topic.unwrap_or(0),
+        career.unwrap_or(0),
+        total / compared.max(1),
     ]
 }
 
@@ -122,8 +141,14 @@ pub fn reason(seeker: &Seeker, guide: &Guide) -> String {
     if coverage(&seeker.goals, &guide.career) > 0 {
         return format!("Close to the career you want: {}", guide.career);
     }
+    if coverage(&seeker.project, guide_topics(guide)) > 0 {
+        return format!("Can help with your project: {}", guide_topics(guide));
+    }
     if coverage(&seeker.interests, &guide.interests) > 0 {
         return format!("Close to your interests: {}", guide.interests);
+    }
+    if coverage(&seeker.field, &guide.field) > 0 {
+        return format!("Works in a field you’re exploring: {}", guide.field);
     }
     "Different from your usual areas".into()
 }
@@ -145,7 +170,13 @@ pub fn mentor_recommendations(ctx: &ViewContext) -> Vec<Recommendation> {
     let Some(me) = viewer(ctx) else {
         return Vec::new();
     };
-    let detail = ctx.db.profile_detail().user_id().find(me.id);
+    let (goals, project) = ctx
+        .db
+        .profile_detail()
+        .user_id()
+        .find(me.id)
+        .map(|detail| (detail.career_goals, detail.project))
+        .unwrap_or_default();
     let seeker = Seeker {
         resume: ctx
             .db
@@ -156,7 +187,15 @@ pub fn mentor_recommendations(ctx: &ViewContext) -> Vec<Recommendation> {
             .unwrap_or_default(),
         skills: tags(ctx, me.id, TagKind::Skill),
         interests: tags(ctx, me.id, TagKind::Interest),
-        goals: detail.map(|d| d.career_goals).unwrap_or_default(),
+        field: ctx
+            .db
+            .profile()
+            .user_id()
+            .find(me.id)
+            .map(|profile| profile.field)
+            .unwrap_or_default(),
+        goals,
+        project,
     };
     let build = |kind: PersonKind, target_id: u64, guide: Guide| {
         let [resume, expertise, topic, career, total] = score(&seeker, &guide);

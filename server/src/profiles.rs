@@ -438,3 +438,32 @@ pub fn visible_profile_details(ctx: &ViewContext) -> Vec<VisibleProfileDetail> {
 pub fn my_resume(ctx: &ViewContext) -> Option<Resume> {
     ctx.db.resume().user_id().find(viewer(ctx)?.id)
 }
+
+/// Optional portfolio details published by the mentor.
+#[spacetimedb::table(accessor = mentor_portfolio)]
+#[derive(Clone)]
+pub struct MentorPortfolio {
+    #[primary_key]
+    pub mentor_id: u64,
+    pub mentoring_style: String,
+    pub work_history: String,
+    pub publications: String,
+    pub years_experience: u8,
+}
+
+#[spacetimedb::view(accessor = mentor_portfolios, public)]
+pub fn mentor_portfolios(ctx: &ViewContext) -> Vec<MentorPortfolio> {
+    if viewer(ctx).is_none() { return vec![]; }
+    profiles(ctx).into_iter().filter(|p| p.role == Role::Mentor)
+        .filter_map(|p| ctx.db.mentor_portfolio().mentor_id().find(p.user_id)).collect()
+}
+
+#[spacetimedb::reducer]
+pub fn save_mentor_portfolio(ctx: &ReducerContext, mentoring_style: String, work_history: String, publications: String, years_experience: u8) -> Result<(), String> {
+    let mentor_id = require_role(ctx, &[Role::Mentor])?.id;
+    let row = MentorPortfolio { mentor_id, mentoring_style: check::text("Mentoring style",&mentoring_style,0,500)?,
+        work_history: check::text("Experience",&work_history,0,2000)?, publications: if publications.trim().is_empty(){String::new()}else{check::https_link("Publications",&publications)?},years_experience };
+    ctx.db.mentor_portfolio().mentor_id().delete(mentor_id);
+    ctx.db.mentor_portfolio().insert(row);
+    Ok(())
+}

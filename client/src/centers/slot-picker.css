@@ -1,0 +1,135 @@
+.atria .month-picker {
+  --blue: #0879ec;
+  max-width: 420px;
+  margin: auto;
+  padding: clamp(12px, 4cqw, 22px);
+  border-radius: 26px;
+  background: linear-gradient(145deg, #fff, #f1f0ef);
+  color: #171719;
+  font-variant-numeric: tabular-nums;
+  box-shadow:
+    inset 0 1px 2px white,
+    0 4px 14px #362a2410;
+}
+.atria .mp-availability .month-picker {
+  max-width: none;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+}
+.month-toolbar,
+.month-footer,
+.month-time {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.month-toolbar strong,
+.month-time label {
+  margin-right: auto;
+  font-size: 15px;
+  font-weight: 600;
+}
+.atria .month-picker button {
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  min-width: 0;
+  min-height: 0;
+  box-sizing: border-box;
+  flex-shrink: 0;
+  padding: 0;
+  margin: 0;
+  color: inherit;
+  border-radius: 50%;
+  width: 34px;
+  height: 34px;
+  font-size: 14px;
+  font-weight: 510;
+}
+.atria .month-picker button:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+.atria .month-picker button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.atria .month-toolbar button {
+  color: var(--blue);
+}
+.atria .month-picker svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2.2;
+}
+.month-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  justify-items: center;
+  align-items: center;
+  row-gap: 4px;
+  margin: 10px 0 16px;
+}
+.month-grid small {
+  text-transform: uppercase;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: #706e70;
+  margin-bottom: 6px;
+}
+.atria .month-grid button {
+  width: min(12cqw, 36px);
+  height: min(12cqw, 36px);
+  aspect-ratio: 1;
+}
+.atria .month-grid button:enabled {
+  background: #e0e5ec;
+}
+.atria .month-grid button:enabled:hover {
+  background: #c7defb;
+}
+.atria .month-grid button[aria-pressed="true"],
+.atria .month-footer button:last-child {
+  background: var(--blue);
+  color: white;
+}
+.atria .month-grid button[aria-pressed="true"]:hover,
+.atria .month-footer button:last-child:hover {
+  background: #0065cf;
+}
+.atria .month-picker .month-time select {
+  width: auto;
+  max-width: 78%;
+  background: #e4e3e3;
+  border: none;
+  padding: 8px 10px;
+  font-size: 13px;
+  color: #151515;
+  border-radius: 10px;
+}
+.month-time {
+  border-top: 1px solid #ddd9d6;
+  padding: 14px 0;
+  font-size: 13px;
+}
+.month-footer {
+  justify-content: space-between;
+}
+.month-footer small {
+  color: #656262;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.atria .month-footer button:first-child {
+  background: #dedddd;
+  width: auto;
+  border-radius: 22px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+.atria .month-footer button:first-child:hover {
+  background: #ccc;
+}

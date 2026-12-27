@@ -1,5 +1,7 @@
 const canvas=document.querySelector('canvas')
-const gl=canvas.getContext('webgl2',{alpha:false,antialias:true})
+const corner = new URLSearchParams(location.search).get('layout') === 'profile'
+if (corner) document.documentElement.classList.add('corner-ribbon')
+const gl=canvas.getContext('webgl2',{alpha:corner,antialias:true})
 const program=gl.createProgram()
 function shader(type,code){
   const s=gl.createShader(type)
@@ -11,6 +13,7 @@ function shader(type,code){
 shader(gl.VERTEX_SHADER,`
 uniform float t,aspect;
 uniform vec2 halfSize, pointer, push;
+uniform bool corner;
 out vec3 pos,normal;
 out vec2 uv;
 vec3 surface(float u,float a){
@@ -21,6 +24,15 @@ vec3 surface(float u,float a){
  float y=center+radius*v+.04*h*sin(6.*u+a+.3*sin(t*.43));
  float fold=a+.68*sin(3.9*u+.3)+.043*sin(7.*u-t*.7);
  float z=radius*h*.75+.115*sin(4.*u+1.6*a)+.077*sin(3.4*fold)+.022*sin(6.*fold+u*3.+.32*sin(t*.72));
+ if(corner){
+  // A broad diagonal entry that turns down along the right edge.
+  float progress=(u+1.8)/3.6;
+  float sweep=1.-pow(1.-clamp(progress,0.,1.),1.65);
+  float width=mix(.48,.23,smoothstep(.08,.94,progress));
+  float crossSection=width*sin(fold);
+  x=.10+1.07*sweep+crossSection+.035*h;
+  y=-1.42+2.84*progress-.32*crossSection+.05*sin(t+u);
+ }
  // Work in CSS pixels so the bend stays circular on wide screens.
  vec2 delta=(vec2(x,y)+1.)*halfSize-pointer;
  float weight=1.-smoothstep(0.,105.,length(delta));
@@ -43,7 +55,7 @@ in vec2 uv;
 out vec4 color;
 float soft(float x,float width){return exp(-x*x/(width*width));}
 vec3 spectrum(float x){float hue=5.25+1.78*sin(x);
- return .51+.49*cos(hue+vec3(0.,-2.094,2.094));}
+ return .73+.23*cos(hue+vec3(0.,-2.094,2.094));}
 void main(){
  vec3 p=pos*vec3(aspect,1.,1.);
  vec3 n=normalize(normal);
@@ -58,22 +70,23 @@ void main(){
  float g=r.x*.7-r.z*.52+.21*cos(t+2.*u);
  vec3 film=spectrum(phase+4.8+2.*f);
  col=mix(col,film,.54*soft(f+.24,.24));
- col*=1.-.34*soft(f+.23,.13);
- col+=vec3(.26,.16,.08)*soft(g-.32,.26);
+ col*=1.-.16*soft(f+.23,.13);
+ col+=vec3(.14,.10,.07)*soft(g-.32,.26);
  col=mix(col,vec3(1.,.97,1.),.64*soft(f-.42,.18));
  float spec=soft(f-.38,.036)+.55*soft(f-.46,.012)+.85*soft(g+.56,.045)+.53*soft(f+.43,.018);
  col+=spec*(.31+.37*spectrum(phase+f*5.));
  float edge=1.570796-abs(a);
  col=mix(col,spectrum(phase+edge*13.+t*.4)*.64+.36,.57*soft(edge,.19));
  col+=.52*soft(edge-.11,.046)+.21*soft(edge-.23,.023);
- color=vec4(col,1.);
+ color=vec4(mix(clamp(col,0.,1.),vec3(.99,.975,1.),.24),1.);
 }`)
 gl.linkProgram(program)
 if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program))
 gl.useProgram(program)
-gl.clearColor(1,1,1,1)
+gl.clearColor(1,1,1,corner ? 0 : 1)
 gl.enable(gl.DEPTH_TEST)
 const uniform=name=>gl.getUniformLocation(program,name)
+gl.uniform1i(uniform('corner'),Number(corner))
 const aspect=uniform('aspect'),time=uniform('t'),pointer=uniform('pointer'),push=uniform('push')
 // Adjacent triangles share vertices, including their surface normal calculations.
 const indices=new Uint16Array(224*112*6)

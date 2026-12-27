@@ -7,8 +7,9 @@ import { useLive } from "../lib/live";
 import { Problem } from "../ui/Problem";
 import { RolePicker } from "./AuthPanel";
 import { useProfileDraft } from "./profileDraft";
-import { ResumeFields } from "./ProfileFields";
+import { GoalFields, MeetingFormatField, ResumeFields, SkillFields } from "./ProfileFields";
 import { addTags, MAX_TAGS } from "../lib/tags";
+import { mentoringTopics } from "../lib/people";
 
 const topics = [
   "Technology",
@@ -136,19 +137,27 @@ function Setup() {
               onChange={(e) => set({ career: e.target.value })}
             />
           </label>
+          <SkillFields form={form} />
+          <MeetingFormatField form={form} />
         </>
       ),
     });
   }
   const interestsIndex = steps.length;
   if (role !== "Company") {
-    const options = [...new Set([...topics, ...draft.interests])].filter(
-      (name) => name !== "Other",
-    );
+    const options = [
+      ...new Set([...topics, ...mentoringTopics, ...draft.interests]),
+    ].filter((name) => name !== "Other");
     steps.push({
-      title: "Your interests",
+      title:
+        role === "Mentor" ? "What can you mentor on?" : "What interests you?",
       body: (
         <>
+          <p>
+            {role === "Mentor"
+              ? "Choose the subjects or next steps you can help someone with."
+              : "Choose what you’d like to explore with a mentor."}
+          </p>
           <Choices
             items={[...options, "Other"]}
             selected={other ? [...draft.interests, "Other"] : draft.interests}
@@ -182,10 +191,34 @@ function Setup() {
     });
   }
   if (role === "Student") {
-    steps.push({
-      title: "Résumé (optional)",
-      body: <ResumeFields form={form} onBusy={setProcessing} />,
-    });
+    steps.push(
+      {
+        title: "What do you want to work toward?",
+        body: (
+          <>
+            <label>
+              Field you’re studying or exploring
+              <input
+                maxLength={60}
+                placeholder="Robotics, public health, design…"
+                value={draft.field}
+                onChange={(event) => set({ field: event.target.value })}
+              />
+            </label>
+            <GoalFields form={form} role={role} />
+          </>
+        ),
+      },
+      {
+        title: "Skills and experience (optional)",
+        body: (
+          <>
+            <SkillFields form={form} />
+            <ResumeFields form={form} onBusy={setProcessing} />
+          </>
+        ),
+      },
+    );
   }
   const step = steps[Math.min(index, steps.length - 1)];
   const last = index >= steps.length - 1;
@@ -252,7 +285,10 @@ function Setup() {
         <button className="primary" disabled={busy || processing}>
           {busy
             ? "Saving…"
-            : last && role === "Student" && !draft.resume
+            : last &&
+                role === "Student" &&
+                !draft.resume &&
+                !draft.skills.length
               ? "Skip for now"
               : last
                 ? "Finish"

@@ -24,7 +24,9 @@ export function Schedule() {
   const [requestId, setRequestId] = useState(query.id("with"));
   const request = matches.find((r) => r.id === requestId) ?? matches[0];
   const slots = request ? openSlots(live.slots, request.mentorId, now) : [];
-  const [slotId, setSlotId] = useState<bigint>();
+  const [slotId, setSlotId] = useState<bigint | undefined>(() =>
+    query.id("slot"),
+  );
   const slot = slots.find((s) => s.id === slotId);
 
   const form = request ? (
@@ -83,7 +85,16 @@ export function Schedule() {
       </label>
       <div>
         <b>Open times · your time zone</b>
-        <SlotPicker slots={slots} picked={slotId} pick={setSlotId} />
+        {slots.length > 0 && (
+          <SlotPicker
+            key={String(request.id)}
+            reset={() => setSlotId(undefined)}
+            now={now}
+            slots={slots}
+            picked={slotId}
+            pick={setSlotId}
+          />
+        )}
         {!slots.length && (
           <p>
             {mentor ? (

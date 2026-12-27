@@ -1,29 +1,53 @@
-import { ArrowUpRight, Clock3 } from "lucide-react";
+import { Clock3, Star } from "lucide-react";
 import { useMember, useNow } from "../lib/live";
-import { availability, mentors, metrics, type Person } from "../lib/people";
+import {
+  availability,
+  mentors,
+  metrics,
+  smartPeopleSearch,
+  type Person,
+} from "../lib/people";
 import { Go, useQuery } from "../lib/query";
 import { ms, showDay } from "../lib/time";
 import { places } from "../places";
 import { Avatar } from "../ui/Avatar";
 import { Heading } from "./Heading";
+import { MatchRing } from "./MatchRing";
 import { MemberPage } from "./MemberPage";
-import { MentorDetail } from "./MentorDetail";
+import {
+  MentorDetail,
+  SampleMentor,
+  sampleMentor,
+  sampleMentorKeys,
+} from "./MentorDetail";
+import { matchesMentor, MentorFilters } from "./MentorFilters";
 import { MentorshipPage, Mentorships } from "./MentorshipPage";
 import { MentorRequests, StudentRequests } from "./Requests";
 import { latestRequest } from "./requestState";
 import { Save } from "./Save";
 import { Tabs, usePeople, type Tab } from "./Tools";
 
+function isLocalMockMentor(id: bigint, name: string) {
+  return (
+    (id === 3n && name === "Mira Vale") || (id === 4n && name === "Theo Rowan")
+  );
+}
+
 export function MentorshipHall() {
   const live = useMember();
   const now = useNow();
   const query = useQuery();
-  const people = mentors(live, now);
   const id = query.id("item") ?? query.id("person");
+  const people = mentors(live, now).filter(
+    (p) => !isLocalMockMentor(p.id, p.name),
+  );
+  const sampleKey = sampleMentorKeys.find((key) => key === query.get("sample"));
+  if (sampleKey) return <SampleMentor sampleKey={sampleKey} />;
   const picked = people.find((p) => p.id === id);
   if (picked) return <MentorDetail person={picked} people={people} />;
   const member = id === undefined ? undefined : live.profileOf(id);
-  if (member) return <MemberPage profile={member} />;
+  if (member && !isLocalMockMentor(member.userId, member.displayName))
+    return <MemberPage profile={member} />;
   const mentorship = live.requests.find((r) => r.id === query.id("with"));
   if (mentorship && ["Accepted", "Ended"].includes(mentorship.status.tag))
     return <MentorshipPage key={String(mentorship.id)} request={mentorship} />;
@@ -46,33 +70,25 @@ export function MentorshipHall() {
         : [discover, saved];
   const tab = tabs.find((t) => t.id === query.get("tab"))?.id ?? tabs[0].id;
   return (
-    <>
+    <div className="mentorship-hall">
       <Heading title={places[0]} />
       {id !== undefined && (
         <p className="notice">That person isn't on Atria anymore.</p>
       )}
+      <div className="mentorship-tabs">
+        <Tabs tabs={tabs} current={tab} />
+      </div>
       {tab === "active" ? (
-        <>
-          <div className="tools flex">
-            <Tabs tabs={tabs} current={tab} />
-          </div>
-          <Mentorships />
-        </>
+        <Mentorships />
       ) : tab === "requests" ? (
-        <>
-          <div className="tools flex">
-            <Tabs tabs={tabs} current={tab} />
-          </div>
-          {live.role === "Mentor" ? (
-            <MentorRequests />
-          ) : (
-            <StudentRequests people={people} />
-          )}
-        </>
+        live.role === "Mentor" ? (
+          <MentorRequests />
+        ) : (
+          <StudentRequests people={people} />
+        )
       ) : (
         <Directory
           key={tab}
-          tabs={tabs}
           tab={tab}
           people={tab === "saved" ? people.filter((p) => p.saved) : people}
         />
@@ -86,30 +102,34 @@ export function MentorshipHall() {
           .
         </p>
       )}
-    </>
+    </div>
   );
 }
 
 function Directory({
-  tabs,
   tab,
-  people: all,
+  people: members,
 }: {
-  tabs: Tab[];
   tab: string;
   people: Person[];
 }) {
-  const { people, tools, chips } = usePeople(all, "Search mentors, skills…");
+  const now = useNow();
+  const all =
+    tab === "discover"
+      ? [...members, ...sampleMentorKeys.map((key) => sampleMentor(key, now))]
+      : members;
+  const { people, tools, chips } = usePeople(all, "Search mentors, skills…", {
+    FilterPanel: MentorFilters,
+    matches: matchesMentor,
+    find: smartPeopleSearch,
+  });
   return (
-    <>
-      <div className="tools flex">
-        <Tabs tabs={tabs} current={tab} />
-        {tools}
-      </div>
+    <div className="mentorship-directory">
+      <div className="tools flex">{tools}</div>
       {chips}
       <div className="people">
         {people.map((p) => (
-          <MentorCard key={p.key} person={p} />
+          <MentorCard key={p.key} person={p} sample={p.id === 0n} />
         ))}
       </div>
       {!people.length && (
@@ -121,57 +141,85 @@ function Directory({
               : "No mentors have joined yet. Check back soon."}
         </p>
       )}
-    </>
+    </div>
   );
 }
 
-export function MentorCard({ person: p }: { person: Person }) {
+export function MentorCard({
+  person: p,
+  sample = false,
+}: {
+  person: Person;
+  sample?: boolean;
+}) {
   const live = useMember();
   const now = useNow();
-  const status = latestRequest(live, p.id)?.status.tag;
-  const contest = live.competitions.find(
-    (c) =>
-      c.hostId === p.id &&
-      c.spots > 0 &&
-      c.status.tag === "Open" &&
-      ms(c.deadline) > now,
-  );
+  const status = sample ? undefined : latestRequest(live, p.id)?.status.tag;
+  const hasMatch =
+    sample ||
+    live.recommendations.some(
+      (r) => r.kind.tag === "Mentor" && r.targetId === p.id,
+    );
+  const contest = sample
+    ? undefined
+    : live.competitions.find(
+        (c) =>
+          c.hostId === p.id &&
+          c.spots > 0 &&
+          c.status.tag === "Open" &&
+          ms(c.deadline) > now,
+      );
   return (
-    <div className="card">
-      <Go to={{ item: p.id }}>
+    <div className="card mentor-directory-card">
+      <Go to={sample ? { sample: p.key } : { item: p.id }}>
         <div className="identity">
           <Avatar name={p.name} photo={p.photo} />
-          <div>
+          <div className="mentor-card-name">
             <h2>{p.name}</h2>
             <p>{p.field}</p>
-            <small>{p.org}</small>
+            {p.org && <small>{p.org}</small>}
           </div>
+          {hasMatch && <MatchRing score={p.total} />}
         </div>
         <div className="availability">
-          <Clock3 />
-          {availability(p.slots)[0]} · {p.mode}
-          {p.rating > 0 && <b>★ {p.rating.toFixed(1)}</b>}
+          <span>
+            <Clock3 aria-hidden="true" />
+            {availability(p.slots)[0]} · {p.mode}
+          </span>
+          {p.rating > 0 ? (
+            <b>
+              <Star className="mentor-rating-star" aria-hidden="true" />
+              <span aria-label={`${p.rating.toFixed(1)} out of 5 stars`}>
+                {p.rating.toFixed(1)}
+              </span>
+            </b>
+          ) : (
+            <small>No ratings yet</small>
+          )}
         </div>
-        {live.role === "Student" && (
-          <>
-            <div className="matchline">
-              <b>{p.total}% match</b>
-              <div className="gauge">
-                <div style={{ width: p.total + "%" }} />
-              </div>
-            </div>
-            <div className="parts">
-              {metrics.map((m, i) => (
-                <div key={m}>
-                  <small>{m}</small>
-                  <b>{p.parts[i]}%</b>
-                </div>
-              ))}
-            </div>
-          </>
+        <p className="mentor-overview">
+          {p.bio || p.headline || p.career || p.field || "No overview yet."}
+        </p>
+        {hasMatch ? (
+          <ul className="mentor-match-bars" aria-label="Match breakdown">
+            {metrics.slice(1).map((label, index) => {
+              const score = p.parts[index + 1];
+              return (
+                <li key={label}>
+                  <span>{label}</span>
+                  <span className="mentor-match-track" aria-hidden="true">
+                    <span style={{ width: `${score}%` }} />
+                  </span>
+                  <b>{score}%</b>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <small>Match unavailable</small>
         )}
-        <div className="cardfoot">
-          <div>
+        {!sample && (
+          <div className="mentor-card-status">
             {status && status !== "Withdrawn"
               ? status
               : p.full
@@ -187,12 +235,9 @@ export function MentorCard({ person: p }: { person: Person }) {
               p.popular && <small>Highly requested</small>
             )}
           </div>
-          <strong>
-            View profile <ArrowUpRight />
-          </strong>
-        </div>
+        )}
       </Go>
-      <Save person={p} />
+      {!sample && <Save person={p} />}
     </div>
   );
 }

@@ -55,3 +55,14 @@ Copied from `docs/AI-LOG.md`; keep both in sync.
 - "Find and close every remaining gap: admin tools, reports, account deletion, speed, accessibility and security" prompt. Claude Code, Claude Opus 5.6, Anthropic, 25 Dec. 2026, claude.com/claude-code.
 
 Login photograph of students studying. Unsplash, https://images.unsplash.com/photo-1523240795612-9a054b0db644. Accessed 27 Dec. 2026.
+
+Google. MediaPipe Selfie Segmentation. Apache License 2.0. https://github.com/google-ai-edge/mediapipe
+
+Mentorship card photographs from Unsplash.
+- Pair programming. https://images.unsplash.com/photo-1522071820081-009f0129c71c
+- Portfolio review. https://images.unsplash.com/photo-1499951360447-b19be8fe80f5
+- Career planning. https://images.unsplash.com/photo-1521737711867-e3b97375f902
+
+Sample Experience technology marks.
+- React logo. https://commons.wikimedia.org/wiki/File:React-icon.svg
+- HTML5 logo by W3C. https://commons.wikimedia.org/wiki/File:HTML5_logo_and_wordmark.svg

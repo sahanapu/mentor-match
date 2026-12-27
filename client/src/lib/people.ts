@@ -6,6 +6,8 @@ import { ms } from "./time";
 /** The four match scores, in the order the cards show them. */
 export const metrics = ["Résumé", "Expertise", "Topic", "Career"];
 
+export const mentoringTopics = ["Career exploration", "Research", "Graduate school", "PhD applications", "Portfolio review"];
+
 /** Who someone shares a mentorship or a session with. */
 export const otherPerson = (
   pair: { studentId: bigint; mentorId: bigint },
@@ -51,7 +53,12 @@ function scores(live: Live, kind: Person["kind"], id: bigint) {
   return {
     saved: live.saved.some((s) => s.kind.tag === kind && s.targetId === id),
     popular: match?.popular ?? false,
-    full: match?.full ?? false,
+    full:
+      !!match?.full ||
+      (kind === "Mentor" &&
+        live.settings.some(
+          (setting) => setting.userId === id && !setting.accepting,
+        )),
     parts: match
       ? [match.resume, match.expertise, match.topic, match.career]
       : [0, 0, 0, 0],
@@ -187,6 +194,61 @@ export function search(people: Person[], text: string) {
       .toLowerCase()
       .includes(query),
   );
+}
+
+function searchWords(text: string) {
+  return (
+    text
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/\p{M}/gu, "")
+      .match(/[\p{L}\p{N}+#]+/gu) ?? []
+  );
+}
+
+function typoDistance(query: string, word: string) {
+  let beforePrevious: number[] = [];
+  let previous = Array.from({ length: word.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= query.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= word.length; j++) {
+      row[j] = Math.min(
+        row[j - 1] + 1,
+        previous[j] + 1,
+        previous[j - 1] + Number(query[i - 1] !== word[j - 1]),
+      );
+      if (
+        i > 1 &&
+        j > 1 &&
+        query[i - 1] === word[j - 2] &&
+        query[i - 2] === word[j - 1]
+      )
+        row[j] = Math.min(row[j], beforePrevious[j - 2] + 1);
+    }
+    beforePrevious = previous;
+    previous = row;
+  }
+  return previous[word.length];
+}
+
+export function smartPeopleSearch(people: Person[], text: string) {
+  const queries = searchWords(text);
+  if (!queries.length) return people;
+  return people.filter((p) => {
+    const words = searchWords(
+      [p.name, p.org, p.field, p.topic, p.career, ...p.skills].join(" "),
+    );
+    return queries.every((query) => {
+      const tolerance = query.length >= 8 ? 2 : query.length >= 4 ? 1 : 0;
+      return words.some(
+        (word) =>
+          word.includes(query) ||
+          (tolerance > 0 &&
+            Math.abs(word.length - query.length) <= tolerance &&
+            typoDistance(query, word) <= tolerance),
+      );
+    });
+  });
 }
 
 export function sorted(people: Person[], by: string) {

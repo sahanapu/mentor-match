@@ -9,6 +9,7 @@ fn seeker() -> Seeker {
         skills: "python".into(),
         interests: "robotics, machine learning".into(),
         goals: "I want to be a research engineer".into(),
+        ..Seeker::default()
     }
 }
 
@@ -86,4 +87,74 @@ fn mentors_are_sorted_best_first_and_only_for_signed_in_people() {
         .collect();
     assert_eq!(order, [near, far]);
     assert_eq!(world.see("stranger", mentor_recommendations).len(), 0);
+}
+
+#[test]
+fn onboarding_answers_change_live_mentor_scores_without_a_resume() {
+    let world = World::new();
+    world.join("ana", Role::Student);
+    let general = world.join("general", Role::Mentor);
+    let phd = world.join("phd", Role::Mentor);
+    world
+        .run("phd", |ctx| {
+            update_profile(
+                ctx,
+                ProfileInput {
+                    field: "Astrophysics".into(),
+                    career: "Astronomer".into(),
+                    ..profile_input("phd")
+                },
+            )?;
+            set_tags(ctx, TagKind::Interest, vec!["PhD applications".into()])?;
+            set_tags(ctx, TagKind::Skill, vec!["Spectroscopy".into()])
+        })
+        .unwrap();
+    assert_eq!(
+        world.see("ana", mentor_recommendations)[0].target_id,
+        general
+    );
+
+    world
+        .run("ana", |ctx| {
+            set_tags(ctx, TagKind::Interest, vec!["PhD applications".into()])
+        })
+        .unwrap();
+    let topic_match = world
+        .see("ana", mentor_recommendations)
+        .into_iter()
+        .find(|entry| entry.target_id == phd)
+        .unwrap();
+    assert_eq!(
+        (topic_match.topic, topic_match.expertise, topic_match.career),
+        (100, 0, 0)
+    );
+
+    world
+        .run("ana", |ctx| {
+            set_tags(ctx, TagKind::Interest, vec!["Space science".into()])?;
+            set_tags(ctx, TagKind::Skill, vec!["Spectroscopy".into()])?;
+            update_profile(
+                ctx,
+                ProfileInput {
+                    field: "Astrophysics".into(),
+                    career_goals: "Become an astronomer".into(),
+                    project: "Preparing PhD applications".into(),
+                    ..profile_input("ana")
+                },
+            )
+        })
+        .unwrap();
+    let matches = world.see("ana", mentor_recommendations);
+    let best = &matches[0];
+    assert_eq!(best.target_id, phd);
+    assert_eq!(
+        (
+            best.expertise,
+            best.topic,
+            best.career,
+            best.resume,
+            best.total
+        ),
+        (100, 100, 100, 0, 100)
+    );
 }

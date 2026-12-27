@@ -345,6 +345,15 @@ export const MentorInvite = __t.object("MentorInvite", {
 });
 export type MentorInvite = __Infer<typeof MentorInvite>;
 
+export const MentorPortfolio = __t.object("MentorPortfolio", {
+  mentorId: __t.u64(),
+  mentoringStyle: __t.string(),
+  workHistory: __t.string(),
+  publications: __t.string(),
+  yearsExperience: __t.u8(),
+});
+export type MentorPortfolio = __Infer<typeof MentorPortfolio>;
+
 export const MentorRequest = __t.object("MentorRequest", {
   id: __t.u64(),
   studentId: __t.u64(),

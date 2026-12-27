@@ -1,5 +1,5 @@
 /** The row above a list: tabs, search, filters and sorting. */
-import { useState } from "react";
+import { useState, type ComponentType } from "react";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import { go } from "../lib/query";
 import {
@@ -57,14 +57,26 @@ export function Find({
 }
 
 /** Search, filter and sort a list of people. */
-export function usePeople(all: Person[], placeholder: string) {
+export function usePeople(
+  all: Person[],
+  placeholder: string,
+  {
+    FilterPanel = FiltersPanel,
+    matches = matchesFacets,
+    find = search,
+  }: {
+    FilterPanel?: ComponentType<PeopleFilterProps>;
+    matches?: (person: Person, filters: Filters) => boolean;
+    find?: typeof search;
+  } = {},
+) {
   const [text, setText] = useState("");
   const [filters, setFilters] = useState<Filters>({});
   const [sort, setSort] = useState("Best match");
   const [open, setOpen] = useState(false);
-  const found = search(all, text);
+  const found = find(all, text);
   const people = sorted(
-    found.filter((p) => fits(facets(p), filters)),
+    found.filter((p) => matches(p, filters)),
     sort,
   );
   const active = Object.values(filters).flat();
@@ -89,9 +101,9 @@ export function usePeople(all: Person[], placeholder: string) {
       </select>
       {open && (
         <Modal close={() => setOpen(false)}>
-          <FiltersPanel
-            all={all.map(facets)}
-            candidates={found.map(facets)}
+          <FilterPanel
+            all={all}
+            candidates={found}
             value={filters}
             apply={(value) => {
               setFilters(value);
@@ -113,19 +125,27 @@ export function usePeople(all: Person[], placeholder: string) {
   return { people, tools, chips };
 }
 
+export type PeopleFilterProps = {
+  all: Person[];
+  candidates: Person[];
+  value: Filters;
+  apply: (value: Filters) => void;
+};
+
+const matchesFacets = (person: Person, filters: Filters) =>
+  fits(facets(person), filters);
+
 function FiltersPanel({
-  all,
+  all: people,
   candidates,
   value,
   apply,
-}: {
-  all: Filters[];
-  candidates: Filters[];
-  value: Filters;
-  apply: (value: Filters) => void;
-}) {
+}: PeopleFilterProps) {
   const [draft, setDraft] = useState(value);
-  const count = candidates.filter((options) => fits(options, draft)).length;
+  const all = people.map(facets);
+  const count = candidates.filter((person) =>
+    matchesFacets(person, draft),
+  ).length;
   return (
     <>
       <h2>Filters</h2>
