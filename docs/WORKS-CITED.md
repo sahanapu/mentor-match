@@ -53,3 +53,5 @@ Copied from `docs/AI-LOG.md`; keep both in sync.
 - "Draft the missing student and mentor screens: profiles, mentorships, sessions and password reset" prompt. Claude Code, Claude Opus 5.6, Anthropic, 25 Dec. 2026, claude.com/claude-code.
 - "Finish sign-in, including Google and Apple" prompt. Claude Code, Claude Opus 5.6, Anthropic, 25 Dec. 2026, claude.com/claude-code.
 - "Find and close every remaining gap: admin tools, reports, account deletion, speed, accessibility and security" prompt. Claude Code, Claude Opus 5.6, Anthropic, 25 Dec. 2026, claude.com/claude-code.
+
+Login photograph of students studying. Unsplash, https://images.unsplash.com/photo-1523240795612-9a054b0db644. Accessed 27 Dec. 2026.

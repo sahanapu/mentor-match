@@ -5,7 +5,7 @@ import { reducers } from "../module_bindings";
 import { useAction } from "../lib/action";
 import { Problem } from "../ui/Problem";
 import { PasswordInput } from "./PasswordInput";
-import { passwordProblem, passwordRule } from "./passwords";
+import { passwordProblem } from "./passwords";
 
 export function ForgotPassword() {
   const ask = useReducer(reducers.requestPasswordReset);
@@ -50,13 +50,18 @@ export function NewPassword({ code }: { code: string }) {
   const reset = useReducer(reducers.resetPassword);
   const { busy, error, run } = useAction();
   const [password, setPassword] = useState("");
+  const [attempted, setAttempted] = useState(false);
   const weak = password ? passwordProblem(password) : "";
   return (
     <>
-      <p>Choose a new password. Your other devices will be logged out.</p>
+      <h1>Reset password</h1>
       <form
         onSubmit={(e) => {
           e.preventDefault();
+          if (weak) {
+            setAttempted(true);
+            return;
+          }
           void run(
             () => reset({ code, password }),
             // Leaves the used link behind and opens the campus, signed in.
@@ -66,13 +71,13 @@ export function NewPassword({ code }: { code: string }) {
       >
         <PasswordInput
           label="New password"
-          hint={weak || passwordRule}
+          hint={attempted && weak}
           value={password}
           autoComplete="new-password"
           onChange={(e) => setPassword(e.target.value)}
         />
         <Problem text={error} />
-        <button className="primary" disabled={busy || !password || !!weak}>
+        <button className="primary" disabled={busy}>
           {busy ? "One moment…" : "Save and log in"}
         </button>
       </form>

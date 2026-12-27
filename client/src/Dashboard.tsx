@@ -1,11 +1,13 @@
+import { flushSync } from "react-dom";
+import { centerSlugs } from "./places";
 /** The campus: the 3D scene, the sidebar, and the panel that is open. */
 import "@fontsource-variable/inter/index.css";
 import "./campus.css";
 import "./rail.css";
 import "./ui/shared.css";
 import "./campus/panels.css";
-import { useEffect, useState, type CSSProperties } from "react";
-import { AuthPanel, inviteCode, resetCode } from "./account/AuthPanel";
+import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import { AuthPanel, resetCode } from "./account/AuthPanel";
 import { Onboarding } from "./account/Onboarding";
 import { CalendarDays, Menu, X } from "./campus-icons";
 import { Buildings } from "./campus/Buildings";
@@ -64,7 +66,65 @@ function upcoming(live: Live, now: number) {
     : { page: 2, title: "Nothing planned yet", when: "Book a session" };
 }
 
+type HallScreen = typeof import("./centers/Center").Center;
+
 export function App() {
+  const [Hall, setHall] = useState<HallScreen | null>(null);
+  const openHall = useCallback((url: string, screen: HallScreen) => {
+    const swap = () => {
+      history.pushState(null, "", url);
+      flushSync(() => setHall(() => screen));
+      window.scrollTo(0, 0);
+    };
+    if (document.startViewTransition) document.startViewTransition(swap);
+    else swap();
+  }, []);
+  useEffect(() => {
+    const back = () => {
+      if (Hall) location.reload();
+    };
+    window.addEventListener("popstate", back);
+    return () => window.removeEventListener("popstate", back);
+  }, [Hall]);
+  const live = useLive();
+  const setup = live.me?.role.tag !== "Admin" && !live.profile?.onboarded;
+  const auth = !live.me || !live.profile || !!resetCode();
+  if (!live.ready || auth || setup) {
+    return (
+      <main className="login-screen" aria-busy={!live.ready}>
+        <iframe
+          className="ribbon"
+          src="/iridescent-ribbon/index.html"
+          title="Iridescent ribbon"
+          aria-hidden="true"
+          tabIndex={-1}
+        />
+        {!live.ready ? (
+          live.connectionError && (
+            <p role="status" style={{ zIndex: 1 }}>
+              Reconnecting…
+            </p>
+          )
+        ) : (
+          <div className="login-card">
+            <div className="study-photo" />
+            <section className="panel">
+              {auth ? <AuthPanel /> : <Onboarding />}
+            </section>
+          </div>
+        )}
+      </main>
+    );
+  }
+  if (Hall) return <Hall />;
+  return <Campus openHall={openHall} />;
+}
+
+function Campus({
+  openHall,
+}: {
+  openHall: (url: string, screen: HallScreen) => void;
+}) {
   const live = useLive();
   const member = asMember(live);
   const now = useNow();
@@ -76,9 +136,6 @@ export function App() {
     [P.notices]: member ? notices(member, now).filter((n) => n.todo).length : 0,
   };
   const camera = useCamera();
-  const [page, setPage] = useState(panelFromUrl);
-  const [menu, setMenu] = useState(false);
-  const [pinned, setPinned] = useState(false);
   const [still, setStill] = useState(() => {
     try {
       return localStorage.getItem(STILL_KEY) === "yes";
@@ -86,13 +143,104 @@ export function App() {
       return false; // Storage is blocked.
     }
   });
+  const [returning] = useState(() =>
+    still || matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? -1
+      : centerSlugs.indexOf(
+          new URLSearchParams(location.search).get("fromHall") ?? "",
+        ),
+  );
+  const [page, setPage] = useState(returning >= 0 ? returning : panelFromUrl);
+  const [destination, setDestination] =
+    useState<Promise<HallScreen | null> | null>(null);
+  const [travel, setTravel] = useState(returning >= 0 ? "leaving" : "");
+  useEffect(() => {
+    function restore(event: PageTransitionEvent) {
+      if (event.persisted) setTravel("");
+    }
+    window.addEventListener("pageshow", restore);
+    return () => window.removeEventListener("pageshow", restore);
+  }, []);
+  useEffect(() => {
+    if (!travel) return;
+    const canvas = camera.viewport.current?.querySelector("canvas");
+    const reverse = travel === "leaving";
+    let cancelled = false;
+    let finished = false;
+    function done() {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timeout);
+      if (reverse) {
+        canvas?.closest("main")?.removeAttribute("data-flying");
+        history.replaceState(null, "", "/dashboard");
+        setTravel("");
+      } else {
+        void destination?.then((screen) => {
+          if (cancelled) return;
+          if (screen) openHall(travel, screen);
+          else location.assign(travel);
+        });
+      }
+    }
+    function start() {
+      if (!canvas || canvas.dataset.ready === "fallback") return done();
+      if (canvas.dataset.ready !== "yes") return;
+      observer.disconnect();
+      canvas.closest("main")?.setAttribute("data-flying", "true");
+      canvas.dispatchEvent(
+        new CustomEvent("travel", {
+          detail: { index: reverse ? returning : page, reverse, done },
+        }),
+      );
+    }
+    const observer = new MutationObserver(start);
+    if (canvas)
+      observer.observe(canvas, {
+        attributes: true,
+        attributeFilter: ["data-ready"],
+      });
+    const timeout = window.setTimeout(done, reverse ? 8000 : 2400);
+    start();
+    return () => {
+      cancelled = true;
+      observer.disconnect();
+      clearTimeout(timeout);
+    };
+  }, [travel, page, camera.viewport, destination, openHall, returning]);
+  function enter(event: React.MouseEvent<HTMLAnchorElement>) {
+    if (
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey ||
+      event.button !== 0 ||
+      still ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
+    if (
+      camera.viewport.current?.querySelector("canvas")?.dataset.ready !== "yes"
+    )
+      return;
+    event.preventDefault();
+    setDestination(
+      import("./centers/Center").then(
+        (m) => m.Center,
+        () => null,
+      ),
+    );
+    setTravel(event.currentTarget.href);
+  }
+  const [menu, setMenu] = useState(false);
+  const [pinned, setPinned] = useState(false);
   const [preview, setPreview] = useState<Record<number, number>>({});
   const levels = earned.map((level, i) => preview[i] ?? level);
   const setLevel = (building: number, level: number) =>
     setPreview((old) => ({ ...old, [building]: level }));
 
   const signedIn = !!me && !!profile;
-  const needsSetup = signedIn && me.role.tag !== "Admin" && !profile.onboarded;
+
   const focused = page < P.campus;
   const open = page !== P.campus;
 
@@ -110,26 +258,20 @@ export function App() {
     if (!ready) return;
     const next = nextFromUrl();
     // A reset link works even while someone is logged in on this browser.
-    if (resetCode()) setPage(P.auth);
-    else if (!signedIn) {
-      const needsLogin =
-        next || inviteCode() || (page > P.campus && page !== P.settings);
-      if (needsLogin) setPage(P.auth);
-    } else if (needsSetup) setPage(P.setup);
-    else if (next) location.replace(next);
+    if (next) location.replace(next);
     else setPage((i) => (i === P.auth || i === P.setup ? P.campus : i));
-  }, [ready, signedIn, needsSetup]);
+  }, [ready, signedIn]);
 
   useEffect(() => {
     document.title = (open ? titles[page] + " · " : "") + "Atria";
     const key = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
+      if (travel || e.key !== "Escape") return;
       setMenu(false);
       go(P.campus);
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [page, signedIn]);
+  }, [page, signedIn, travel]);
 
   function changeStill(value: boolean) {
     setStill(value);
@@ -147,18 +289,12 @@ export function App() {
         title: "Find a mentor who gets it",
         when: "Log in or create an account",
       }
-    : needsSetup
-      ? {
-          page: P.setup,
-          label: "Almost there",
-          title: "Finish setting up your profile",
-          when: "It takes about two minutes",
-        }
-      : { ...next, label: "Upcoming Events" };
+    : { ...next, label: "Upcoming Events" };
   const firstName = profile?.displayName.split(" ")[0];
   return (
     <main
       className={still ? "still" : ""}
+      data-travel={travel ? (travel === "leaving" ? "out" : "in") : undefined}
       data-exploring={camera.exploring}
       data-sidebar-collapsed={!pinned && !camera.mobile}
     >
@@ -272,6 +408,7 @@ export function App() {
             </div>
             {focused && (
               <CenterPreview
+                enter={enter}
                 center={page}
                 level={levels[page]}
                 setLevel={(level) => setLevel(page, level)}
@@ -288,7 +425,6 @@ export function App() {
             {page === P.auth && (!signedIn || resetCode()) && <AuthPanel />}
             {signedIn && (
               <>
-                {page === P.setup && <Onboarding />}
                 {page === P.progress && (
                   <Progress levels={levels} setLevel={setLevel} />
                 )}

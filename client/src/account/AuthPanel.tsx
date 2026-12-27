@@ -15,7 +15,7 @@ import { Problem } from "../ui/Problem";
 import { ForgotPassword, NewPassword } from "./PasswordReset";
 import { AppleLogo, GoogleLogo } from "./ProviderLogos";
 import { PasswordInput } from "./PasswordInput";
-import { passwordProblem, passwordRule } from "./passwords";
+import { passwordProblem } from "./passwords";
 
 export const roles: [Role["tag"], string][] = [
   ["Student", "I'm looking for a mentor"],
@@ -75,11 +75,19 @@ const codeFor = (page: string) =>
 export const inviteCode = () => codeFor("/invite");
 export const resetCode = () => codeFor("/reset");
 
+function rememberedEmail() {
+  try {
+    return localStorage.getItem("atria.email") ?? "";
+  } catch {
+    return "";
+  }
+}
+
 export function AuthPanel() {
   const code = inviteCode();
-  const [mode, setMode] = useState<"login" | "signup" | "invite" | "forgot">(
-    code ? "invite" : "login",
-  );
+  const [mode, setMode] = useState<
+    "login" | "role" | "signup" | "invite" | "forgot"
+  >(code ? "invite" : "login");
   const [role, setRole] = useState<Role["tag"]>("Student");
   const [level, setLevel] = useState<Level["tag"]>("HighSchool");
   const [password, setPassword] = useState("");
@@ -90,6 +98,7 @@ export function AuthPanel() {
   const login = useProcedure(procedures.login);
   const creating = mode !== "login";
   useEffect(prepareApple, []);
+  const [attempted, setAttempted] = useState(false);
   const weak = creating && password ? passwordProblem(password) : "";
 
   function submit(form: FormData) {
@@ -107,24 +116,53 @@ export function AuthPanel() {
   }
   // Keeps `?next=…`, so signing in still leads to the page they wanted.
   const here = "/dashboard" + location.search;
-  const other = mode === "login" ? "signup" : "login";
+  const other = mode === "login" ? "role" : "login";
   const change = (to: typeof mode) => (
     <button
       type="button"
       className="switch"
       onClick={() => {
+        setAttempted(false);
+        setPassword("");
         setMode(to);
         setError("");
       }}
     >
-      {to === "signup"
-        ? "New here? Create an account"
-        : to === "forgot"
-          ? "Forgot your password?"
-          : "Already have an account? Log in"}
+      {to === "role" ? (
+        <>
+          Don’t have an account? <strong>Sign Up</strong>
+        </>
+      ) : to === "forgot" ? (
+        "Forgot password?"
+      ) : (
+        "Already have an account? Log in"
+      )}
     </button>
   );
   if (resetCode()) return <NewPassword code={resetCode()} />;
+  if (mode === "role")
+    return (
+      <>
+        <h1>Choose your role</h1>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            setMode("signup");
+          }}
+        >
+          <RolePicker
+            role={role}
+            level={level}
+            change={(role, level) => {
+              setRole(role);
+              setLevel(level);
+            }}
+          />
+          <button className="primary">Continue</button>
+        </form>
+        {change("login")}
+      </>
+    );
   if (mode === "forgot")
     return (
       <>
@@ -134,30 +172,31 @@ export function AuthPanel() {
     );
   return (
     <>
-      <p>
-        {mode === "invite"
-          ? "You've been invited to join Atria. Choose a password to open your account."
-          : mode === "signup"
-            ? "Find people who have done what you want to do."
-            : "Log in to pick up where you left off."}
-      </p>
+      <h1>
+        {mode === "login"
+          ? "Welcome Back!"
+          : mode === "invite"
+            ? "Join Atria"
+            : "Create account"}
+      </h1>
       <form
         onSubmit={(e) => {
           e.preventDefault();
+          if (weak) {
+            setAttempted(true);
+            return;
+          }
           const form = new FormData(e.currentTarget);
+          if (mode === "login" && form.has("remember")) {
+            try {
+              localStorage.setItem("atria.email", String(form.get("email")));
+            } catch {}
+          }
           void run(() => submit(form));
         }}
       >
         {mode === "signup" && (
           <>
-            <RolePicker
-              role={role}
-              level={level}
-              change={(role, level) => {
-                setRole(role);
-                setLevel(level);
-              }}
-            />
             <label>
               {role === "Company" ? "Company name" : "Name"}
               <input name="name" required maxLength={60} autoComplete="name" />
@@ -167,21 +206,44 @@ export function AuthPanel() {
         {mode !== "invite" && (
           <label>
             Email
-            <input name="email" type="email" required autoComplete="email" />
+            <input
+              name="email"
+              type="email"
+              required
+              autoComplete="email"
+              defaultValue={mode === "login" ? rememberedEmail() : ""}
+            />
           </label>
         )}
         <PasswordInput
           label="Password"
-          hint={creating && (weak || passwordRule)}
+          hint={attempted && weak}
           value={password}
           autoComplete={creating ? "new-password" : "current-password"}
           onChange={(e) => setPassword(e.target.value)}
         />
+        {mode === "login" && (
+          <div className="login-options">
+            <label>
+              <input
+                type="checkbox"
+                defaultChecked={!!rememberedEmail()}
+                onChange={(e) => {
+                  if (!e.target.checked) {
+                    try {
+                      localStorage.removeItem("atria.email");
+                    } catch {}
+                  }
+                }}
+                name="remember"
+              />{" "}
+              Remember email
+            </label>
+            {change("forgot")}
+          </div>
+        )}
         <Problem text={error} />
-        <button
-          className="primary"
-          disabled={busy || !!weak || (creating && !password)}
-        >
+        <button className="primary" disabled={busy}>
           {busy
             ? "One moment…"
             : mode === "login"
@@ -213,8 +275,22 @@ export function AuthPanel() {
           )}
         </div>
       )}
-      {mode === "login" && change("forgot")}
-      {change(other)}
+
+      {mode === "signup" ? (
+        <button
+          type="button"
+          className="switch"
+          onClick={() => {
+            setAttempted(false);
+            setError("");
+            setMode("role");
+          }}
+        >
+          Back to role selection
+        </button>
+      ) : (
+        change(other)
+      )}
     </>
   );
 }

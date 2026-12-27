@@ -39,32 +39,33 @@ export function useProfileDraft() {
   const updateProfile = useReducer(reducers.updateProfile);
   const setTags = useReducer(reducers.setTags);
   const saveResume = useReducer(reducers.saveResume);
-  const same = (key: keyof Draft) =>
-    JSON.stringify(draft[key]) === JSON.stringify(saved[key]);
+  async function save(values = draft) {
+    const same = (key: keyof Draft) =>
+      JSON.stringify(values[key]) === JSON.stringify(saved[key]);
 
-  async function save() {
     await updateProfile({
       input: {
-        displayName: draft.displayName,
-        headline: draft.headline,
-        field: draft.field,
-        org: draft.org,
-        career: draft.career,
-        format: { tag: draft.format },
-        bio: draft.bio,
-        careerGoals: draft.careerGoals,
-        project: draft.project,
-        bioVisibility: visibility(draft.shareBio),
-        goalsVisibility: visibility(draft.shareGoals),
+        displayName: values.displayName,
+        headline: values.headline,
+        field: values.field,
+        org: values.org,
+        career: values.career,
+        format: { tag: values.format },
+        bio: values.bio,
+        careerGoals: values.careerGoals,
+        project: values.project,
+        bioVisibility: visibility(values.shareBio),
+        goalsVisibility: visibility(values.shareGoals),
       },
     });
     if (!same("interests"))
-      await setTags({ kind: { tag: "Interest" }, names: draft.interests });
+      await setTags({ kind: { tag: "Interest" }, names: values.interests });
     if (!same("skills"))
-      await setTags({ kind: { tag: "Skill" }, names: draft.skills });
+      await setTags({ kind: { tag: "Skill" }, names: values.skills });
     if (!same("resume"))
-      await saveResume({ fileName: draft.resumeFile, text: draft.resume });
-    setSaved(draft);
+      await saveResume({ fileName: values.resumeFile, text: values.resume });
+    setDraft(values);
+    setSaved(values);
   }
   const set = (change: Partial<Draft>) =>
     setDraft((old) => ({ ...old, ...change }));

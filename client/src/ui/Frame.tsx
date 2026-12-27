@@ -16,10 +16,14 @@ export function Frame({
   back?: string;
   children: ReactNode;
 }) {
+  const hall = location.pathname.match(/^\/centers\/([a-z]+)\/?$/)?.[1];
   return (
     <div className={"atria " + className}>
       <div className="wrap">
-        <a className="back" href="/dashboard">
+        <a
+          className="back"
+          href={hall ? "/dashboard?fromHall=" + hall : "/dashboard"}
+        >
           <ArrowLeft /> {back}
         </a>
         <main>{children}</main>

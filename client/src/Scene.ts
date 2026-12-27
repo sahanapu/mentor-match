@@ -1,8 +1,9 @@
+import { entrance } from "./Entrance";
 import { ripples } from "./Ripples";
 import * as T from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
-import { breathe, landscape, pads, type Land } from "./Landscape";
+import { breathe, entranceYaw, landscape, pads, type Land } from "./Landscape";
 const models = import.meta.glob("./models/*.glb", {
   query: "?url",
   import: "default",
@@ -588,6 +589,7 @@ export async function mount(
       }
     });
   }
+  const portals: ReturnType<typeof entrance>[] = [];
   const levels = [0, 0, 0, 0];
   const anchors = pads.map(() => new T.Vector3());
   function roof(i: number) {
@@ -623,6 +625,28 @@ export async function mount(
 
     shadows(temp);
     base.add(temp);
+    // Probe the inward facade at door height, including curved and stepped walls.
+    const portal = entrance(i, level);
+    portals[i] = portal;
+    portal.root.rotation.y = entranceYaw(i);
+    function fitPortal(building: T.Object3D) {
+      base.updateMatrixWorld(true);
+      const outward = new T.Vector3(-x, 0, -z).normalize();
+      let depth = 0.55;
+      for (const height of [0.05, 0.12, 0.19, 0.23]) {
+        const origin = base.position.clone().addScaledVector(outward, 2 * r);
+        origin.y += height * r;
+        const hit = new T.Raycaster(
+          origin,
+          outward.clone().negate(),
+        ).intersectObject(building, true)[0];
+        if (hit) depth = Math.max(depth, 2 - hit.distance / r);
+      }
+      portal.root.position.copy(outward).multiplyScalar(depth + 0.025);
+    }
+    fitPortal(temp);
+    shadows(portal.root);
+    base.add(portal.root);
     scene.add(base);
     roof(i);
     const file =
@@ -655,6 +679,7 @@ export async function mount(
           dispose(temp);
           shadows(model);
           base.add(model);
+          fitPortal(model);
           roof(i);
           renderer.shadowMap.needsUpdate = true;
           schedule();
@@ -693,9 +718,19 @@ export async function mount(
     while (node.parent && node.parent !== scene) node = node.parent;
     plots[bases.indexOf(node as T.Group)]?.querySelector("button")?.click();
   }
+  let atThreshold = false;
+  let journey:
+    | { index: number; start: number; reverse: boolean; done: () => void }
+    | undefined;
+  function travel(event: Event) {
+    const { index, reverse, done } = (event as CustomEvent).detail;
+    journey = { index, reverse, done, start: performance.now() };
+    schedule();
+  }
+  canvas.addEventListener("travel", travel);
   function draw(now: number) {
     frame = 0;
-    if (document.hidden) return;
+    if (document.hidden || atThreshold) return;
     const target = view(),
       active = target.focus < 4,
       w = canvas.clientWidth,
@@ -704,9 +739,10 @@ export async function mount(
       if (n !== +target.levels[i]) replace(i, +target.levels[i]);
     });
     const small = w <= 940 || w / h <= 13 / 11;
-    const factor = target.still
-      ? 1
-      : 1 - Math.exp(-Math.min(100, now - last) / (active ? 165 : 80));
+    const factor =
+      target.still || journey?.reverse
+        ? 1
+        : 1 - Math.exp(-Math.min(100, now - last) / (active ? 165 : 80));
     last = now;
     let moving = false;
     function approach(value: number, goal: number) {
@@ -721,7 +757,12 @@ export async function mount(
     const drift = autoPan
       ? (active ? 0.1 : 0.14) * Math.sin(idleTime * 0.22)
       : 0;
-    yaw = approach(yaw, target.yaw + drift);
+    const front = active ? portals[target.focus].root.rotation.y : 0;
+    const goal = (active ? front : target.yaw) + drift;
+    yaw = approach(
+      yaw,
+      yaw + Math.atan2(Math.sin(goal - yaw), Math.cos(goal - yaw)),
+    );
     pitch = approach(pitch, active ? 0.29 : target.pitch);
     zoom = approach(
       zoom,
@@ -742,11 +783,51 @@ export async function mount(
       z + Math.cos(yaw) * dist,
     );
 
-    camera.lookAt(x, 1.25, z);
-    camera.setViewOffset(w, h, -w * offsetX, -h * offsetY, w, h);
+    const aim = new T.Vector3(x, 1.25, z);
+    let blend = 0;
+    if (journey) {
+      const { index, start, reverse, done } = journey;
+      const portal = portals[index];
+      const elapsed = T.MathUtils.clamp((now - start) / 1250, 0, 1);
+      const progress = reverse ? 1 - elapsed : elapsed;
+      blend = T.MathUtils.smootherstep(progress, 0, 1);
+      const open = T.MathUtils.smoothstep(progress, 0.48, 0.83);
+      portal.doors[0].rotation.y = open * 1.46;
+      portal.doors[1].rotation.y = -open * 1.46;
+      const door = portal.root.localToWorld(new T.Vector3(0, 0.11, 0.014));
+      const outward = portal.root.getWorldDirection(new T.Vector3());
+      // Approach along the facade normal. Stop inside the open door frame.
+      const outside = door
+        .clone()
+        .addScaledVector(outward, pads[index][2] * 1.5);
+      outside.y += 3;
+      const eye = outside.lerp(
+        door.clone().addScaledVector(outward, 0.18),
+        T.MathUtils.smootherstep(progress, 0.27, 1),
+      );
+      camera.position.lerp(eye, T.MathUtils.smootherstep(progress, 0, 0.58));
+      aim.lerp(door.clone().addScaledVector(outward, -2), blend);
+      // Start the page crossfade while the open doorway still frames the shot.
+      if (elapsed >= (reverse ? 1 : 0.82)) {
+        if (reverse) portal.doors.forEach((door) => (door.rotation.y = 0));
+        journey = undefined;
+        done();
+        if (!reverse) atThreshold = true;
+      }
+    }
+    camera.lookAt(aim);
+    camera.setViewOffset(
+      w,
+      h,
+      -w * offsetX * (1 - blend),
+      -h * offsetY * (1 - blend),
+      w,
+      h,
+    );
     camera.updateMatrixWorld();
     water.stop();
-    const cache = !autoPan && !moving && !target.still && !document.hidden;
+    const cache =
+      !journey && !autoPan && !moving && !target.still && !document.hidden;
     land.waterFrame(target.still ? 0 : now * 0.001, cache);
     renderer.render(scene, camera);
     if (cache) water.cache(now);
@@ -790,7 +871,8 @@ export async function mount(
       );
       plot.dataset.pointer = top < y ? "up" : "down";
     }
-    if (moving || autoPan) schedule();
+    if (atThreshold) return;
+    if (journey || moving || autoPan) schedule();
     else if (canPan && idleTimer === undefined) {
       idleTimer = window.setTimeout(
         () => {
@@ -903,6 +985,7 @@ export async function mount(
     document.removeEventListener("visibilitychange", visibility);
     water.dispose();
     land.dispose();
+    canvas.removeEventListener("travel", travel);
     canvas.removeEventListener("click", pick);
     dispose(scene);
     renderer.dispose();

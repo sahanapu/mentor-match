@@ -37,3 +37,11 @@ MLA citations for the entries above:
 - "Draft the missing student and mentor screens: profiles, mentorships, sessions and password reset" prompt. Claude Code, Claude Opus 5.6, Anthropic, 25 Dec. 2026, claude.com/claude-code.
 - "Finish sign-in, including Google and Apple" prompt. Claude Code, Claude Opus 5.6, Anthropic, 25 Dec. 2026, claude.com/claude-code.
 - "Find and close every remaining gap: admin tools, reports, account deletion, speed, accessibility and security" prompt. Claude Code, Claude Opus 5.6, Anthropic, 25 Dec. 2026, claude.com/claude-code.
+- "Full-page sign-in and Google authentication" prompt. Codex, GPT-6, OpenAI, 27 Dec. 2026. Used for the campus session gate and login styling. Review pending.
+- "Restyle login using a reference and sourced photo" prompt. Codex, GPT-6, OpenAI, 27 Dec. 2026. Login layout and email preference. Review pending.
+- "Keep authentication card stable and defer password hints" prompt. Codex, GPT-6, OpenAI, 27 Dec. 2026. Form styling and validation. Review pending.
+- "Split role selection from registration and use my ribbon" prompt. Codex, GPT-6, OpenAI, 27 Dec. 2026. Signup steps and background integration. Review pending.
+- "Simplify onboarding before campus and add optional résumé dictation" prompt. Codex, OpenAI, 27 Dec. 2026. Setup flow and résumé input. Review pending.
+- "Anchor the onboarding header and add custom choices" prompt. Codex, OpenAI, 27 Dec. 2026. Setup layout and topic selection. Review pending.
+- "Campus-facing entrances and animated hall entry" prompt. Codex, OpenAI, 27 Dec. 2026. Three.js architecture, camera and navigation. Review pending.
+- "Load halls during the entrance animation and crossfade" prompt. Codex, OpenAI, 27 Dec. 2026. Hall navigation and transition. Review pending.

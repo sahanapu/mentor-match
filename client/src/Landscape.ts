@@ -10,6 +10,12 @@ export const pads = [
   [42, 0, 15.5],
   [0, 43, 15.8],
 ];
+/** Local +Z faces the plaza for both the entrance and its inscription. */
+export function entranceYaw(index: number) {
+  const [x, z] = pads[index];
+  return Math.atan2(-x, -z);
+}
+
 const tau = Math.PI * 2;
 
 /** Lets the browser draw and answer clicks before the next piece of work. */
@@ -363,7 +369,9 @@ export async function landscape(
       new T.MeshStandardMaterial({ map, roughness: 0.92 }),
     );
     tablet.receiveShadow = true;
-    tablet.position.set(x, 1.205, z + 21.35);
+    tablet.rotation.y = entranceYaw(index);
+    tablet.position.set(x, 1.205, z);
+    tablet.translateZ(21.35);
     scene.add(tablet);
   });
   // Curved walkable spans built from parallel strips with raised rails.

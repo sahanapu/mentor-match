@@ -86,7 +86,9 @@ export function CenterPreview({
   level,
   setLevel,
   logIn,
+  enter,
 }: {
+  enter: (event: React.MouseEvent<HTMLAnchorElement>) => void;
   center: number;
   level: number;
   setLevel: (level: number) => void;
@@ -153,6 +155,7 @@ export function CenterPreview({
         ) : (
           <a
             className="center-continue"
+            onClick={enter}
             href={"/centers/" + centerSlugs[center]}
           >
             Continue to {name} <ArrowRight size={18} />

@@ -1,5 +1,6 @@
+import { Mic, Square, Upload } from "lucide-react";
 /** The parts of the profile form. Onboarding shows one part per step. */
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { messageOf } from "../lib/action";
 import { useLive } from "../lib/live";
 import { findSkills, MAX_TEXT, readResume } from "../lib/resume";
@@ -89,41 +90,158 @@ export function AboutFields({ form: { draft, set }, role }: Props) {
   );
 }
 
-export function MatchFields({ form: { draft, set }, role }: Props) {
+type Speech = {
+  start(): void;
+  abort(): void;
+  stop(): void;
+  onresult: (event: {
+    results: ArrayLike<ArrayLike<{ transcript: string }>>;
+  }) => void;
+  onend: () => void;
+  onerror: () => void;
+};
+
+export function ResumeFields({
+  form: { draft, set },
+  onBusy,
+}: {
+  form: ProfileDraft;
+  onBusy?: (busy: boolean) => void;
+}) {
+  const browser = window as Window & {
+    SpeechRecognition?: new () => Speech;
+    webkitSpeechRecognition?: new () => Speech;
+  };
+  const Recognition =
+    browser.SpeechRecognition ?? browser.webkitSpeechRecognition;
+  const fileInput = useRef<HTMLInputElement>(null);
+  const active = useRef<Speech | null>(null);
+  useEffect(
+    () => () => {
+      active.current?.abort();
+    },
+    [],
+  );
+  function dictate() {
+    if (active.current) {
+      active.current.stop();
+      return;
+    }
+    if (!Recognition) return;
+    const speech = new Recognition();
+    active.current = speech;
+    speech.onresult = (event) => {
+      const words = event.results[0][0].transcript;
+      set({
+        resume: [draft.resume, words]
+          .filter(Boolean)
+          .join(" ")
+          .slice(0, MAX_TEXT),
+        resumeFile: "",
+      });
+      setStatus("");
+    };
+    speech.onerror = () =>
+      setStatus("Couldn’t hear you. Try again or type below.");
+    speech.onend = () => {
+      onBusy?.(false);
+      active.current = null;
+      setListening(false);
+    };
+    try {
+      speech.start();
+      onBusy?.(true);
+      setListening(true);
+      setStatus("Listening…");
+    } catch {
+      active.current = null;
+      setStatus("Dictation unavailable. Type below.");
+    }
+  }
+  const [listening, setListening] = useState(false);
   const live = useLive();
   const [status, setStatus] = useState("");
   const names = live.interests.map((interest) => interest.name);
   async function pick(file?: File) {
     if (!file) return;
+    onBusy?.(true);
     setStatus("Reading your résumé…");
     try {
       const resume = await readResume(file);
       const found = findSkills(resume, names);
       const skills = addTags(draft.skills, found);
       set({ resume, resumeFile: file.name, skills });
-      const added = skills.length - draft.skills.length;
-      setStatus(
-        added
-          ? `Read ${file.name} and added ${added} ${added === 1 ? "skill" : "skills"}. Check below.`
-          : `Read ${file.name}. Add your skills below.`,
-      );
+      setStatus("");
     } catch (error) {
       setStatus(messageOf(error));
+    } finally {
+      onBusy?.(false);
     }
   }
+  const reading = status === "Reading your résumé…";
   return (
     <>
-      {role === "Student" && (
-        <label>
-          Résumé · PDF or TXT, only you can see it
-          <input
-            type="file"
-            accept=".pdf,.txt"
-            onChange={(e) => void pick(e.target.files?.[0])}
-          />
-          <small role="status">{status || draft.resumeFile}</small>
-        </label>
-      )}
+      <input
+        style={{ display: "none" }}
+        ref={fileInput}
+        type="file"
+        accept=".pdf,.txt"
+        onChange={(e) => {
+          void pick(e.target.files?.[0]);
+          e.target.value = "";
+        }}
+      />
+      <div className="resume-actions">
+        <button
+          type="button"
+          className="primary resume-upload"
+          title="Upload PDF or TXT"
+          disabled={reading || listening}
+          onClick={() => fileInput.current?.click()}
+        >
+          <Upload size={18} aria-hidden="true" />
+          <span>{draft.resumeFile || "Upload résumé"}</span>
+        </button>
+        {Recognition && (
+          <button
+            type="button"
+            className="primary resume-mic"
+            disabled={reading}
+            aria-pressed={listening}
+            aria-label={listening ? "Stop dictation" : "Dictate experience"}
+            title={listening ? "Stop dictation" : "Dictate experience"}
+            onClick={dictate}
+          >
+            {listening ? (
+              <Square size={16} fill="currentColor" />
+            ) : (
+              <Mic size={19} />
+            )}
+          </button>
+        )}
+      </div>
+      <label>
+        <textarea
+          aria-label="Experience"
+          rows={4}
+          placeholder={"Fill this with your hobbies or anything you’ve done!\n\nI make cereal every day! I play soccer with my friends, and sometimes I help my little brother with his homework."}
+          maxLength={MAX_TEXT}
+          readOnly={listening}
+          value={draft.resume}
+          onChange={(e) => set({ resume: e.target.value, resumeFile: "" })}
+        />
+      </label>
+      {status && <small role="status">{status}</small>}
+    </>
+  );
+}
+
+export function MatchFields({ form, role }: Props) {
+  const { draft, set } = form;
+  const names = useLive().interests.map((i) => i.name);
+  return (
+    <>
+      {role === "Student" && <ResumeFields form={form} />}
       <TagInput
         label="Interests"
         hint="Type one and press Enter"
@@ -138,19 +256,6 @@ export function MatchFields({ form: { draft, set }, role }: Props) {
         known={names}
         change={(skills) => set({ skills })}
       />
-      {role === "Student" && (
-        <details>
-          <summary>Résumé text</summary>
-          <textarea
-            aria-label="Résumé text"
-            rows={6}
-            maxLength={MAX_TEXT}
-            value={draft.resume}
-            placeholder="Paste your résumé here if you don't have a file."
-            onChange={(e) => set({ resume: e.target.value })}
-          />
-        </details>
-      )}
     </>
   );
 }
