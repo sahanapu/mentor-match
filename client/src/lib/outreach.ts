@@ -37,7 +37,7 @@ export function firstEmail(person: Person, me: Writer) {
     me.skills.length > 0 && `I've used ${listed(me.skills.slice(0, 3))}.`,
   ].filter(Boolean);
   return {
-    subject: `Student interested in ${person.topic}`,
+    subject: `Student interested in ${person.topic.length > 120 ? person.field : person.topic}`,
     body: [
       `Dear Professor ${lastName},`,
       `${intro}. ${middle.join(" ")}`.trim(),

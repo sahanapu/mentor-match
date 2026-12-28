@@ -81,7 +81,7 @@ export function App() {
   }, []);
   useEffect(() => {
     const back = () => {
-      if (Hall) location.reload();
+      if (Hall && !location.pathname.startsWith("/centers/")) location.reload();
     };
     window.addEventListener("popstate", back);
     return () => window.removeEventListener("popstate", back);
@@ -397,6 +397,7 @@ function Campus({
             onClick={() => go(P.campus)}
           />
           <Glass
+            data-mentorship={page === 0 || undefined}
             className={focused ? "panel center-preview" : "panel"}
             key={page}
           >

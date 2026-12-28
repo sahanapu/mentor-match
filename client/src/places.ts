@@ -2,7 +2,7 @@ export const places = [
   "Mentorship Hall",
   "Competition Center",
   "Conference Center",
-  "Community Commons",
+  "Outreach Hub",
 ];
 
 export const centerSlugs = [
@@ -13,10 +13,10 @@ export const centerSlugs = [
 ];
 
 export const centerDescriptions = [
-  "Meet professionals who share your interests and find a mentor who can help you take your next step.",
+  "Exploring a career or looking for feedback on a project? Compare mentors by field and availability, then send a request with the question you want to work through.",
   "Put your skills to work in mentor-led challenges, hackathons, and competitions.",
   "Book one-on-one sessions, join workshops, and get feedback on your résumé or portfolio.",
-  "Find collaborators, exchange ideas, and meet people exploring the same industries.",
+  "A curated directory for students looking to connect with professors outside Atria’s partner network.",
 ];
 
 /** Shortcuts on each building's panel. */
@@ -39,9 +39,5 @@ export const centerActions: [string, string][][] = [
       "/centers/conferences?tab=schedule&topic=R%C3%A9sum%C3%A9%20review",
     ],
   ],
-  [
-    ["Browse discussions", "/centers/community"],
-    ["Find collaborators", "/centers/community?new=1"],
-    ["Find professors", "/centers/community?tab=professors"],
-  ],
+  [],
 ];

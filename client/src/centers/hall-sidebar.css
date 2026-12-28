@@ -1,0 +1,214 @@
+.atria:has(.hall-layout) .wrap > .back {
+  display: none;
+}
+.atria {
+  --glass-surface: linear-gradient(145deg, #fffd, #ffffff78 68%, #f7f6fa99);
+  --glass-shadow:
+    inset 0 1px 2px #fff, inset 0 -1px 2px #24223d0a, 0 2px 7px #2924420c,
+    0 8px 20px #29244209;
+  .hall-layout {
+    display: grid;
+    grid-template-columns: clamp(212px, 18vw, 250px) minmax(0, 1fr);
+    align-items: start;
+    gap: clamp(16px, 2.5vw, 32px);
+  }
+  .hall-sidebar {
+    display: grid;
+    color: #151515;
+    gap: 16px;
+    position: sticky;
+    top: 22px;
+  }
+  .hall-sidebar nav {
+    display: grid;
+    gap: 4px;
+  }
+  .hall-building-panel {
+    background: var(--glass-surface);
+    border: 1px solid white;
+    backdrop-filter: blur(14px) saturate(125%);
+    box-shadow: var(--glass-shadow);
+    padding: 16px 12px 12px;
+    border-radius: 18px;
+  }
+  .hall-sidebar .hall-building-panel h2 {
+    flex-basis: 100%;
+    margin: 0 10px 8px;
+    line-height: 1.4;
+    font-size: 14px;
+  }
+  .hall-sidebar .hall-back {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-height: 46px;
+    padding: 10px 12px;
+    background: #191919;
+    color: white;
+    border-radius: 14px;
+    font-size: 14px;
+    font-weight: 600;
+    box-shadow: 0 3px 8px #14141420;
+  }
+  .hall-back:hover {
+    background: #343434;
+  }
+  .hall-back:focus-visible {
+    outline: 2px solid #191919;
+    outline-offset: 3px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .hall-back svg {
+      transition: transform 160ms ease;
+    }
+    .hall-back:hover svg {
+      transform: translateX(-3px);
+    }
+  }
+  .hall-sidebar :is(nav, .hall-own-profile) svg {
+    width: 18px;
+    height: 18px;
+    flex: none;
+  }
+  .hall-sidebar :is(nav > a, nav > span, .hall-own-profile) {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 10px;
+    font-size: 13px;
+    border-radius: 9px;
+  }
+  .hall-sidebar :is([aria-current], nav a:hover, .hall-own-profile:hover) {
+    background: #fff;
+  }
+  .hall-sidebar [aria-current] {
+    font-weight: 650;
+  }
+  .hall-brand svg {
+    width: 31px;
+    height: 31px;
+  }
+  .hall-brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-inline: 9px;
+    font-size: 29px;
+    font-weight: 650;
+    letter-spacing: -0.06em;
+  }
+  .hall-content > .heading {
+    margin-top: 0;
+  }
+  @media (max-width: 840px) {
+    .hall-layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .hall-sidebar {
+      position: static;
+      gap: 8px;
+    }
+    .hall-sidebar nav {
+      display: flex;
+      flex-wrap: wrap;
+    }
+    .hall-own-profile {
+      justify-self: start;
+    }
+  }
+}
+.hall-transport {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  color: #151515;
+  font-family: "Inter Variable", sans-serif;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: #fff;
+  text-align: center;
+  font-size: clamp(19px, 3vw, 28px);
+  font-weight: 650;
+}
+.hall-transport {
+  align-content: center;
+  gap: 12px;
+  .walker {
+    transform: translateX(24px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hall-transport {
+    animation: campus-walk-fade 500ms linear both;
+    .walker {
+      animation: cross-campus 500ms linear both;
+    }
+    .student {
+      animation: walk-rise 250ms ease-in-out infinite;
+    }
+    .stride,
+    .shin {
+      transform-origin: 60px 69px;
+      animation: walk-step 500ms ease-in-out infinite;
+    }
+    .shin {
+      transform-origin: 60px 88px;
+      animation-name: walk-bend;
+    }
+    .arm {
+      transform-origin: 60px 47px;
+      animation-direction: reverse;
+    }
+    .far,
+    .far .shin,
+    .arm {
+      animation-delay: -250ms;
+    }
+    .arm.far {
+      animation-delay: 0ms;
+    }
+  }
+}
+@keyframes cross-campus {
+  from {
+    transform: translateX(-8px);
+  }
+  to {
+    transform: translateX(56px);
+  }
+}
+@keyframes walk-rise {
+  50% {
+    transform: translateY(-3px);
+  }
+}
+@keyframes walk-step {
+  0%,
+  100% {
+    transform: rotate(-24deg);
+  }
+  50% {
+    transform: rotate(24deg);
+  }
+}
+@keyframes walk-bend {
+  0%,
+  50%,
+  100% {
+    transform: rotate(0);
+  }
+  73% {
+    transform: rotate(42deg);
+  }
+}
+
+@keyframes campus-walk-fade {
+  0%, 100% {
+    opacity: 0;
+  }
+  20%, 80% {
+    opacity: 1;
+  }
+}

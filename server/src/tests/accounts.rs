@@ -203,7 +203,7 @@ fn unfinished_sign_ups_stay_hidden_from_others() {
     assert_eq!(world.see("ana", profiles).len(), 1);
     assert_eq!(world.see("max", profiles).len(), 2);
     let early = world.run("max", finish_onboarding).unwrap_err();
-    assert_eq!(early, "Add at least one interest.");
+    assert_eq!(early, "Add at least three interests.");
 }
 
 #[test]

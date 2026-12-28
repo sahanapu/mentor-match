@@ -210,7 +210,7 @@ fn to_professor(row: &ProfessorRow) -> Result<Professor, String> {
         field: check::text("Field", &row.field, 2, 60)?,
         topic: check::text("Research topic", &row.topic, 2, 200)?,
         skills: check::text("Skills", &row.skills, 0, 200)?,
-        career: check::text("Career", &row.career, 0, 60)?,
+        career: check::text("Career", &row.career, 0, 250)?,
         bio: check::text("Bio", &row.bio, 0, 1_000)?,
         email: if row.email.trim().is_empty() {
             String::new()
@@ -247,4 +247,22 @@ pub fn admin_invites(ctx: &ViewContext) -> Vec<MentorInvite> {
         Some(_) => ctx.db.mentor_invite().open().filter(true).collect(),
         None => Vec::new(),
     }
+}
+
+/// Supplemental faculty data keyed by the directory id, never a user id.
+#[spacetimedb::table(accessor = faculty_source)]
+#[derive(Clone)]
+pub struct FacultySource {
+    #[primary_key]
+    pub professor_id: u64,
+    pub portrait: String,
+    pub website: String,
+}
+
+#[spacetimedb::view(accessor = faculty_sources, public)]
+pub fn faculty_sources(ctx: &ViewContext) -> Vec<FacultySource> {
+    crate::outreach::professors(ctx)
+        .into_iter()
+        .filter_map(|p| ctx.db.faculty_source().professor_id().find(p.id))
+        .collect()
 }

@@ -1,20 +1,27 @@
-/** Write to a professor. The student sends it from their own email, never from Atria. */
 import { useState } from "react";
-import { useReducer } from "spacetimedb/react";
-import { reducers } from "../module_bindings";
-import { useAction } from "../lib/action";
+import { useProcedure, useReducer, useTable } from "spacetimedb/react";
+import { procedures, reducers, tables } from "../module_bindings";
+import { unwrap, useAction } from "../lib/action";
 import { useMember } from "../lib/live";
 import { firstEmail, mailto } from "../lib/outreach";
 import type { Person } from "../lib/people";
-import { go } from "../lib/query";
+import { go, Go, useQuery } from "../lib/query";
 import { ms, showDay } from "../lib/time";
 import { Problem } from "../ui/Problem";
 
+import { ArrowLeft, Send, Search, Mail } from "lucide-react";
+import "./mail.css";
+
 export function Composer({ person }: { person: Person }) {
   const live = useMember();
+  const review = useReducer(reducers.submitOutreachReview);
+  const revision = useQuery().id("revise");
+  const previous = live.drafts.find(
+    (d) => d.id === revision && d.professorId === person.id,
+  );
   const save = useReducer(reducers.saveDraft);
   const { busy, error, run } = useAction();
-  const [to, setTo] = useState(person.email);
+  const [to, setTo] = useState(previous?.toEmail ?? person.email);
   const [start] = useState(() =>
     firstEmail(person, {
       name: live.profile.displayName,
@@ -25,103 +32,287 @@ export function Composer({ person }: { person: Person }) {
       goals: live.detail?.careerGoals ?? "",
     }),
   );
-  const [subject, setSubject] = useState(start.subject);
-  const [body, setBody] = useState(start.body);
+  const [subject, setSubject] = useState(previous?.subject ?? start.subject);
+  const [body, setBody] = useState(previous?.body ?? start.body);
   return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        void run(
-          () => save({ professorId: person.id, toEmail: to, subject, body }),
-          () => go({ tab: "outbox" }),
-        );
-      }}
-    >
-      <b>A first draft from your profile. Make it yours before you send it.</b>
-      <label>
-        To
-        <input
-          type="email"
-          value={to}
-          required
-          placeholder="Find it on their university page"
-          onChange={(e) => setTo(e.target.value)}
-        />
-      </label>
-      <label>
-        Subject
-        <input
-          required
-          maxLength={150}
-          value={subject}
-          onChange={(e) => setSubject(e.target.value)}
-        />
-      </label>
-      <label>
-        Message
+    <>
+      <Go className="back" to={{ faculty: person.id }}>
+        <ArrowLeft />
+        Back to {person.name}
+      </Go>
+      <form
+        className="mailbox letter"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const submitter = (event.nativeEvent as SubmitEvent).submitter;
+          const viaAtria = submitter?.getAttribute("value") === "review";
+          void run(
+            () =>
+              (viaAtria ? review : save)({
+                professorId: person.id,
+                toEmail: to,
+                subject,
+                body,
+              }),
+            () =>
+              go({ tab: "messages", folder: viaAtria ? "review" : "outbox" }),
+          );
+        }}
+      >
+        <h2>Write to {person.name}</h2>
+        <label>
+          To
+          <input
+            required
+            type="email"
+            placeholder="University email address"
+            value={to}
+            onChange={(e) => setTo(e.target.value)}
+          />
+        </label>
+        <label>
+          Subject
+          <input
+            required
+            maxLength={150}
+            value={subject}
+            onChange={(e) => setSubject(e.target.value)}
+          />
+        </label>
         <textarea
+          aria-label="Message"
           required
-          rows={11}
           minLength={20}
           maxLength={4000}
           value={body}
           onChange={(e) => setBody(e.target.value)}
         />
-      </label>
-      <Problem text={error} />
-      <button className="dark" disabled={busy}>
-        {busy ? "Saving…" : "Save to outbox"}
-      </button>
-      <small>You send it from your own email in the next step.</small>
-    </form>
+        <Problem text={error} />
+        <footer>
+          <button className="dark" disabled={busy} value="review">
+            <Send />
+            {previous ? "Resubmit to Atria" : "Send to Atria for review"}
+          </button>
+          <button disabled={busy} value="save">
+            Save to Outbox
+          </button>
+        </footer>
+        <small>
+          Allow 1–2 days for Atria to review and send your email. To send it
+          yourself, save it to Outbox.
+        </small>
+      </form>
+    </>
   );
 }
 
-export function Outbox({ people }: { people: Person[] }) {
+export function Mailbox({
+  people,
+  folder,
+}: {
+  people: Person[];
+  folder: string;
+}) {
   const live = useMember();
-  const markOpened = useReducer(reducers.markDraftOpened);
+  const [reviews] = useTable(tables.myOutreachReviews);
+  const [queue] = useTable(tables.adminOutreachQueue);
+  const withdraw = useReducer(reducers.withdrawOutreachReview);
+  const approve = useProcedure(procedures.approveOutreach);
+  const reject = useReducer(reducers.rejectOutreach);
+  const [reason, setReason] = useState("");
+  const [decisions] = useTable(tables.myMailDecisions);
+  const opened = useReducer(reducers.markDraftOpened);
   const remove = useReducer(reducers.deleteDraft);
   const { busy, error, run } = useAction();
-  const drafts = [...live.drafts].sort(
-    (a, b) => ms(b.createdAt) - ms(a.createdAt),
+  const [search, setSearch] = useState("");
+  const query = useQuery();
+  const admin = folder === "admin";
+  const messages = [...(admin ? queue : live.drafts)]
+    .map((d) => {
+      const review = reviews.find((r) => r.draftId === d.id);
+      const name =
+        people.find((p) => p.id === d.professorId)?.name || d.toEmail;
+      const decision = decisions.find((r) => r.draftId === d.id);
+      const status = decision?.reason
+        ? "Rejected"
+        : decision?.sending
+          ? "Sending"
+          : admin || (review && !review.sent)
+            ? "Awaiting review"
+            : review?.sent
+              ? "Sent by Atria"
+              : d.opened
+                ? "Opened in email app"
+                : "Draft";
+      return { ...d, decision, review, name, status };
+    })
+    .filter(
+      (d) =>
+        admin ||
+        folder === "history" ||
+        (folder === "review" ? !!d.review : !d.review),
+    )
+    .sort((a, b) => ms(b.createdAt) - ms(a.createdAt));
+  const selected = messages.find((d) => d.id === query.id("mail"));
+  const rows = messages.filter((d) =>
+    [d.name, d.toEmail, d.subject, d.body, d.status]
+      .join(" ")
+      .toLowerCase()
+      .includes(search.trim().toLowerCase()),
   );
-  return (
-    <div className="pane glass">
-      <h2>Outbox</h2>
-      <Problem text={error} />
-      {drafts.map((d) => (
-        <details key={String(d.id)}>
-          <summary>
-            {people.find((p) => p.id === d.professorId)?.name ?? d.toEmail} ·{" "}
-            {d.subject}
-            {d.opened && " · Opened in email"}
-          </summary>
-          <div className="stack">
-            <small>
-              To {d.toEmail} · Saved {showDay(d.createdAt)}
-            </small>
-            <p>{d.body}</p>
-            <div className="flex">
-              <a
-                className="dark"
-                href={mailto(d.toEmail, d.subject, d.body)}
-                onClick={() => void run(() => markOpened({ draftId: d.id }))}
-              >
-                Open in my email ↗
-              </a>
-              <button
-                disabled={busy}
-                onClick={() => void run(() => remove({ draftId: d.id }))}
-              >
-                Delete
-              </button>
-            </div>
+  const mailbox = admin ? { tab: "outreach" } : { tab: "messages", folder };
+  if (!selected)
+    return (
+      <section className="mailbox">
+        <label className="mail-search">
+          <Search />
+          <input
+            type="search"
+            placeholder="Search mail"
+            aria-label="Search mail"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </label>
+        {rows.map((d) => (
+          <Go
+            className="mail-row"
+            key={String(d.id)}
+            to={{ ...mailbox, mail: d.id }}
+          >
+            <b>{d.name}</b>
+            <span>
+              <strong>{d.subject}</strong> — {d.body.replace(/\s+/g, " ")}
+            </span>
+            <small>{d.status}</small>
+            <time>{showDay(d.createdAt)}</time>
+          </Go>
+        ))}
+        {!rows.length && (
+          <div className="mail-empty">
+            <Mail />
+            {search
+              ? "No matching emails."
+              : admin
+                ? "No emails awaiting review."
+                : "No messages here yet."}
           </div>
-        </details>
-      ))}
-      {!drafts.length && (
-        <p>No drafts yet. Pick a professor and choose Reach out.</p>
+        )}
+      </section>
+    );
+  const d = selected;
+  const draftId = d.id;
+  return (
+    <article className="mailbox letter">
+      <Go className="back" to={mailbox}>
+        <ArrowLeft />
+        Back to messages
+      </Go>
+      <h2>{d.subject}</h2>
+      <div>
+        To {d.toEmail} · {showDay(d.createdAt)} · {d.status}
+      </div>
+      {admin && <small>Submitted by {live.nameOf(d.studentId)}</small>}
+      <div className="mail-body">{d.body}</div>
+      <Problem text={error} />
+      {admin ? (
+        <>
+          <label>
+            Reason for rejection
+            <textarea
+              rows={2}
+              maxLength={600}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              placeholder="Tell the student what to change"
+            />
+          </label>
+          <footer>
+            <button
+              disabled={busy || !!reason.trim()}
+              className="dark"
+              onClick={() =>
+                void run(
+                  () => unwrap(approve({ draftId })),
+                  () => go(mailbox),
+                )
+              }
+            >
+              Approve and send
+            </button>
+            <button
+              disabled={busy || !reason.trim()}
+              onClick={() =>
+                void run(
+                  () => reject({ draftId, reason }),
+                  () => {
+                    setReason("");
+                    go(mailbox);
+                  },
+                )
+              }
+            >
+              Reject with reason
+            </button>
+          </footer>
+        </>
+      ) : d.decision?.reason ? (
+        <>
+          <p>
+            <strong>Reason for rejection</strong> · {d.decision.reason}
+          </p>
+          <Go className="dark" to={{ compose: d.professorId, revise: draftId }}>
+            Edit and resubmit
+          </Go>
+        </>
+      ) : d.decision?.sending ? (
+        <p>Sending through Atria…</p>
+      ) : d.review && !d.review.sent ? (
+        <>
+          <p>
+            Allow 1–2 days for review. To send it yourself, move it to Outbox.
+          </p>
+          <button
+            disabled={busy}
+            onClick={() =>
+              void run(
+                () => withdraw({ draftId }),
+                () => go({ tab: "messages", folder: "outbox", mail: draftId }),
+              )
+            }
+          >
+            Move to Outbox
+          </button>
+        </>
+      ) : (
+        !d.review && (
+          <button
+            className="dark"
+            disabled={busy}
+            onClick={() =>
+              void run(
+                () => opened({ draftId }),
+                () => location.assign(mailto(d.toEmail, d.subject, d.body)),
+              )
+            }
+          >
+            Open in my email ↗
+          </button>
+        )
       )}
-    </div>
+      {!admin && !d.review && (
+        <button
+          disabled={busy}
+          onClick={() =>
+            void run(
+              () => remove({ draftId }),
+              () => go(mailbox),
+            )
+          }
+        >
+          Delete draft
+        </button>
+      )}
+    </article>
   );
 }

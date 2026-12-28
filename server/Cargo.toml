@@ -15,6 +15,7 @@ log = "0.4"
 argon2 = { version = "0.5", default-features = false, features = ["alloc", "password-hash"] }
 # Reads the claims in a Google or Apple token, and builds the bodies sent to outside APIs.
 serde_json = "1"
+unicode-normalization = "0.1"
 
 [dev-dependencies]
 # An in-memory database, so `cargo test` can run reducers and views without a server.

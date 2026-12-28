@@ -6,6 +6,7 @@ import { Go, useQuery } from "../lib/query";
 import { ms, showDeadline } from "../lib/time";
 import { places } from "../places";
 import { Modal } from "../ui/Modal";
+import { demoCompetitions, demoEntries, enterDemoCompetition } from "./demos";
 import { CompetitionDetail } from "./CompetitionDetail";
 import { CompetitionForm } from "./CompetitionForm";
 import { ExternshipForm, Externships } from "./Externships";
@@ -44,6 +45,44 @@ export function CompetitionCenter() {
   const query = useQuery();
   const [text, setText] = useState("");
   const [creating, setCreating] = useState(false);
+  const [entries, setEntries] = useState(() => demoEntries(live.me.id));
+  const demo = demoCompetitions.find(
+    (contest) => contest.key === query.get("demo"),
+  );
+  if (demo)
+    return (
+      <>
+        <Go className="crumb" to={{}}>
+          Back to competitions
+        </Go>
+        <Heading title={demo.title} />
+        <article className="card">
+          <small>Demo competition</small>
+          <p>{demo.prompt}</p>
+          <p>
+            Prize for the winner: a one-on-one mentorship session with{" "}
+            {demo.mentor.name}.
+          </p>
+          <p>
+            <a href={"/centers/mentorship?sample=" + demo.key}>
+              View host profile
+            </a>
+          </p>
+          <button
+            className="dark"
+            disabled={entries.includes(demo.key)}
+            onClick={() => {
+              enterDemoCompetition(live.me.id, demo.key);
+              setEntries(demoEntries(live.me.id));
+            }}
+          >
+            {entries.includes(demo.key)
+              ? "Demo entry registered"
+              : "Enter demo competition"}
+          </button>
+        </article>
+      </>
+    );
   const id = query.id("item");
   const picked = live.competitions.find((c) => c.id === id);
   if (picked) return <CompetitionDetail contest={picked} />;
@@ -78,6 +117,15 @@ export function CompetitionCenter() {
       (a, b) =>
         +isOpen(b, now) - +isOpen(a, now) || ms(a.deadline) - ms(b.deadline),
     );
+  const demos = demoCompetitions.filter(
+    (contest) =>
+      (tab === "explore" ||
+        (tab === "entries" && entries.includes(contest.key))) &&
+      [contest.title, contest.mentor.name, contest.mentor.field, contest.prompt]
+        .join(" ")
+        .toLowerCase()
+        .includes(text.trim().toLowerCase()),
+  );
   const canCreate = tab === "externships" ? live.role === "Company" : hosts;
   return (
     <>
@@ -126,7 +174,24 @@ export function CompetitionCenter() {
               </div>
             </Go>
           ))}
-          {!rows.length && (
+          {demos.map((contest) => (
+            <Go key={contest.key} to={{ demo: contest.key }} className="event">
+              <Poster id={BigInt(contest.key.split("-")[1])} />
+              <div>
+                <small>Demo competition · {contest.mentor.name}</small>
+                <h2>{contest.title}</h2>
+                <p>{contest.prompt}</p>
+              </div>
+              <div>
+                <b>One-on-one mentorship</b>
+                <p>Prize for the winner</p>
+                <span className="dark">
+                  View competition <ArrowUpRight />
+                </span>
+              </div>
+            </Go>
+          ))}
+          {!rows.length && !demos.length && (
             <p className="empty">
               {text
                 ? "Nothing matches your search."

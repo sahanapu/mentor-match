@@ -80,6 +80,7 @@ import MarkDraftOpenedReducer from "./mark_draft_opened_reducer";
 import PostExternshipReducer from "./post_externship_reducer";
 import RegisterReducer from "./register_reducer";
 import RegisterEntryReducer from "./register_entry_reducer";
+import RejectOutreachReducer from "./reject_outreach_reducer";
 import RemoveSlotReducer from "./remove_slot_reducer";
 import RequestPasswordResetReducer from "./request_password_reset_reducer";
 import ResetPasswordReducer from "./reset_password_reducer";
@@ -98,12 +99,15 @@ import SetPhotoReducer from "./set_photo_reducer";
 import SetSavedReducer from "./set_saved_reducer";
 import SetTagsReducer from "./set_tags_reducer";
 import SubmitEntryReducer from "./submit_entry_reducer";
+import SubmitOutreachReviewReducer from "./submit_outreach_review_reducer";
 import SubmitQuizReducer from "./submit_quiz_reducer";
 import UpdateProfileReducer from "./update_profile_reducer";
 import UseDraftReducer from "./use_draft_reducer";
+import WithdrawOutreachReviewReducer from "./withdraw_outreach_review_reducer";
 import WithdrawRequestReducer from "./withdraw_request_reducer";
 
 // Import all procedure arg schemas
+import * as ApproveOutreachProcedure from "./approve_outreach_procedure";
 import * as CreateVideoRoomProcedure from "./create_video_room_procedure";
 import * as LoginProcedure from "./login_procedure";
 
@@ -111,6 +115,7 @@ import * as LoginProcedure from "./login_procedure";
 import AdminAuditRow from "./admin_audit_table";
 import AdminFlagsRow from "./admin_flags_table";
 import AdminInvitesRow from "./admin_invites_table";
+import AdminOutreachQueueRow from "./admin_outreach_queue_table";
 import AdminReportsRow from "./admin_reports_table";
 import AdminUsersRow from "./admin_users_table";
 import ApplicationContactsRow from "./application_contacts_table";
@@ -119,6 +124,7 @@ import BadgeRow from "./badge_table";
 import CompanyApplicationsRow from "./company_applications_table";
 import CompetitionRow from "./competition_table";
 import ExternshipRow from "./externship_table";
+import FacultySourcesRow from "./faculty_sources_table";
 import HostSubmissionsRow from "./host_submissions_table";
 import InterestRow from "./interest_table";
 import MentorPortfoliosRow from "./mentor_portfolios_table";
@@ -129,7 +135,9 @@ import MyApplicationsRow from "./my_applications_table";
 import MyBookingsRow from "./my_bookings_table";
 import MyCallSignalsRow from "./my_call_signals_table";
 import MyDraftsRow from "./my_drafts_table";
+import MyMailDecisionsRow from "./my_mail_decisions_table";
 import MyMessagesRow from "./my_messages_table";
+import MyOutreachReviewsRow from "./my_outreach_reviews_table";
 import MyProvidersRow from "./my_providers_table";
 import MyQuizAttemptsRow from "./my_quiz_attempts_table";
 import MyRequestsRow from "./my_requests_table";
@@ -299,6 +307,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, AdminInvitesRow),
+  adminOutreachQueue: __table({
+    name: 'admin_outreach_queue',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, AdminOutreachQueueRow),
   adminReports: __table({
     name: 'admin_reports',
     indexes: [
@@ -327,6 +342,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, CompanyApplicationsRow),
+  facultySources: __table({
+    name: 'faculty_sources',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, FacultySourcesRow),
   hostSubmissions: __table({
     name: 'host_submissions',
     indexes: [
@@ -383,6 +405,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, MyDraftsRow),
+  myMailDecisions: __table({
+    name: 'my_mail_decisions',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyMailDecisionsRow),
   myMessages: __table({
     name: 'my_messages',
     indexes: [
@@ -390,6 +419,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, MyMessagesRow),
+  myOutreachReviews: __table({
+    name: 'my_outreach_reviews',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyOutreachReviewsRow),
   myProviders: __table({
     name: 'my_providers',
     indexes: [
@@ -531,6 +567,7 @@ const reducersSchema = __reducers(
   __reducerSchema("post_externship", PostExternshipReducer),
   __reducerSchema("register", RegisterReducer),
   __reducerSchema("register_entry", RegisterEntryReducer),
+  __reducerSchema("reject_outreach", RejectOutreachReducer),
   __reducerSchema("remove_slot", RemoveSlotReducer),
   __reducerSchema("request_password_reset", RequestPasswordResetReducer),
   __reducerSchema("reset_password", ResetPasswordReducer),
@@ -549,14 +586,17 @@ const reducersSchema = __reducers(
   __reducerSchema("set_saved", SetSavedReducer),
   __reducerSchema("set_tags", SetTagsReducer),
   __reducerSchema("submit_entry", SubmitEntryReducer),
+  __reducerSchema("submit_outreach_review", SubmitOutreachReviewReducer),
   __reducerSchema("submit_quiz", SubmitQuizReducer),
   __reducerSchema("update_profile", UpdateProfileReducer),
   __reducerSchema("use_draft", UseDraftReducer),
+  __reducerSchema("withdraw_outreach_review", WithdrawOutreachReviewReducer),
   __reducerSchema("withdraw_request", WithdrawRequestReducer),
 );
 
 /** The schema information for all procedures in this module. This is defined the same way as the procedures would have been defined in the server. */
 const proceduresSchema = __procedures(
+  __procedureSchema("approve_outreach", ApproveOutreachProcedure.params, ApproveOutreachProcedure.returnType),
   __procedureSchema("create_video_room", CreateVideoRoomProcedure.params, CreateVideoRoomProcedure.returnType),
   __procedureSchema("login", LoginProcedure.params, LoginProcedure.returnType),
 );
@@ -577,6 +617,8 @@ type __SchemaWithTableAccessorAliases = Omit<typeof tablesSchema.schemaType, "ta
     readonly "admin_flags": Omit<typeof tablesSchema.schemaType.tables["adminFlags"], "accessorName"> & { readonly accessorName: "admin_flags" };
     /** @deprecated Use `adminInvites` instead. This alias will be removed in the next major version. */
     readonly "admin_invites": Omit<typeof tablesSchema.schemaType.tables["adminInvites"], "accessorName"> & { readonly accessorName: "admin_invites" };
+    /** @deprecated Use `adminOutreachQueue` instead. This alias will be removed in the next major version. */
+    readonly "admin_outreach_queue": Omit<typeof tablesSchema.schemaType.tables["adminOutreachQueue"], "accessorName"> & { readonly accessorName: "admin_outreach_queue" };
     /** @deprecated Use `adminReports` instead. This alias will be removed in the next major version. */
     readonly "admin_reports": Omit<typeof tablesSchema.schemaType.tables["adminReports"], "accessorName"> & { readonly accessorName: "admin_reports" };
     /** @deprecated Use `adminUsers` instead. This alias will be removed in the next major version. */
@@ -585,6 +627,8 @@ type __SchemaWithTableAccessorAliases = Omit<typeof tablesSchema.schemaType, "ta
     readonly "application_contacts": Omit<typeof tablesSchema.schemaType.tables["applicationContacts"], "accessorName"> & { readonly accessorName: "application_contacts" };
     /** @deprecated Use `companyApplications` instead. This alias will be removed in the next major version. */
     readonly "company_applications": Omit<typeof tablesSchema.schemaType.tables["companyApplications"], "accessorName"> & { readonly accessorName: "company_applications" };
+    /** @deprecated Use `facultySources` instead. This alias will be removed in the next major version. */
+    readonly "faculty_sources": Omit<typeof tablesSchema.schemaType.tables["facultySources"], "accessorName"> & { readonly accessorName: "faculty_sources" };
     /** @deprecated Use `hostSubmissions` instead. This alias will be removed in the next major version. */
     readonly "host_submissions": Omit<typeof tablesSchema.schemaType.tables["hostSubmissions"], "accessorName"> & { readonly accessorName: "host_submissions" };
     /** @deprecated Use `mentorPortfolios` instead. This alias will be removed in the next major version. */
@@ -601,8 +645,12 @@ type __SchemaWithTableAccessorAliases = Omit<typeof tablesSchema.schemaType, "ta
     readonly "my_call_signals": Omit<typeof tablesSchema.schemaType.tables["myCallSignals"], "accessorName"> & { readonly accessorName: "my_call_signals" };
     /** @deprecated Use `myDrafts` instead. This alias will be removed in the next major version. */
     readonly "my_drafts": Omit<typeof tablesSchema.schemaType.tables["myDrafts"], "accessorName"> & { readonly accessorName: "my_drafts" };
+    /** @deprecated Use `myMailDecisions` instead. This alias will be removed in the next major version. */
+    readonly "my_mail_decisions": Omit<typeof tablesSchema.schemaType.tables["myMailDecisions"], "accessorName"> & { readonly accessorName: "my_mail_decisions" };
     /** @deprecated Use `myMessages` instead. This alias will be removed in the next major version. */
     readonly "my_messages": Omit<typeof tablesSchema.schemaType.tables["myMessages"], "accessorName"> & { readonly accessorName: "my_messages" };
+    /** @deprecated Use `myOutreachReviews` instead. This alias will be removed in the next major version. */
+    readonly "my_outreach_reviews": Omit<typeof tablesSchema.schemaType.tables["myOutreachReviews"], "accessorName"> & { readonly accessorName: "my_outreach_reviews" };
     /** @deprecated Use `myProviders` instead. This alias will be removed in the next major version. */
     readonly "my_providers": Omit<typeof tablesSchema.schemaType.tables["myProviders"], "accessorName"> & { readonly accessorName: "my_providers" };
     /** @deprecated Use `myQuizAttempts` instead. This alias will be removed in the next major version. */
@@ -646,10 +694,12 @@ const tableAccessorAliases = {
   "admin_audit": "adminAudit",
   "admin_flags": "adminFlags",
   "admin_invites": "adminInvites",
+  "admin_outreach_queue": "adminOutreachQueue",
   "admin_reports": "adminReports",
   "admin_users": "adminUsers",
   "application_contacts": "applicationContacts",
   "company_applications": "companyApplications",
+  "faculty_sources": "facultySources",
   "host_submissions": "hostSubmissions",
   "mentor_portfolios": "mentorPortfolios",
   "mentor_recommendations": "mentorRecommendations",
@@ -658,7 +708,9 @@ const tableAccessorAliases = {
   "my_bookings": "myBookings",
   "my_call_signals": "myCallSignals",
   "my_drafts": "myDrafts",
+  "my_mail_decisions": "myMailDecisions",
   "my_messages": "myMessages",
+  "my_outreach_reviews": "myOutreachReviews",
   "my_providers": "myProviders",
   "my_quiz_attempts": "myQuizAttempts",
   "my_requests": "myRequests",
@@ -704,6 +756,8 @@ export type Tables = __TablesBase & {
   readonly "admin_flags": __TablesBase["adminFlags"];
   /** @deprecated Use `adminInvites` instead. This alias will be removed in the next major version. */
   readonly "admin_invites": __TablesBase["adminInvites"];
+  /** @deprecated Use `adminOutreachQueue` instead. This alias will be removed in the next major version. */
+  readonly "admin_outreach_queue": __TablesBase["adminOutreachQueue"];
   /** @deprecated Use `adminReports` instead. This alias will be removed in the next major version. */
   readonly "admin_reports": __TablesBase["adminReports"];
   /** @deprecated Use `adminUsers` instead. This alias will be removed in the next major version. */
@@ -712,6 +766,8 @@ export type Tables = __TablesBase & {
   readonly "application_contacts": __TablesBase["applicationContacts"];
   /** @deprecated Use `companyApplications` instead. This alias will be removed in the next major version. */
   readonly "company_applications": __TablesBase["companyApplications"];
+  /** @deprecated Use `facultySources` instead. This alias will be removed in the next major version. */
+  readonly "faculty_sources": __TablesBase["facultySources"];
   /** @deprecated Use `hostSubmissions` instead. This alias will be removed in the next major version. */
   readonly "host_submissions": __TablesBase["hostSubmissions"];
   /** @deprecated Use `mentorPortfolios` instead. This alias will be removed in the next major version. */
@@ -728,8 +784,12 @@ export type Tables = __TablesBase & {
   readonly "my_call_signals": __TablesBase["myCallSignals"];
   /** @deprecated Use `myDrafts` instead. This alias will be removed in the next major version. */
   readonly "my_drafts": __TablesBase["myDrafts"];
+  /** @deprecated Use `myMailDecisions` instead. This alias will be removed in the next major version. */
+  readonly "my_mail_decisions": __TablesBase["myMailDecisions"];
   /** @deprecated Use `myMessages` instead. This alias will be removed in the next major version. */
   readonly "my_messages": __TablesBase["myMessages"];
+  /** @deprecated Use `myOutreachReviews` instead. This alias will be removed in the next major version. */
+  readonly "my_outreach_reviews": __TablesBase["myOutreachReviews"];
   /** @deprecated Use `myProviders` instead. This alias will be removed in the next major version. */
   readonly "my_providers": __TablesBase["myProviders"];
   /** @deprecated Use `myQuizAttempts` instead. This alias will be removed in the next major version. */

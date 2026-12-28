@@ -12,7 +12,9 @@ use crate::drafts::draft_use;
 use crate::externships::{application, externship};
 use crate::forum::{forum_post, forum_reply, remove_post};
 use crate::notify::email_sent;
-use crate::outreach::{outreach_draft, professor, saved_person, PersonKind};
+use crate::outreach::{
+    mail_decision, outreach_draft, outreach_review, professor, saved_person, PersonKind,
+};
 use crate::profiles::{mentor_portfolio, profile, profile_detail, remove_tags, resume};
 use crate::providers::provider_login;
 use crate::recovery::password_reset;
@@ -167,6 +169,8 @@ fn remove_person(ctx: &ReducerContext, user_id: u64) {
         remove_post(ctx, post.id);
     }
     ctx.db.forum_reply().author_id().delete(user_id);
+    ctx.db.mail_decision().student_id().delete(user_id);
+    ctx.db.outreach_review().student_id().delete(user_id);
     ctx.db.outreach_draft().student_id().delete(user_id);
     ctx.db.draft_use().student_id().delete(user_id);
     ctx.db.saved_person().user_id().delete(user_id);

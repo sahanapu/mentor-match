@@ -362,14 +362,15 @@ pub fn finish_onboarding(ctx: &ReducerContext) -> Result<(), String> {
         .user_id()
         .find(me.id)
         .ok_or("No profile found.")?;
-    let has_interest = ctx
+    let interest_count = ctx
         .db
         .profile_interest()
         .user_id()
         .filter(me.id)
-        .any(|link| link.kind == TagKind::Interest);
-    if me.role != Role::Company && !has_interest {
-        return Err("Add at least one interest.".into());
+        .filter(|link| link.kind == TagKind::Interest)
+        .count();
+    if me.role != Role::Company && interest_count < 3 {
+        return Err("Add at least three interests.".into());
     }
     if me.role == Role::Mentor && (profile.field.is_empty() || profile.career.is_empty()) {
         return Err("Add your field and job title.".into());
@@ -453,16 +454,36 @@ pub struct MentorPortfolio {
 
 #[spacetimedb::view(accessor = mentor_portfolios, public)]
 pub fn mentor_portfolios(ctx: &ViewContext) -> Vec<MentorPortfolio> {
-    if viewer(ctx).is_none() { return vec![]; }
-    profiles(ctx).into_iter().filter(|p| p.role == Role::Mentor)
-        .filter_map(|p| ctx.db.mentor_portfolio().mentor_id().find(p.user_id)).collect()
+    if viewer(ctx).is_none() {
+        return vec![];
+    }
+    profiles(ctx)
+        .into_iter()
+        .filter(|p| p.role == Role::Mentor)
+        .filter_map(|p| ctx.db.mentor_portfolio().mentor_id().find(p.user_id))
+        .collect()
 }
 
 #[spacetimedb::reducer]
-pub fn save_mentor_portfolio(ctx: &ReducerContext, mentoring_style: String, work_history: String, publications: String, years_experience: u8) -> Result<(), String> {
+pub fn save_mentor_portfolio(
+    ctx: &ReducerContext,
+    mentoring_style: String,
+    work_history: String,
+    publications: String,
+    years_experience: u8,
+) -> Result<(), String> {
     let mentor_id = require_role(ctx, &[Role::Mentor])?.id;
-    let row = MentorPortfolio { mentor_id, mentoring_style: check::text("Mentoring style",&mentoring_style,0,500)?,
-        work_history: check::text("Experience",&work_history,0,2000)?, publications: if publications.trim().is_empty(){String::new()}else{check::https_link("Publications",&publications)?},years_experience };
+    let row = MentorPortfolio {
+        mentor_id,
+        mentoring_style: check::text("Mentoring style", &mentoring_style, 0, 500)?,
+        work_history: check::text("Experience", &work_history, 0, 2000)?,
+        publications: if publications.trim().is_empty() {
+            String::new()
+        } else {
+            check::https_link("Publications", &publications)?
+        },
+        years_experience,
+    };
     ctx.db.mentor_portfolio().mentor_id().delete(mentor_id);
     ctx.db.mentor_portfolio().insert(row);
     Ok(())

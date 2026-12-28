@@ -260,6 +260,13 @@ export const ExternshipStatus = __t.enum("ExternshipStatus", {
 });
 export type ExternshipStatus = __Infer<typeof ExternshipStatus>;
 
+export const FacultySource = __t.object("FacultySource", {
+  professorId: __t.u64(),
+  portrait: __t.string(),
+  website: __t.string(),
+});
+export type FacultySource = __Infer<typeof FacultySource>;
+
 export const Flag = __t.object("Flag", {
   id: __t.u64(),
   reporterId: __t.u64(),
@@ -328,6 +335,15 @@ export const LoginSession = __t.object("LoginSession", {
   lastSeen: __t.timestamp(),
 });
 export type LoginSession = __Infer<typeof LoginSession>;
+
+export const MailDecision = __t.object("MailDecision", {
+  draftId: __t.u64(),
+  studentId: __t.u64(),
+  reason: __t.string(),
+  sending: __t.bool(),
+  updated: __t.timestamp(),
+});
+export type MailDecision = __Infer<typeof MailDecision>;
 
 // The tagged union or sum type for the algebraic type `MeetingFormat`.
 export const MeetingFormat = __t.enum("MeetingFormat", {
@@ -426,6 +442,13 @@ export const OutreachDraft = __t.object("OutreachDraft", {
   createdAt: __t.timestamp(),
 });
 export type OutreachDraft = __Infer<typeof OutreachDraft>;
+
+export const OutreachReview = __t.object("OutreachReview", {
+  draftId: __t.u64(),
+  studentId: __t.u64(),
+  sent: __t.bool(),
+});
+export type OutreachReview = __Infer<typeof OutreachReview>;
 
 export const PasswordReset = __t.object("PasswordReset", {
   userId: __t.u64(),

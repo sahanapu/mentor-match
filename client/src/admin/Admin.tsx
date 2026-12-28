@@ -2,6 +2,7 @@
 import { useEffect } from "react";
 import { useTable } from "spacetimedb/react";
 import { tables } from "../module_bindings";
+import { Mailbox } from "../centers/Composer";
 import { MembersOnly } from "../centers/Center";
 import { Tabs } from "../centers/Tools";
 import { useMember } from "../lib/live";
@@ -42,6 +43,7 @@ function Tools() {
     { id: "lists", label: "Mentor lists" },
     { id: "flags", label: "Flagged", count: waiting },
     { id: "workshops", label: "Workshops" },
+    { id: "outreach", label: "Outreach review" },
     { id: "log", label: "Activity log" },
   ];
   const tab = tabs.find((t) => t.id === query.get("tab"))?.id ?? "reports";
@@ -58,6 +60,7 @@ function Tools() {
       {tab === "lists" && <Imports />}
       {tab === "flags" && <Flags />}
       {tab === "workshops" && <Curriculum />}
+      {tab === "outreach" && <Mailbox folder="admin" people={[]} />}
       {tab === "log" && <Log />}
     </>
   );

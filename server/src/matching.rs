@@ -1,6 +1,6 @@
 //! How well each mentor and professor fits the caller. TASK-023.
 //!
-//! Four simple scores from 0 to 100, each "what share of their words are also in yours":
+//! Mentors use word coverage. Faculty scores combine the best area with breadth of overlap.
 //!
 //! | Score     | Their words        | Your words               |
 //! |-----------|--------------------|--------------------------|
@@ -90,6 +90,101 @@ fn guide_topics(guide: &Guide) -> &str {
     } else {
         &guide.interests
     }
+}
+
+fn research_words(text: &str) -> BTreeSet<String> {
+    words(
+        &text
+            .to_lowercase()
+            .replace("artificial intelligence", "ai")
+            .replace("machine learning", "ml")
+            .replace("computer science", "computing"),
+    )
+}
+
+/// Balance the best individual match with coverage across the listed areas.
+/// Topic emphasizes one shared project area. Expertise weighs breadth equally.
+fn research_fit(known: &BTreeSet<String>, areas: &str, best_weight: u32) -> Option<(u32, String)> {
+    if known.is_empty() {
+        return None;
+    }
+    let domains = [
+        ("technology computing software programming coding", "software computing computer networks networking programming systems security databases ai ml graphics robotics algorithms"),
+        ("engineering robotics electronics", "architecture robotics electronics circuits devices electrical control energy hardware engineering"),
+        ("science research", "physics materials biology quantum computational sciences statistics theory chemistry"),
+        ("data statistics ai ml", "statistics inference learning ai ml data intelligence computational algorithms"),
+        ("healthcare medicine biology", "medical health healthcare biological biology biomedical clinical"),
+        ("design arts", "graphics design interaction visualization media fabrication"),
+        ("business economics", "economics policy markets management entrepreneurship"),
+        ("education teaching", "educational teaching education learning"),
+    ];
+    let mut best = 0;
+    let mut label = "";
+    let mut sum = 0;
+    let mut count = 0;
+    for area in areas.split(';').map(str::trim) {
+        let terms = research_words(area);
+        if terms.is_empty() {
+            continue;
+        }
+        let mut credit = 0;
+        for term in &terms {
+            if known.contains(term) {
+                credit += 100;
+            } else if domains.iter().any(|(inputs, outputs)| {
+                outputs.split_whitespace().any(|w| w == term)
+                    && inputs.split_whitespace().any(|w| known.contains(w))
+            }) {
+                credit += 40;
+            }
+        }
+        let points = credit / terms.len() as u32;
+        if points > best {
+            best = points;
+            label = area;
+        }
+        sum += points;
+        count += 1;
+    }
+    if count == 0 {
+        return None;
+    }
+    let weighted = best_weight * best * count + (100 - best_weight) * sum;
+    Some(((weighted + 50 * count) / (100 * count), label.to_owned()))
+}
+
+/// A small, repeatable demo adjustment per professor and category.
+fn varied(points: u32, professor: u64, category: &str) -> u32 {
+    use std::hash::{DefaultHasher, Hash, Hasher};
+    if points == 0 || points == 100 {
+        return points;
+    }
+    let mut seed = DefaultHasher::new();
+    (professor, category).hash(&mut seed);
+    (points as i32 + (seed.finish() % 5) as i32 - 2).clamp(1, 99) as u32
+}
+
+/// Demo proxy for documented expertise. No viewer data enters this score.
+fn faculty_expertise(professor: u64, guide: &Guide) -> u32 {
+    let areas = guide_topics(guide)
+        .split(';')
+        .map(str::trim)
+        .filter(|area| !area.is_empty())
+        .map(str::to_lowercase)
+        .collect::<BTreeSet<_>>();
+    if areas.is_empty() {
+        return 0;
+    }
+    let title = guide.career.to_lowercase();
+    let role = if title.contains("professor") {
+        10
+    } else if !title.is_empty() {
+        5
+    } else {
+        0
+    };
+    let breadth = 4 * areas.len().min(5) as u32;
+    varied(67 + role + breadth, professor, "expertise")
 }
 
 /// Score one person. Returns résumé, expertise, topic, career, and the total.
@@ -197,9 +292,38 @@ pub fn mentor_recommendations(ctx: &ViewContext) -> Vec<Recommendation> {
         goals,
         project,
     };
+    let resume_terms = research_words(&seeker.resume);
+    let interests = research_words(&format!("{} {}", seeker.interests, seeker.project));
+    let goals = research_words(&seeker.goals);
     let build = |kind: PersonKind, target_id: u64, guide: Guide| {
-        let [resume, expertise, topic, career, total] = score(&seeker, &guide);
-        let reason = reason(&seeker, &guide);
+        let ([resume, expertise, topic, career, total], reason) = if kind == PersonKind::Professor {
+            let areas = guide_topics(&guide);
+            let comparisons = [
+                research_fit(&resume_terms, areas, 60),
+                research_fit(&interests, areas, 80),
+                research_fit(&goals, &format!("{};{}", guide.career, areas), 70),
+            ];
+            let count = comparisons.iter().flatten().count() as u32;
+            let reason = comparisons
+                .iter()
+                .flatten()
+                .filter(|pair| pair.0 > 0)
+                .max_by_key(|pair| pair.0)
+                .map(|(_, area)| format!("Related to your profile: {area}"))
+                .unwrap_or_default();
+            let expertise = faculty_expertise(target_id, &guide);
+            let [resume, topic, career] = comparisons;
+            let adjusted = |fit: Option<(u32, String)>, category| {
+                fit.map_or(0, |(points, _)| varied(points, target_id, category))
+            };
+            let resume = adjusted(resume, "resume");
+            let topic = adjusted(topic, "topic");
+            let career = adjusted(career, "career");
+            let total = (resume + topic + career + expertise) / (count + 1);
+            ([resume, expertise, topic, career, total], reason)
+        } else {
+            (score(&seeker, &guide), reason(&seeker, &guide))
+        };
         Recommendation {
             kind,
             target_id,
@@ -248,4 +372,31 @@ pub fn mentor_recommendations(ctx: &ViewContext) -> Vec<Recommendation> {
     }));
     matches.sort_by_key(|m| std::cmp::Reverse(m.total));
     matches
+}
+
+#[cfg(test)]
+mod faculty_tests {
+    use super::*;
+
+    #[test]
+    fn faculty_expertise_and_topic_use_independent_evidence() {
+        let guide = Guide {
+            field: "Robotics".into(),
+            skills: "Robotics, Computer vision".into(),
+            interests: "Robotics; Computer vision".into(),
+            ..Guide::default()
+        };
+        let robotics = research_words("Robotics");
+        let expertise = faculty_expertise(42, &guide);
+        assert!((73..=77).contains(&expertise));
+        assert_eq!(research_fit(&robotics, &guide.interests, 80).unwrap().0, 90);
+        assert_eq!(
+            research_fit(&research_words("poetry"), &guide.interests, 80)
+                .unwrap()
+                .0,
+            0
+        );
+        assert_eq!(faculty_expertise(42, &guide), expertise);
+        assert_eq!(varied(0, 42, "topic"), 0);
+    }
 }

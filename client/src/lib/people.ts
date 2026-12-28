@@ -1,4 +1,5 @@
-/** Turns live rows into the people shown in Mentorship Hall and Outreach Hall. */
+import { rankMentor } from "./mentorFit";
+/** Turns live rows into the people shown in Mentorship Hall and Outreach Hub. */
 import type { AvailabilitySlot } from "../module_bindings/types";
 import type { Live } from "./live";
 import { ms } from "./time";
@@ -6,7 +7,43 @@ import { ms } from "./time";
 /** The four match scores, in the order the cards show them. */
 export const metrics = ["Résumé", "Expertise", "Topic", "Career"];
 
-export const mentoringTopics = ["Career exploration", "Research", "Graduate school", "PhD applications", "Portfolio review"];
+export function universityLogo(org: string) {
+  const marks: Record<string, string> = {
+    MIT: "/mit.ico",
+    "UC Berkeley": "/berkeley.ico",
+    "Cornell University": "/cornell.ico",
+  };
+  return Object.hasOwn(marks, org) ? marks[org] : undefined;
+}
+
+export function matchPrompts(live: Live, person: Person) {
+  const interests = live.tagsOf(live.me!.id, "Interest").length;
+  const skills = live.tagsOf(live.me!.id, "Skill").length;
+  return [
+    !live.resume?.text.trim()
+      ? "Upload résumé to get résumé match"
+      : !person.skills.length
+        ? "Skills unavailable"
+        : "",
+    person.kind === "Mentor" && !skills && !live.profile?.field && !interests
+      ? "Add skills or a field"
+      : "",
+    !interests && !live.detail?.project ? "Add interests" : "",
+    !live.detail?.careerGoals
+      ? "Add career goals"
+      : !person.career
+        ? "Career unavailable"
+        : "",
+  ];
+}
+
+export const mentoringTopics = [
+  "Career exploration",
+  "Research",
+  "Graduate school",
+  "PhD applications",
+  "Portfolio review",
+];
 
 /** Who someone shares a mentorship or a session with. */
 export const otherPerson = (
@@ -29,6 +66,7 @@ export type Person = {
   bio: string;
   mode: string;
   photo: string;
+  website?: string;
   email: string;
   saved: boolean;
   popular: boolean;
@@ -77,6 +115,18 @@ export function openSlots(
     .sort((a, b) => ms(a.startsAt) - ms(b.startsAt));
 }
 
+export function isLocalMockMentor(id: bigint, name: string) {
+  return (
+    (id === 3n && name === "Mira Vale") || (id === 4n && name === "Theo Rowan")
+  );
+}
+
+export function hallMentors(live: Live, now: number) {
+  return mentors(live, now)
+    .filter((p) => !isLocalMockMentor(p.id, p.name))
+    .map((p) => rankMentor(live, p));
+}
+
 export function mentors(live: Live, now: number): Person[] {
   return live.profiles
     .filter((p) => p.role.tag === "Mentor" && p.onboarded)
@@ -102,6 +152,7 @@ export function mentors(live: Live, now: number): Person[] {
 }
 
 export function professors(live: Live): Person[] {
+  const sources = new Map(live.facultySources.map((s) => [s.professorId, s]));
   return live.professors.map((p) => ({
     key: "p" + p.id,
     kind: "Professor",
@@ -118,7 +169,8 @@ export function professors(live: Live): Person[] {
       .filter(Boolean),
     bio: p.bio,
     mode: formatLabel(p.format),
-    photo: "",
+    photo: sources.get(p.id)?.portrait ?? "",
+    website: sources.get(p.id)?.website,
     email: p.email,
     rating: 0,
     slots: [],
@@ -163,9 +215,9 @@ export function facets(p: Person): Filters {
   return {
     Collection: [p.saved ? "Saved" : "Unsaved"],
     Field: [p.field],
-    Format: [p.mode],
+    ...(p.website ? {} : { Format: [p.mode] }),
     ...(p.kind === "Professor"
-      ? { Research: [p.topic] }
+      ? { Research: p.topic.split("; ") }
       : {
           Demand: [p.popular ? "Highly requested" : "Standard"],
           Availability: availability(p.slots),

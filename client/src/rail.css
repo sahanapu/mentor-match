@@ -1,3 +1,4 @@
+@scope (:root) to (.atria) {
 /* The desktop sidebar. Closed it is a 44px strip of icons. Hovering, tabbing into it, or
    pinning it slides it open. Icons never move: only the width and the labels animate. */
 @media (min-width: 940.02px) and (min-aspect-ratio: 13/11) {
@@ -92,4 +93,5 @@
   left: 21px;
   top: 5px;
   border: 1px solid white;
+}
 }

@@ -8,6 +8,7 @@ import { Go, go, useQuery } from "../lib/query";
 import { ms, showClock } from "../lib/time";
 import { places } from "../places";
 import { Heading } from "./Heading";
+import { demoMeetings, type DemoMeeting } from "./demos";
 import { Schedule } from "./Schedule";
 import { SessionCard, SessionWindow, type SessionView } from "./SessionCard";
 import { SessionPage } from "./SessionPage";
@@ -36,6 +37,7 @@ export function ConferenceCenter() {
     );
 
   const meets = live.role === "Student" || live.role === "Mentor";
+  const pending = demoMeetings(live.me.id);
   const proposals = live.bookings.filter((b) => b.status.tag === "Proposed");
   const upcoming = live.bookings
     .filter((b) => b.status.tag === "Scheduled")
@@ -50,7 +52,11 @@ export function ConferenceCenter() {
         { id: "meetings", label: "Meetings" },
         { id: "schedule", label: "Schedule" },
         { id: "history", label: "History" },
-        { id: "requests", label: "Requests", count: proposals.length },
+        {
+          id: "requests",
+          label: "Requests",
+          count: proposals.length + pending.length,
+        },
         workshops,
       ]
     : [workshops];
@@ -74,7 +80,9 @@ export function ConferenceCenter() {
       <div className="tools flex">
         <Tabs tabs={tabs} current={tab} />
       </div>
-      {meets && tab !== "workshops" && <Week sessions={upcoming} />}
+      {meets && tab !== "workshops" && (
+        <Week sessions={upcoming} pending={pending} />
+      )}
       {tab === "meetings" && (
         <div className="grid">
           {cards(upcoming)}
@@ -96,11 +104,26 @@ export function ConferenceCenter() {
       {tab === "requests" && (
         <div className="grid">
           {cards(proposals)}
-          <div className="empty pane glass">
-            {live.role === "Mentor"
-              ? "No times waiting for an answer."
-              : "No meeting requests. When a mentor proposes a time, answer it here."}
-          </div>
+          {pending.map((meeting) => (
+            <article className="card" key={meeting.mentor + meeting.startsAt}>
+              <small>Demo meeting · Pending approval</small>
+              <h2>{meeting.topic}</h2>
+              <p>
+                {meeting.mentor} · {new Date(meeting.startsAt).toLocaleString()}
+              </p>
+              <p>Waiting for the mentor to accept.</p>
+              <Go to={{ tab: "requests", day: String(meeting.startsAt) }}>
+                Show on calendar
+              </Go>
+            </article>
+          ))}
+          {!pending.length && !proposals.length && (
+            <div className="empty pane glass">
+              {live.role === "Mentor"
+                ? "No times waiting for an answer."
+                : "No meeting requests. When a mentor proposes a time, answer it here."}
+            </div>
+          )}
         </div>
       )}
       {tab === "workshops" && <Workshops />}
@@ -145,21 +168,53 @@ function CalendarBar({ sessions }: { sessions: Booking[] }) {
   );
 }
 
-function Week({ sessions }: { sessions: Booking[] }) {
+function Week({
+  sessions,
+  pending,
+}: {
+  sessions: Booking[];
+  pending: DemoMeeting[];
+}) {
   const live = useMember();
   const now = useNow();
+  const dayParam = Number(useQuery().get("day"));
+  const start = pending.some((meeting) => meeting.startsAt === dayParam)
+    ? dayParam
+    : now;
   return (
     <div className="week" role="region" aria-label="Your week" tabIndex={0}>
       {Array.from({ length: 7 }, (_, i) => {
-        const day = new Date(now);
+        const day = new Date(start);
         day.setDate(day.getDate() + i);
         const date = day.toDateString();
         return (
-          <div key={i} className={i === 0 ? "today" : ""}>
+          <div
+            key={i}
+            className={date === new Date(now).toDateString() ? "today" : ""}
+          >
             <small>
               {day.toLocaleDateString("en-US", { weekday: "short" })}
             </small>
             <h2>{day.getDate()}</h2>
+            {pending
+              .filter(
+                (meeting) => new Date(meeting.startsAt).toDateString() === date,
+              )
+              .map((meeting) => (
+                <Go
+                  key={meeting.mentor + meeting.startsAt}
+                  to={{ tab: "requests", day: String(meeting.startsAt) }}
+                >
+                  <small>
+                    {new Date(meeting.startsAt).toLocaleTimeString([], {
+                      hour: "numeric",
+                      minute: "2-digit",
+                    })}{" "}
+                    · {meeting.mentor}
+                  </small>
+                  <small>{meeting.topic} · Pending approval</small>
+                </Go>
+              ))}
             {sessions
               .filter((b) => b.startsAt.toDate().toDateString() === date)
               .map((b) => (

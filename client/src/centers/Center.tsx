@@ -1,11 +1,13 @@
 /** Picks the building for the address, and who may enter. */
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useLive } from "../lib/live";
 import { centerSlugs, places } from "../places";
 import { Frame } from "../ui/Frame";
 import { Community } from "./Community";
 import { CompetitionCenter } from "./CompetitionCenter";
 import { ConferenceCenter } from "./ConferenceCenter";
+import { CampusWalk } from "./CampusWalk";
+import { HallLayout, VisitHall } from "./HallSidebar";
 import { MentorshipHall } from "./MentorshipHall";
 
 const halls = [MentorshipHall, CompetitionCenter, ConferenceCenter, Community];
@@ -43,22 +45,57 @@ export function MembersOnly({ children }: { children: ReactNode }) {
 }
 
 export function Center() {
-  const slug = location.pathname.split("/")[2];
-  // Outreach Hall is the older name of Community Commons. Old links still work.
+  const [path, setPath] = useState(location.pathname);
+  const [walking, setWalking] = useState(false);
+  useEffect(() => {
+    function restore() {
+      setWalking(false);
+      setPath(location.pathname);
+    }
+    window.addEventListener("popstate", restore);
+    return () => window.removeEventListener("popstate", restore);
+  }, []);
+  useEffect(() => {
+    if (!walking) return;
+    const timer = window.setTimeout(() => setWalking(false), 500);
+    return () => window.clearTimeout(timer);
+  }, [walking]);
+
+  function visit(next: number) {
+    const url = "/centers/" + centerSlugs[next];
+    history.pushState(null, "", url);
+    setPath(url);
+    setWalking(true);
+    window.scrollTo(0, 0);
+  }
+
+  const slug = path.split("/")[2];
+  // Outreach Hall is the older name of Outreach Hub. Old links still work.
   const index = slug === "outreach" ? 3 : centerSlugs.indexOf(slug);
   const Hall = halls[index];
   useEffect(() => {
     document.title = (places[index] ?? "Not found") + " · Atria";
   }, [index]);
   return (
-    <Frame className={"center" + index}>
-      {Hall ? (
-        <MembersOnly>
-          <Hall />
-        </MembersOnly>
-      ) : (
-        <p className="blank">There is no building here.</p>
-      )}
-    </Frame>
+    <VisitHall.Provider value={visit}>
+      {walking && <CampusWalk destination={places[index]} />}
+      <div inert={walking}>
+        <Frame key={index} className={"center" + index}>
+          {Hall ? (
+            <MembersOnly>
+              {Hall === MentorshipHall || Hall === Community ? (
+                <Hall />
+              ) : (
+                <HallLayout center={index}>
+                  <Hall />
+                </HallLayout>
+              )}
+            </MembersOnly>
+          ) : (
+            <p className="blank">There is no building here.</p>
+          )}
+        </Frame>
+      </div>
+    </VisitHall.Provider>
   );
 }

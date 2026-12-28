@@ -95,7 +95,11 @@ impl World {
         self.run(name, |ctx| update_profile(ctx, profile_input(name)))
             .unwrap();
         self.run(name, |ctx| {
-            set_tags(ctx, TagKind::Interest, vec!["robotics".into()])
+            set_tags(
+                ctx,
+                TagKind::Interest,
+                vec!["robotics".into(), "coding".into(), "design".into()],
+            )
         })
         .unwrap();
         self.run(name, finish_onboarding).unwrap();

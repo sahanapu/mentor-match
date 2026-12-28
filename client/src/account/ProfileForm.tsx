@@ -8,6 +8,7 @@ import {
   GoalFields,
   MatchFields,
   ShareBio,
+  StudyField,
 } from "./ProfileFields";
 
 type Props = { matching?: boolean; done?: () => void };
@@ -44,6 +45,7 @@ function Form({ matching = false, done }: Props) {
           <ShareBio form={form} />
         </>
       )}
+      {matching && role === "Student" && <StudyField form={form} />}
       {role !== "Company" && <MatchFields form={form} role={role} />}
       {role === "Student" && <GoalFields form={form} role={role} />}
       <Problem text={error} />

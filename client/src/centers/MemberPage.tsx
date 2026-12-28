@@ -3,9 +3,7 @@ import { useEffect } from "react";
 import type { Timestamp } from "spacetimedb";
 import type { Profile } from "../module_bindings/types";
 import { useMember, useNow } from "../lib/live";
-import { Go } from "../lib/query";
 import { ms, showDeadline } from "../lib/time";
-import { places } from "../places";
 import { Avatar } from "../ui/Avatar";
 import { Report } from "../ui/Report";
 import { AnswerRequest } from "./AnswerRequest";
@@ -44,9 +42,6 @@ export function MemberPage({ profile }: { profile: Profile }) {
   }, [name]);
   return (
     <>
-      <Go className="crumb" to={{}}>
-        {places[0]}
-      </Go>
       <div className="feature">
         <div className="cover">
           {profile.photoUrl ? (

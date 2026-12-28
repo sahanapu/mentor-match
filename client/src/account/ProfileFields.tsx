@@ -3,6 +3,7 @@ import { Mic, Square, Upload } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { messageOf } from "../lib/action";
 import { useLive } from "../lib/live";
+import { mentoringTopics } from "../lib/people";
 import { findSkills, MAX_TEXT, readResume } from "../lib/resume";
 import { addTags } from "../lib/tags";
 import type { MeetingFormat } from "../module_bindings/types";
@@ -12,7 +13,8 @@ import type { ProfileDraft } from "./profileDraft";
 type Props = { form: ProfileDraft; role: string };
 type TextKey = "displayName" | "headline" | "field" | "org" | "career";
 
-export function AboutFields({ form: { draft, set }, role }: Props) {
+export function AboutFields({ form, role }: Props) {
+  const { draft, set } = form;
   const student = role === "Student";
   const text = (
     key: TextKey,
@@ -61,7 +63,7 @@ export function AboutFields({ form: { draft, set }, role }: Props) {
       {role === "Mentor" && (
         <>
           {text("career", "Job title", 60, "Software engineer", true)}
-          <MeetingFormatField form={{ draft, set }} />
+          <MeetingFormatField form={form} />
         </>
       )}
       <label>
@@ -78,15 +80,38 @@ export function AboutFields({ form: { draft, set }, role }: Props) {
   );
 }
 
-export function MeetingFormatField({ form: { draft, set } }: { form: Pick<ProfileDraft, "draft" | "set"> }) {
+export function MeetingFormatField({
+  form: { draft, set },
+}: {
+  form: ProfileDraft;
+}) {
   return (
     <label>
       How you like to meet
-      <select value={draft.format} onChange={(e) => set({ format: e.target.value as MeetingFormat["tag"] })}>
+      <select
+        value={draft.format}
+        onChange={(e) =>
+          set({ format: e.target.value as MeetingFormat["tag"] })
+        }
+      >
         <option value="Remote">Remote</option>
         <option value="Hybrid">Hybrid</option>
         <option value="InPerson">In person</option>
       </select>
+    </label>
+  );
+}
+
+export function StudyField({ form: { draft, set } }: { form: ProfileDraft }) {
+  return (
+    <label>
+      Field you’re studying or exploring
+      <input
+        maxLength={60}
+        placeholder="Robotics, public health, design…"
+        value={draft.field}
+        onChange={(event) => set({ field: event.target.value })}
+      />
     </label>
   );
 }
@@ -242,14 +267,19 @@ export function ResumeFields({
 export function MatchFields({ form, role }: Props) {
   const { draft, set } = form;
   const names = useLive().interests.map((i) => i.name);
+  const mentor = role === "Mentor";
   return (
     <>
       {role === "Student" && <ResumeFields form={form} />}
       <TagInput
-        label="Interests"
-        hint="Type one and press Enter"
+        label={mentor ? "Mentoring topics" : "Interests"}
+        hint={
+          mentor
+            ? "Research, PhD applications, portfolio review…"
+            : "Type one and press Enter"
+        }
         value={draft.interests}
-        known={names}
+        known={[...new Set([...mentoringTopics, ...names])]}
         change={(interests) => set({ interests })}
       />
       <SkillFields form={form} />

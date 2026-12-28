@@ -1,7 +1,13 @@
 import { useState } from "react";
 import { ChevronRight, X } from "lucide-react";
 import { useMember } from "../lib/live";
-import { availability, fits, mentoringTopics, type Filters, type Person } from "../lib/people";
+import {
+  availability,
+  fits,
+  mentoringTopics,
+  type Filters,
+  type Person,
+} from "../lib/people";
 import type { PeopleFilterProps } from "./Tools";
 import "./mentor-filters.css";
 
@@ -51,7 +57,9 @@ function mentorFacets(person: Person): Filters {
     Field: [person.field],
     Format: [person.mode],
     Availability: availability(person.slots),
-    "Mentoring topics": mentoringTopics.filter((label) => topics.includes(label.toLowerCase())),
+    "Mentoring topics": mentoringTopics.filter((label) =>
+      topics.includes(label.toLowerCase()),
+    ),
   };
 }
 
@@ -81,7 +89,9 @@ export function MentorFilters({
     matchesMentor(person, draft),
   ).length;
   const open = draft.Requests?.includes(openOnly) ?? false;
-  const fields = [...new Set(all.map((person) => person.field).filter(Boolean))].sort();
+  const fields = [
+    ...new Set(all.map((person) => person.field).filter(Boolean)),
+  ].sort();
 
   function updatePresets(next: Preset[]) {
     setPresets(next);

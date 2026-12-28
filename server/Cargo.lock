@@ -2508,6 +2508,7 @@ dependencies = [
  "log",
  "serde_json",
  "spacetimedb",
+ "unicode-normalization",
 ]
 
 [[package]]

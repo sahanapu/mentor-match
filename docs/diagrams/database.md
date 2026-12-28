@@ -33,7 +33,7 @@ erDiagram
   BOOKING ||--o{ REVIEW : "reviewed in (max 2)"
   USER_ACCOUNT ||--o{ REVIEW : "receives"
 
-  %% Community Commons
+  %% Outreach Hub
   USER_ACCOUNT ||--o{ SAVED_PERSON : "bookmarks"
   USER_ACCOUNT ||--o{ OUTREACH_DRAFT : "student writes"
   PROFESSOR ||--o{ OUTREACH_DRAFT : "addressed in"

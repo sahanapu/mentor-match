@@ -1,22 +1,23 @@
+import { demoExperience } from "./demoExperience";
+import { rankMentor } from "../lib/mentorFit";
+import { ProfileForm } from "../account/ProfileForm";
+import { demoCompetitions, demoMentors, requestDemoMeeting } from "./demos";
+
 import { Timestamp } from "spacetimedb";
 import { useEffect, useState } from "react";
 import { useReducer, useTable } from "spacetimedb/react";
-import {
-  BookOpen,
-  Trophy,
-  Users,
-  MessagesSquare,
-  ChevronRight,
-  Quote,
-  CircleUserRound,
-  Star,
-} from "lucide-react";
+import { Quote, Star } from "lucide-react";
 import { reducers, tables } from "../module_bindings";
 import { useMember, useNow } from "../lib/live";
-import { metrics, similar, type Person } from "../lib/people";
+import {
+  matchPrompts,
+  universityLogo,
+  metrics,
+  similar,
+  type Person,
+} from "../lib/people";
 import { Go } from "../lib/query";
 import { ms } from "../lib/time";
-import { places, centerSlugs } from "../places";
 import { Report } from "../ui/Report";
 import { SlotPicker } from "./SlotPicker";
 import { Modal } from "../ui/Modal";
@@ -28,6 +29,7 @@ import { RequestActions } from "./RequestActions";
 import { Save } from "./Save";
 import { MentorPortrait } from "./MentorPortrait";
 import { useAction } from "../lib/action";
+import { Problem } from "../ui/Problem";
 import "./mentor-profile.css";
 
 function Calendar({
@@ -43,7 +45,10 @@ function Calendar({
   const request = latestRequest(live, person.id);
   const [chosen, choose] = useState<Date>();
   const [topic, setTopic] = useState("");
-  const [preview, setPreview] = useState(false);
+  const [confirmed, setConfirmed] = useState(false);
+  const [mode, setMode] = useState<"Video" | "Chat">("Video");
+  const book = useReducer(reducers.bookSession);
+  const { busy, error, run } = useAction();
   const slot = person.slots.find((s) => ms(s.startsAt) === chosen?.getTime());
   return (
     <section className="mp-availability">
@@ -53,12 +58,15 @@ function Calendar({
           slots={person.slots}
           now={now}
           picked={slot?.id}
+          reset={() => {
+            choose(undefined);
+            setConfirmed(false);
+          }}
           pick={(id) => {
             const opening = person.slots.find((s) => s.id === id);
             if (opening) {
               choose(new Date(ms(opening.startsAt)));
-              setPreview(false);
-              setTopic("");
+              setConfirmed(false);
             }
           }}
         />
@@ -66,8 +74,8 @@ function Calendar({
         <p>No upcoming openings.</p>
       )}
       {chosen && (
-        <Modal close={() => choose(undefined)}>
-          <h2>{person.name}</h2>
+        <div className="mp-session-details">
+          <h3>Meeting details</h3>
           <p>
             {chosen.toLocaleString(undefined, {
               dateStyle: "medium",
@@ -75,81 +83,148 @@ function Calendar({
             })}{" "}
             · {person.mode}
           </p>
-          {!slot ? (
-            <p>This opening is no longer available.</p>
-          ) : preview ? (
-            <p>Sample session · {topic}</p>
-          ) : sample || request?.status.tag === "Accepted" ? (
+          {confirmed ? (
             <>
+              <p role="status">
+                {sample
+                  ? "Meeting requested. Pending mentor approval."
+                  : "Meeting scheduled."}
+              </p>
+              <a
+                className="dark"
+                href={
+                  sample
+                    ? `/centers/conferences?tab=requests&day=${chosen.getTime()}`
+                    : "/centers/conferences"
+                }
+              >
+                {sample ? "View meeting request" : "View sessions"}
+              </a>
+            </>
+          ) : !slot ? (
+            <p>This opening is no longer available.</p>
+          ) : sample || request?.status.tag === "Accepted" ? (
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                const agenda = topic.trim() || "Mentorship session";
+                if (sample) {
+                  requestDemoMeeting(live.me.id, {
+                    mentor: person.name,
+                    topic: agenda,
+                    startsAt: chosen.getTime(),
+                  });
+                  setConfirmed(true);
+                } else if (request) {
+                  void run(
+                    () =>
+                      book({
+                        requestId: request.id,
+                        slotId: slot.id,
+                        topic: agenda,
+                        mode: { tag: mode },
+                      }),
+                    () => setConfirmed(true),
+                  );
+                }
+              }}
+            >
               <label>
-                Meeting topic
-                <input
-                  placeholder="What would you like to discuss?"
+                Anything you’d like to discuss? (optional)
+                <textarea
+                  rows={3}
+                  placeholder="Share a question, goal, or project you’d like help with"
+                  maxLength={150}
                   value={topic}
-                  maxLength={80}
                   onChange={(e) => setTopic(e.target.value)}
                 />
               </label>
-              {sample ? (
-                <button
-                  className="dark"
-                  disabled={!topic.trim()}
-                  onClick={() => setPreview(true)}
-                >
-                  Preview session
-                </button>
-              ) : (
-                <a
-                  className="dark"
-                  href={
-                    "/centers/conferences?tab=schedule&with=" +
-                    request?.id +
-                    "&slot=" +
-                    slot.id +
-                    "&topic=" +
-                    encodeURIComponent(topic)
-                  }
-                >
-                  Continue to booking
-                </a>
+              {!sample && (
+                <label>
+                  How you’ll meet
+                  <select
+                    value={mode}
+                    onChange={(event) =>
+                      setMode(event.target.value === "Chat" ? "Chat" : "Video")
+                    }
+                  >
+                    <option value="Video">Video call</option>
+                    <option value="Chat">Text chat</option>
+                  </select>
+                </label>
               )}
-            </>
+              <Problem text={error} />
+              <button className="dark" disabled={busy}>
+                {busy
+                  ? "Booking…"
+                  : sample
+                    ? "Request meeting"
+                    : "Schedule meeting"}
+              </button>
+            </form>
           ) : (
-            <>
-              <p>Booking opens once your mentorship request is accepted.</p>
-              <button onClick={() => choose(undefined)}>Close</button>
-            </>
+            <p>Booking opens once your mentorship request is accepted.</p>
           )}
-        </Modal>
+        </div>
       )}
     </section>
   );
 }
 
 function Match({ person: p }: { person: Person }) {
+  const [editing, setEditing] = useState(false);
+  const prompts = matchPrompts(useMember(), p);
   return (
     <section className="mp-match">
       <h2>Your match</h2>
+      {p.kind === "Professor" && (
+        <small>
+          Expertise is a fixed demo estimate based on the professor’s title and
+          listed research areas.
+        </small>
+      )}
+      {editing && (
+        <Modal close={() => setEditing(false)}>
+          <h2>Matching settings</h2>
+          <ProfileForm matching done={() => setEditing(false)} />
+        </Modal>
+      )}
       {p.reason && <p>{p.reason}</p>}
       <div className="mp-graphs">
-        <MatchRadar person={p} />
+        <MatchRadar person={p} prompts={prompts} />
         <div className="mp-breakdown">
           <strong>{p.total}%</strong> Match
-          {metrics.map((m, i) => (
-            <div className="mp-meter" key={m}>
-              <span>{m}</span>
-              <div>
-                <i style={{ width: p.parts[i] + "%" }} />
+          {metrics.map((m, i) =>
+            prompts[i] ? (
+              <div className="mp-meter match-missing" key={m}>
+                <span>{m}</span>
+                <em>
+                  {prompts[i].includes("unavailable") ? (
+                    prompts[i]
+                  ) : (
+                    <button type="button" onClick={() => setEditing(true)}>
+                      {prompts[i]}
+                    </button>
+                  )}
+                </em>
               </div>
-              <b>{p.parts[i]}%</b>
-            </div>
-          ))}
+            ) : (
+              <div className="mp-meter" key={m}>
+                <span>{m}</span>
+                <div>
+                  <i style={{ width: p.parts[i] + "%" }} />
+                </div>
+                <b>{p.parts[i]}%</b>
+              </div>
+            ),
+          )}
         </div>
       </div>
     </section>
   );
 }
 const sampleProfiles = {
+  ...demoMentors,
   alex: {
     name: "Alex Morgan",
     career: "Principal Engineer",
@@ -157,33 +232,31 @@ const sampleProfiles = {
     org: "Northstar Labs",
     photo: "/mentor0.jpg",
     rating: 4.9,
-    parts: [95, 81, 98, 94],
-    total: 92,
   },
   jordan: {
     name: "Jordan Lee",
+    skills: ["Figma", "Prototyping", "User research"],
+    topic: "Product design, Accessibility",
     career: "Product Designer",
     field: "Product design",
     org: "Forma Studio",
     photo: "/mentor1.jpg",
     rating: 4.8,
-    parts: [88, 96, 93, 92],
-    total: 92,
     bio: "I run design critiques and help students turn early ideas into prototypes they can test and explain.",
   },
   maya: {
     name: "Maya Patel",
+    skills: ["Python", "SQL", "Statistics"],
+    topic: "Data science, Machine learning",
     career: "Data Scientist",
     field: "Data science",
     org: "Atlas Research",
     photo: "/mentor2.jpg",
     rating: 5,
-    parts: [86, 90, 78, 92],
-    total: 87,
     bio: "I help students find a question in messy datasets and turn their analysis into a project they can share.",
   },
 };
-export type SampleMentorKey = keyof typeof sampleProfiles;
+export type SampleMentorKey = string;
 export const sampleMentorKeys = Object.keys(
   sampleProfiles,
 ) as SampleMentorKey[];
@@ -205,12 +278,14 @@ export function sampleMentor(key: SampleMentorKey, now: number): Person {
   });
   const person: Person = {
     id: 0n,
+    parts: [0, 0, 0, 0],
+    total: 0,
     key,
     kind: "Mentor",
     mode: "Remote",
     slots,
     skills: ["React", "Python", "Design systems", "Screen readers"],
-    topic: "Career planning, Technical interviews",
+    topic: demoMentors[key]?.field ?? "Career planning, Technical interviews",
     bio: "I lead the team building screen reader testing tools at Northstar Labs. My first project was a bus timetable that I had to navigate using only a keyboard. That experience still shapes how I design software.\n\nBring a prototype or a few lines of code to our first session. We’ll test it together, pick one thing to improve, and turn the result into a portfolio story you can tell in an interview.",
     headline: "",
     email: "",
@@ -218,17 +293,21 @@ export function sampleMentor(key: SampleMentorKey, now: number): Person {
     popular: false,
     full: false,
     reason: "",
-    ...sampleProfiles[key],
+    ...(sampleProfiles as Record<string, (typeof sampleProfiles)["alex"]>)[key],
+    ...(demoCompetitions.some((contest) => contest.key === key)
+      ? { slots: [] }
+      : {}),
   };
   return person;
 }
 
 export function SampleMentor({ sampleKey }: { sampleKey: SampleMentorKey }) {
   const now = useNow();
+  const live = useMember();
   return (
     <MentorDetail
       key={sampleKey}
-      person={sampleMentor(sampleKey, now)}
+      person={rankMentor(live, sampleMentor(sampleKey, now))}
       people={[]}
       sample
     />
@@ -243,9 +322,31 @@ export function MentorDetail({
   person: Person;
   people: Person[];
 }) {
+  const contest = sample
+    ? demoCompetitions.find((entry) => entry.key === p.key)
+    : undefined;
+
   const live = useMember(),
     now = useNow(),
-    mine = p.id === live.me.id;
+    outreach = p.kind === "Professor",
+    mine = !outreach && p.id === live.me.id;
+  const hosting =
+    !sample &&
+    !outreach &&
+    live.competitions.find(
+      (c) =>
+        c.hostId === p.id &&
+        c.status.tag === "Open" &&
+        c.spots > 0 &&
+        ms(c.deadline) > now,
+    );
+  const contestHref = contest
+    ? "/centers/competitions?demo=" + contest.key
+    : hosting
+      ? "/centers/competitions?item=" + hosting.id
+      : undefined;
+  const [scheduling, setScheduling] = useState(false);
+  const openCalendar = () => setScheduling(true);
   const [rows] = useTable(tables.mentorPortfolios);
   const portfolio =
     sample && p.key === "alex"
@@ -256,7 +357,7 @@ export function MentorDetail({
             "Northstar Labs · 2021 – Present\nSenior Engineer · Transit Studio · 2017 – 2021\nFrontend Developer · Fieldwork · 2014 – 2017",
           publications: "",
         }
-      : rows.find((r) => !sample && r.mentorId === p.id);
+      : rows.find((r) => !sample && !outreach && r.mentorId === p.id);
   const bio = (
     p.bio ||
     p.headline ||
@@ -270,7 +371,7 @@ export function MentorDetail({
             role: "Principal Engineer · 2021–Present",
             description:
               "Lead the team behind a screen reader testing toolkit. Built accessibility checks into the release process and coach engineers through their first design reviews.",
-            logo: undefined,
+            logo: "/tools/typescript.svg",
           },
           {
             org: "Accessible trip planner",
@@ -293,10 +394,32 @@ export function MentorDetail({
                 {
                   org: p.org || p.career,
                   role: p.org ? p.career : "",
-                  description: "",
-                  logo: undefined,
+                  description: outreach
+                    ? "Research focus: " + p.topic.split(";")[0]
+                    : p.skills.join(" · "),
+                  logo:
+                    universityLogo(p.org) ??
+                    (sample
+                      ? p.org === "Atria demo"
+                        ? "/tools/atria.svg"
+                        : p.key === "maya"
+                          ? "/tools/jupyter.svg"
+                          : "/tools/photoshop.svg"
+                      : undefined),
                 },
               ]
+            : []),
+          ...(sample ? demoExperience(p.key) : []),
+          ...(outreach && p.topic.includes(";")
+            ? p.topic
+                .split(";")
+                .slice(1, 3)
+                .map((area) => ({
+                  org: area.trim(),
+                  role: "Research area · " + p.org,
+                  description: "",
+                  logo: universityLogo(p.org),
+                }))
             : []),
           ...(portfolio?.workHistory ?? "")
             .split("\n")
@@ -309,7 +432,9 @@ export function MentorDetail({
                 org: org ?? role,
                 role: org ? [role, ...rest].join(" · ") : "",
                 description: "",
-                logo: logo?.startsWith("https://") ? logo : undefined,
+                logo: logo?.startsWith("https://")
+                  ? logo
+                  : universityLogo(org ?? role),
               };
             }),
         ];
@@ -318,40 +443,12 @@ export function MentorDetail({
   useEffect(() => {
     document.title = p.name + " · Atria";
   }, [p.name]);
-  const icons = [BookOpen, Trophy, Users, MessagesSquare];
   return (
     <div className="mp">
-      <aside>
-        <a className="mp-brand" href="/dashboard">
-          Atria
-        </a>
-        <nav>
-          {places.map((name, i) => {
-            const Icon = icons[i];
-            return (
-              <a
-                key={name}
-                aria-current={i === 0 ? "page" : undefined}
-                href={"/centers/" + centerSlugs[i]}
-              >
-                <Icon size={18} />
-                {name}
-              </a>
-            );
-          })}
-        </nav>
-        <a href="/dashboard?panel=profile">
-          <CircleUserRound />
-          My profile
-        </a>
-      </aside>
       <div className="mp-content">
-        <Go className="crumb" to={{}}>
-          Mentors {sample && " · Sample profile"} <ChevronRight />{" "}
-          <b>{p.name}</b>
-        </Go>
         <div className="mp-hero">
           <iframe
+            className="mp-profile-ribbon"
             tabIndex={-1}
             aria-hidden="true"
             title="Iridescent ribbon"
@@ -363,11 +460,24 @@ export function MentorDetail({
           <div className="mp-intro">
             <h1>{p.name}</h1>
             <p>{[p.career, p.field].filter(Boolean).join(" · ")}</p>
-            <small>{p.org}</small>
+            <small>
+              {universityLogo(p.org) && (
+                <img
+                  className="school-mark"
+                  src={universityLogo(p.org)}
+                  alt=""
+                />
+              )}
+              {p.org}
+              {p.key.startsWith("demo-") &&
+                " · Fictional profile, stock portrait"}
+            </small>
             <div className="mp-stats">
-              <span className={p.full ? "" : "mp-open"}>
-                {p.full ? "At capacity" : "Open for requests"}
-              </span>
+              {!outreach && !contestHref && (
+                <span className={p.full ? "" : "mp-open"}>
+                  {p.full ? "At capacity" : "Open for requests"}
+                </span>
+              )}
               {!!p.rating && (
                 <span>
                   <Star className="mentor-rating-star" aria-hidden="true" />{" "}
@@ -377,25 +487,41 @@ export function MentorDetail({
               {!!portfolio?.yearsExperience && (
                 <span>{portfolio.yearsExperience} years</span>
               )}
-              <span>{p.mode}</span>
+              {!outreach && <span>{p.mode}</span>}
             </div>
           </div>
           <div className="mp-cta">
-            {(sample || live.role === "Student") && (
+            {!contestHref && (sample || live.role === "Student") && (
               <MatchRing score={p.total} showLabel />
             )}
             <div className="mp-actions">
-              {sample ? (
-                <Go className="dark" to={{}}>
-                  Browse mentors →
-                </Go>
+              {outreach ? (
+                live.role === "Student" && (
+                  <Go className="dark" to={{ compose: p.id }}>
+                    Reach out
+                  </Go>
+                )
+              ) : contest ? (
+                <a className="dark" href={contestHref}>
+                  Enter competition for a chance at mentorship
+                </a>
+              ) : sample ? (
+                <button className="dark" onClick={openCalendar}>
+                  Schedule a meeting
+                </button>
               ) : (
-                <RequestActions person={p} />
+                <RequestActions person={p} onSchedule={openCalendar} />
               )}
               {!mine && !sample && <Save person={p} />}
             </div>
           </div>
         </div>
+        {scheduling && (
+          <Modal close={() => setScheduling(false)}>
+            <h2>Schedule a meeting with {p.name}</h2>
+            <Calendar person={p} now={now} sample={sample} />
+          </Modal>
+        )}
         <div className="mp-columns">
           <div>
             <section className="mp-flat">
@@ -406,13 +532,21 @@ export function MentorDetail({
                   <p key={index}>{paragraph}</p>
                 ))}
               </div>
-              <Badges of={p.id} />
+              {!outreach && <Badges of={p.id} />}
             </section>
             <section className="mp-flat">
-              <h2>Mentorship style</h2>
+              <h2>{outreach ? "Research areas" : "Mentorship style"}</h2>
               <div className="mp-styles">
-                {(portfolio?.mentoringStyle || p.mode)
-                  .split(/[,;\n]/)
+                {(outreach
+                  ? p.topic.split(";")
+                  : [
+                      ...(portfolio?.mentoringStyle?.split(/[,;\n]/) ?? []),
+                      ...p.skills,
+                      ...(!portfolio?.mentoringStyle && !p.skills.length
+                        ? [p.mode]
+                        : []),
+                    ]
+                )
                   .map((t) => t.trim())
                   .filter(Boolean)
                   .map((t, i) => (
@@ -456,6 +590,11 @@ export function MentorDetail({
                 </ul>
               ) : (
                 <p>No experience listed yet.</p>
+              )}
+              {p.website && (
+                <a target="_blank" rel="noreferrer" href={p.website}>
+                  Faculty profile ↗
+                </a>
               )}
               {portfolio?.publications && (
                 <a href={portfolio.publications}>View publications ↗</a>
@@ -523,75 +662,105 @@ export function MentorDetail({
             )}
           </div>
           <div>
-            {(sample || live.role === "Student") && <Match person={p} />}
-            <div className="mp-appointments">
-              <div className="mp-appointment-grid">
-                <section className="mp-review-column">
-                  {sample ? (
-                    <ReviewList
-                      entries={[
-                        [
-                          "Maya R.",
-                          5,
-                          "We tested my signup flow with a screen reader and found a bug I had missed.",
-                        ],
-                        [
-                          "Sam T.",
-                          5,
-                          "We practiced explaining my capstone in two minutes. I felt ready for the interview.",
-                        ],
-                        [
-                          "Priya D.",
-                          5,
-                          "I left with three concrete changes to make to my portfolio.",
-                        ],
-                        [
-                          "Jamie K.",
-                          4,
-                          "The feedback was specific and easy to act on. I wish we had a few more minutes for questions.",
-                        ],
-                        [
-                          "Taylor W.",
-                          5,
-                          "We broke my project into a first step I could finish before our next session.",
-                        ],
-                        [
-                          "Riley N.",
-                          5,
-                          "I appreciated the written recap and the examples we walked through together.",
-                        ],
-                      ]
-                        .slice(p.key === "alex" ? 0 : 2)
-                        .map(([name, rating, comment]) => (
-                          <div key={name}>
-                            <p>
-                              <RatingStars rating={Number(rating)} /> {name}
-                            </p>
-                            <blockquote>{comment}</blockquote>
-                          </div>
-                        ))}
-                    />
+            {!contestHref && (sample || live.role === "Student") && (
+              <Match person={p} />
+            )}
+            {!outreach && (
+              <div className="mp-appointments">
+                <div className="mp-appointment-grid">
+                  <section className="mp-review-column">
+                    {sample ? (
+                      <ReviewList
+                        entries={[
+                          [
+                            "Maya R.",
+                            5,
+                            "We tested my signup flow with a screen reader and found a bug I had missed.",
+                          ],
+                          [
+                            "Sam T.",
+                            5,
+                            "We practiced explaining my capstone in two minutes. I felt ready for the interview.",
+                          ],
+                          [
+                            "Priya D.",
+                            5,
+                            "I left with three concrete changes to make to my portfolio.",
+                          ],
+                          [
+                            "Jamie K.",
+                            4,
+                            "The feedback was specific and easy to act on. I wish we had a few more minutes for questions.",
+                          ],
+                          [
+                            "Taylor W.",
+                            5,
+                            "We broke my project into a first step I could finish before our next session.",
+                          ],
+                          [
+                            "Riley N.",
+                            5,
+                            "I appreciated the written recap and the examples we walked through together.",
+                          ],
+                        ]
+                          .slice(p.key === "alex" ? 0 : 2)
+                          .map(([name, rating, comment]) => (
+                            <div key={name}>
+                              <p>
+                                <RatingStars rating={Number(rating)} /> {name}
+                              </p>
+                              <blockquote>{comment}</blockquote>
+                            </div>
+                          ))}
+                      />
+                    ) : (
+                      <Reviews of={p.id} />
+                    )}
+                  </section>
+                  {contest ? (
+                    <div className="mp-contest-gate">
+                      <div
+                        inert
+                        aria-hidden="true"
+                        className="mp-contest-calendar"
+                      >
+                        <Calendar
+                          person={sampleMentor("alex", now)}
+                          now={now}
+                          sample
+                        />
+                      </div>
+                      <a className="dark" href={contestHref}>
+                        Enter competition for a chance at mentorship
+                      </a>
+                    </div>
                   ) : (
-                    <Reviews of={p.id} />
+                    <Calendar
+                      key={p.key}
+                      person={p}
+                      now={now}
+                      sample={sample}
+                    />
                   )}
-                </section>
-                <Calendar key={p.key} person={p} now={now} sample={sample} />
+                </div>
               </div>
-            </div>
+            )}
           </div>
         </div>
-        <div className="mp-profile-footer">
-          {p.full && (
-            <section>
-              {similar(people, p).map((o) => (
-                <Go key={o.key} to={{ item: o.id }}>
-                  {o.name}
-                </Go>
-              ))}
-            </section>
-          )}
-          {!mine && !sample && <Report kind="User" id={p.id} />}
-        </div>
+        {!outreach && (
+          <div className="mp-profile-footer">
+            {p.full && (
+              <section>
+                {similar(people, p).map((o) => (
+                  <Go key={o.key} to={{ item: o.id }}>
+                    {o.name}
+                  </Go>
+                ))}
+              </section>
+            )}
+            {!mine && !sample && <Report kind="User" id={p.id} />}
+          </div>
+        )}
       </div>
     </div>
   );

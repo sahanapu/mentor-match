@@ -7,7 +7,13 @@ import { useLive } from "../lib/live";
 import { Problem } from "../ui/Problem";
 import { RolePicker } from "./AuthPanel";
 import { useProfileDraft } from "./profileDraft";
-import { GoalFields, MeetingFormatField, ResumeFields, SkillFields } from "./ProfileFields";
+import {
+  GoalFields,
+  MeetingFormatField,
+  ResumeFields,
+  SkillFields,
+  StudyField,
+} from "./ProfileFields";
 import { addTags, MAX_TAGS } from "../lib/tags";
 import { mentoringTopics } from "../lib/people";
 
@@ -146,7 +152,21 @@ function Setup() {
   const interestsIndex = steps.length;
   if (role !== "Company") {
     const options = [
-      ...new Set([...topics, ...mentoringTopics, ...draft.interests]),
+      ...new Set([
+        ...topics,
+        "Artificial intelligence",
+        "Computer science",
+        "Data science",
+        "Software engineering",
+        "Machine learning",
+        "Robotics",
+        "Electronics",
+        "Biology",
+        "Human-computer interaction",
+        "Environmental science",
+        ...mentoringTopics,
+        ...draft.interests,
+      ]),
     ].filter((name) => name !== "Other");
     steps.push({
       title:
@@ -157,6 +177,9 @@ function Setup() {
             {role === "Mentor"
               ? "Choose the subjects or next steps you can help someone with."
               : "Choose what you’d like to explore with a mentor."}
+          </p>
+          <p aria-live="polite">
+            Choose at least 3 · {draft.interests.length} selected
           </p>
           <Choices
             items={[...options, "Other"]}
@@ -196,15 +219,7 @@ function Setup() {
         title: "What do you want to work toward?",
         body: (
           <>
-            <label>
-              Field you’re studying or exploring
-              <input
-                maxLength={60}
-                placeholder="Robotics, public health, design…"
-                value={draft.field}
-                onChange={(event) => set({ field: event.target.value })}
-              />
-            </label>
+            <StudyField form={form} />
             <GoalFields form={form} role={role} />
           </>
         ),
@@ -233,7 +248,8 @@ function Setup() {
       if (name && draft.interests.length >= MAX_TAGS)
         throw new Error("Remove an interest to add another.");
       const interests = addTags(draft.interests, [name]);
-      if (!interests.length) throw new Error("Choose at least one interest.");
+      if (interests.length < 3)
+        throw new Error("Choose at least three interests.");
       await form.save({ ...draft, interests });
       setCustom("");
       setOther(false);

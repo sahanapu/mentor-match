@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { ChevronLeft, ChevronRight, Check } from "lucide-react";
 import type { AvailabilitySlot } from "../module_bindings/types";
 import { ms, showClock } from "../lib/time";
@@ -21,6 +21,7 @@ export function SlotPicker({
   now: number;
   reset?: () => void;
 }) {
+  const timeId = useId();
   const initial = slots.find((s) => s.id === picked) ?? slots[0];
   const [month, move] = useState(() =>
     monthStart(initial ? new Date(ms(initial.startsAt)) : new Date(now)),
@@ -115,10 +116,10 @@ export function SlotPicker({
         )}
       </div>
       <div className="month-time">
-        <label htmlFor="session-time">Time</label>
+        <label htmlFor={timeId}>Time</label>
         {times ? (
           <select
-            id="session-time"
+            id={timeId}
             key={String(choice)}
             value={String(choice)}
             onChange={(e) => {

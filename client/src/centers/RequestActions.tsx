@@ -14,7 +14,13 @@ import { Problem } from "../ui/Problem";
 import { RequestForm } from "./RequestForm";
 import { latestRequest } from "./requestState";
 
-export function RequestActions({ person }: { person: Person }) {
+export function RequestActions({
+  person,
+  onSchedule,
+}: {
+  person: Person;
+  onSchedule?: () => void;
+}) {
   const live = useMember();
   const now = useNow();
   const respond = useReducer(reducers.respondRequest);
@@ -40,12 +46,18 @@ export function RequestActions({ person }: { person: Person }) {
     <>
       {request?.status.tag === "Accepted" ? (
         <div className="flex">
-          <a
-            className="dark"
-            href={"/centers/conferences?tab=schedule&with=" + request.id}
-          >
-            Book a session <ArrowUpRight />
-          </a>
+          {onSchedule ? (
+            <button className="dark" onClick={onSchedule}>
+              Schedule a meeting <ArrowUpRight />
+            </button>
+          ) : (
+            <a
+              className="dark"
+              href={"/centers/conferences?tab=schedule&with=" + request.id}
+            >
+              Schedule a meeting <ArrowUpRight />
+            </a>
+          )}
           <Go className="textLink" to={{ with: request.id }}>
             Open mentorship
           </Go>

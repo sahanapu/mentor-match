@@ -220,7 +220,7 @@ RPC over the SpacetimeDB WebSocket. **Reducers** are transactional writes (all o
 | `begin_provider_sign_in` / `finish_provider_sign_in` | reducer | nonce / display_name | anyone / the provider's token | Google and Apple sign-in. Checks the token's issuer, audience and one-time code |
 | `use_draft` | reducer | - | Student | Called by the Vercel function. 10 AI drafts in 24 hours |
 | `send_signal` | reducer | booking_id, kind, payload | booking party | Short messages two browsers use to start a direct video call |
-| `create_post` / `create_reply` | reducer | fields | signed in | Community Commons discussions |
+| `create_post` / `create_reply` | reducer | fields | signed in | Outreach Hub discussions |
 | `set_mentor_settings` | reducer | accepting, max_open_requests (1-20) | Mentor | |
 | `add_slots` / `remove_slot` | reducer | 1 to 12 times / id | Mentor (own) | 15-120 min, within the next year, no overlap; all of them are saved or none; cannot remove booked |
 | `save_draft` | reducer | mentor_id, project_summary, draft_text | Student | Stores the edited AI draft |

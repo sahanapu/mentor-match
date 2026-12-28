@@ -3,9 +3,11 @@ import { metrics, type Person } from "../lib/people";
 export function MatchRadar({
   person: p,
   available = true,
+  prompts = [],
 }: {
   person: Person;
   available?: boolean;
+  prompts?: string[];
 }) {
   const labels = ["Overall", ...metrics];
   const values = [p.total, ...p.parts];
@@ -27,7 +29,7 @@ export function MatchRadar({
       role="img"
       aria-label={
         available
-          ? "Overall match and four category scores"
+          ? "Match scores for available categories"
           : "Match scores unavailable"
       }
     >
@@ -47,6 +49,7 @@ export function MatchRadar({
           <g key={label}>
             <line x1="140" y1="117" x2={x} y2={y} stroke="#e3e3e3" />
             <text
+              opacity={prompts[i - 1] ? 0.45 : 1}
               x={tx}
               y={i === 1 || i === 4 ? ty - 12 : ty}
               textAnchor="middle"
@@ -67,14 +70,16 @@ export function MatchRadar({
         />
       )}
       {available &&
-        nodes.map(([x, y], i) => (
-          <g key={i}>
-            <title>
-              {labels[i]} {values[i]}%
-            </title>
-            <circle cx={x} cy={y} r="5" fill="#000" stroke="none" />
-          </g>
-        ))}
+        nodes.map(([x, y], i) =>
+          prompts[i - 1] ? null : (
+            <g key={i}>
+              <title>
+                {labels[i]} {values[i]}%
+              </title>
+              <circle cx={x} cy={y} r="5" fill="#000" stroke="none" />
+            </g>
+          ),
+        )}
     </svg>
   );
 }

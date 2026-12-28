@@ -11,6 +11,7 @@ import {
   toProfessor,
 } from "../lib/csv";
 import { useMember } from "../lib/live";
+import { places } from "../places";
 import { Problem } from "../ui/Problem";
 
 const lists = {
@@ -22,7 +23,7 @@ const lists = {
   professors: {
     label: "Professors",
     columns: PROFESSOR_COLUMNS,
-    note: "Professors show up in Community Commons right away. They don't get accounts.",
+    note: `Professors show up in ${places[3]} right away. They don't get accounts.`,
   },
 };
 

@@ -20,6 +20,7 @@ function useRows() {
   const [tags, tagsReady] = useTable(tables.profileInterest);
   const [resumes, resumesReady] = useTable(tables.myResume);
   const [recommendations] = useTable(tables.mentorRecommendations);
+  const [facultySources] = useTable(tables.facultySources);
   const [professors] = useTable(tables.professors);
   const [saved] = useTable(tables.mySaved);
   const [drafts] = useTable(tables.myDrafts);
@@ -71,6 +72,7 @@ function useRows() {
     interests,
     recommendations,
     professors,
+    facultySources,
     saved,
     drafts,
     requests,

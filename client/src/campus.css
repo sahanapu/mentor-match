@@ -1,9 +1,11 @@
+/* The campus stylesheet stays loaded during in-place navigation into a hall. */
+@scope (:root) to (.atria) {
 * {
   box-sizing: border-box;
 }
 :root {
   font:
-    500 clamp(12px, 0.92vw, 16px)/1.4 "Inter Variable",
+    500 clamp(12px, 0.92vw, 16px)/1.4 system-ui,
     sans-serif;
   color: #1e1e1e;
   --ink-accent: #171717;
@@ -51,6 +53,7 @@ main:not(.atria main),
   overflow: hidden;
 }
 main {
+  font-family: system-ui, sans-serif;
   isolation: isolate;
 }
 .view {
@@ -766,8 +769,7 @@ main:has(canvas:is([data-ready="yes"], [data-ready="fallback"]))
 }
 
 .campus-greeting h1 {
-  font-family:
-    -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
+  font-family: inherit;
   font-weight: 600;
   letter-spacing: -0.035em;
 }
@@ -842,6 +844,40 @@ main[data-sidebar-collapsed="true"] {
   font-size: 1.08rem;
   line-height: 1.55;
 }
+.outreach-guide {
+  display: grid;
+  padding: 0;
+  margin: 10px 0 18px;
+  list-style: none;
+  border-radius: 16px;
+  background: #ffffffa8;
+}
+.outreach-guide li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  padding: 14px;
+}
+.outreach-guide li + li {
+  border-top: 1px solid #17171716;
+}
+.outreach-guide-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #1717170d;
+}
+.outreach-guide strong {
+  font-size: 14px;
+}
+.outreach-guide p {
+  margin: 4px 0 0;
+  color: #494b50;
+  font-size: 13px;
+  line-height: 1.5;
+}
 .center-quick,
 .center-featured {
   display: grid;
@@ -902,6 +938,68 @@ main[data-sidebar-collapsed="true"] {
 }
 .center-continue:hover {
   background: #363636;
+}
+.center-preview[data-mentorship] {
+  font-size: 14px;
+  padding: clamp(24px, 2.3vw, 36px);
+  background-color: #ffffffbd;
+  &::before { content: none; }
+  h2 { font-size: clamp(22px, 2vw, 30px); }
+  .row button { background: #fff9; padding: 9px; }
+  .center-description {
+    margin: 12px 0 20px;
+    color: #494b50;
+    font-size: 15px;
+    font-weight: 400;
+  }
+  .center-quick a {
+    flex-direction: column;
+    justify-content: center;
+    gap: 9px;
+    padding: 14px 4px;
+    text-align: center;
+    font-size: 13px;
+    box-shadow: 0 2px 6px #1823350a;
+  }
+  h3 { margin: 24px 0 12px; }
+  .center-featured, .mentor-guide {
+    grid-template-columns: 1fr;
+    padding: 0;
+    margin: 0;
+    background: #ffffff85;
+    border-radius: 18px;
+    gap: 0;
+  }
+  .center-featured a, .mentor-guide li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 3px 12px;
+    padding: 14px;
+    background: transparent;
+    & + * { border-top: 1px solid #17171710; }
+  }
+  .center-featured a:hover { background: white; }
+  .face, .preview-score { grid-row: 1 / 3; margin: 0; }
+  .face { grid-column: 1; }
+  .face.initials { display: grid; place-items: center; background: #e8eaee; }
+  .preview-score { grid-column: 3; font-size: 12px; font-weight: 600; }
+  .center-featured :is(strong, small) { grid-column: 2; margin: 0; }
+  small { color: #585b60; font-size: 13px; }
+  .mentor-guide svg { margin: 0 6px; }
+  .mentor-guide small { margin-top: 4px; }
+  .center-preview-footer {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    font-size: 13px;
+    gap: 16px;
+  }
+  .center-continue {
+    grid-column: 1 / -1;
+    padding: 16px 18px;
+    font-size: 15px;
+    font-weight: 600;
+  }
 }
 .center-page {
   overflow: auto;
@@ -1398,6 +1496,7 @@ main[data-travel="out"][data-flying]::after { animation: threshold 1250ms revers
 @keyframes threshold {
   0%, 84% { opacity: 0; }
   100% { opacity: 1; }
+}
 }
 
 @media (prefers-reduced-motion: no-preference) {

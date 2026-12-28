@@ -1,4 +1,4 @@
-//! Community Commons: discussions grouped by industry.
+//! Outreach Hub: discussions grouped by industry.
 
 use crate::auth::{require_ready, require_user, viewer};
 use crate::{check, Role};

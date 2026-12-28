@@ -19,7 +19,7 @@ fn mentor_row(name: &str, code: &str) -> MentorRow {
         org: "City Hospital".into(),
         career: "Nurse".into(),
         bio: "Works nights.".into(),
-        interests: vec!["public health".into()],
+        interests: vec!["public health".into(), "biology".into(), "medicine".into()],
         skills: vec!["triage".into()],
         format: MeetingFormat::Remote,
         photo_url: "/mentor0.jpg".into(),

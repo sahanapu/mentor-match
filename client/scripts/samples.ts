@@ -37,7 +37,7 @@ export const mentorList = csv([
   ['Name', 'Email', 'Field', 'Organization', 'Job title', 'Bio', 'Interests', 'Skills', 'Format', 'Photo'],
   ...mentors.map(([name, org], i) => {
     const [field, skills, interests, career, bio] = work[i];
-    return [name, emailOf(name), field, org, career, bio, interests, skills, formats[i % 3], `/mentor${i}.jpg`];
+    return [name, emailOf(name), field, org, career, bio, interests + "; Career exploration", skills, formats[i % 3], `/mentor${i}.jpg`];
   }),
 ]);
 
