@@ -15,7 +15,11 @@ export type Notice = {
 
 const [hall, contests, conference] = places;
 
-export function notices(live: Member, now: number): Notice[] {
+export function notices(
+  live: Member,
+  now: number,
+  first = Number(localStorage.getItem("atria-welcome-" + live.me.id)) || now,
+): Notice[] {
   const { me, nameOf } = live;
   const list: Notice[] = [];
   const add = (
@@ -27,6 +31,53 @@ export function notices(live: Member, now: number): Notice[] {
     href: string,
   ) => list.push({ id, title, detail, href, todo, at });
 
+  add(
+    false,
+    "welcome",
+    first,
+    "🎉 Congratulations on creating your account!",
+    "Welcome to Atria. See your first objectives.",
+    "/dashboard?panel=progress",
+  );
+  add(
+    false,
+    "mentors",
+    first - 1,
+    "👋 Meet your mentors",
+    "Explore profiles in Mentorship Hall.",
+    "/centers/mentorship",
+  );
+  add(
+    false,
+    "challenges",
+    first - 2,
+    "🏆 Try a challenge",
+    "Browse challenges and mentorship awards.",
+    "/centers/competitions",
+  );
+  for (const m of live.messages)
+    if (m.senderId !== me.id)
+      add(
+        false,
+        "message" + m.id,
+        ms(m.sentAt),
+        nameOf(m.senderId) + " sent you a message",
+        m.body.slice(0, 100),
+        "/centers/conferences?tab=messages&with=" + m.requestId,
+      );
+  const mine = new Map(
+    live.posts.filter((p) => p.authorId === me.id).map((p) => [p.id, p.title]),
+  );
+  for (const r of live.replies)
+    if (r.authorId !== me.id && mine.has(r.postId))
+      add(
+        false,
+        "reply" + r.id,
+        ms(r.createdAt),
+        nameOf(r.authorId) + " replied to your post",
+        mine.get(r.postId)!,
+        "/centers/conferences?tab=forum&item=" + r.postId,
+      );
   for (const r of live.requests) {
     const other = nameOf(r.studentId === me.id ? r.mentorId : r.studentId);
     const page = "/centers/mentorship?tab=requests";
@@ -59,7 +110,14 @@ export function notices(live: Member, now: number): Notice[] {
                 "/centers/mentorship?with=" + r.id,
               ]
             : ["The request with " + other + " was declined", hall, page];
-      add(false, "answer" + r.id, ms(r.respondedAt), title, detail, href);
+      add(
+        false,
+        "answer" + r.id + r.status.tag,
+        ms(r.respondedAt),
+        title,
+        detail,
+        href,
+      );
     }
   }
   for (const b of live.bookings) {
@@ -88,12 +146,12 @@ export function notices(live: Member, now: number): Notice[] {
         page,
       );
     const soon = ms(b.startsAt) - now < DAY && ms(b.endsAt) > now;
-    if (b.status.tag === "Scheduled" && soon)
+    if (b.status.tag === "Scheduled" && ms(b.endsAt) > now)
       add(
-        true,
-        "session" + b.id,
-        ms(b.startsAt),
-        "Session with " + other,
+        soon,
+        "confirmed" + b.id,
+        ms(b.createdAt),
+        "📅 Meeting confirmed with " + other,
         b.topic + " · " + when,
         page,
       );

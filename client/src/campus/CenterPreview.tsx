@@ -1,5 +1,20 @@
+import {
+  objectives,
+  useRecord,
+  destination as objectiveLink,
+} from "../lib/objectives";
+import {
+  demoCompetitions,
+  sampleSessions,
+  demoMentors,
+  demoMeetings,
+} from "../centers/demos";
 /** A building's panel on the campus: what it is for, shortcuts, and what is happening there. */
 import {
+  Trophy,
+  Code,
+  Briefcase,
+  MessageCircle,
   CalendarDays,
   Inbox,
   Search,
@@ -11,7 +26,7 @@ import {
   Mail,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import { ArrowRight, Minus, Plus } from "../campus-icons";
+import { ArrowRight } from "../campus-icons";
 import { useLive, useNow } from "../lib/live";
 import { hallMentors, professors, sorted } from "../lib/people";
 import { ms, showDeadline, showSoon } from "../lib/time";
@@ -24,7 +39,7 @@ import {
 import { Avatar } from "../ui/Avatar";
 
 type Item = {
-  id: bigint;
+  id: bigint | string;
   href: string;
   title: string;
   detail: string;
@@ -56,17 +71,20 @@ const outreachGuide = [
   {
     Icon: GraduationCap,
     title: "Explore research beyond Atria’s partners",
-    detail: "Browse professors by field and see what they study. Look for someone whose work connects to a project, class, or question you want to explore.",
+    detail:
+      "Browse professors by field and see what they study. Look for someone whose work connects to a project, class, or question you want to explore.",
   },
   {
     Icon: PenLine,
     title: "Write a personal introduction",
-    detail: "Atria can draft an email using your interests and projects. Edit it in your own voice or start with a message you’ve written.",
+    detail:
+      "Atria can draft an email using your interests and projects. Edit it in your own voice or start with a message you’ve written.",
   },
   {
     Icon: Mail,
     title: "Send it from your own email",
-    detail: "Save your draft to the Outbox, then open it in your email app and send it directly to the professor.",
+    detail:
+      "Save your draft to the Outbox, then open it in your email app and send it directly to the professor.",
   },
 ];
 
@@ -102,8 +120,8 @@ function useFeatured(center: number): Item[] {
           : undefined,
         face: <Avatar className="face" name={m.name} photo={m.photo} />,
       }));
-  if (center === 1)
-    return live.competitions
+  if (center === 1) {
+    const contests: Item[] = live.competitions
       .filter((c) => c.status.tag === "Open" && ms(c.deadline) > now)
       .sort((a, b) => ms(a.deadline) - ms(b.deadline))
       .slice(0, 3)
@@ -111,19 +129,90 @@ function useFeatured(center: number): Item[] {
         id: c.id,
         href: page + "?item=" + c.id,
         title: c.title,
+        face: <Trophy className="face" />,
         detail: c.field + " · " + showDeadline(c.deadline, now),
       }));
-  if (center === 2)
-    return live.bookings
+    const epoch = Number(localStorage.getItem("atria-demo-season")) || now;
+    const demo = demoCompetitions.flatMap((d, i) =>
+      epoch + (7 + i * 4) * 86400000 > now
+        ? [
+            {
+              id: d.key,
+              href: page + "?demo=" + d.key,
+              title: d.title,
+              detail: d.mentor.field + " · Demo",
+              face: (
+                <img
+                  className="face challenge-mini"
+                  alt=""
+                  src={"/challenges/" + d.key + ".svg"}
+                />
+              ),
+            },
+          ]
+        : [],
+    );
+    return [...contests, ...demo].slice(0, 3);
+  }
+  if (center === 2) {
+    const meetings = live.bookings
       .filter((b) => b.status.tag === "Scheduled" && ms(b.endsAt) > now)
-      .sort((a, b) => ms(a.startsAt) - ms(b.startsAt))
-      .slice(0, 3)
-      .map((b) => ({
+      .sort((a, b) => ms(a.startsAt) - ms(b.startsAt));
+    const actual = [
+      ...meetings.map((b) => ({
+        start: b.startsAt.toDate(),
+        end: b.endsAt.toDate(),
+      })),
+      ...demoMeetings(live.me!.id).map((m) => ({
+        start: new Date(m.startsAt),
+        end: new Date(m.startsAt + 1800000),
+      })),
+    ];
+    const demo = sampleSessions(now, actual)
+      .filter((e) => +e.end > now)
+      .map((e) => ({
+        id: e.key,
+        href: page + "?day=" + +e.start,
+        title: e.topic,
+        detail:
+          e.start.toLocaleString(undefined, {
+            weekday: "short",
+            month: "short",
+            day: "numeric",
+            hour: "numeric",
+            minute: "2-digit",
+          }) + " · Demo",
+        face: (
+          <Avatar
+            className="face"
+            name={e.name}
+            photo={demoMentors[e.sample].photo}
+          />
+        ),
+      }));
+    return [
+      ...meetings.map((b) => ({
         id: b.id,
         href: page + "?item=" + b.id,
         title: b.topic,
+        face: (
+          <Avatar
+            className="face"
+            name={live.nameOf(
+              b.studentId === live.me?.id ? b.mentorId : b.studentId,
+            )}
+            photo={
+              live.profileOf(
+                b.studentId === live.me?.id ? b.mentorId : b.studentId,
+              )?.photoUrl
+            }
+          />
+        ),
         detail: showSoon(b.startsAt, now),
-      }));
+      })),
+      ...demo,
+    ].slice(0, 3);
+  }
   return sorted(professors(live), "Best match")
     .slice(0, 3)
     .map((p) => ({
@@ -137,22 +226,25 @@ function useFeatured(center: number): Item[] {
 
 export function CenterPreview({
   center,
-  level,
-  setLevel,
+
   logIn,
   enter,
 }: {
   enter: (event: React.MouseEvent<HTMLAnchorElement>) => void;
   center: number;
-  level: number;
-  setLevel: (level: number) => void;
+
   /** Shown in place of "Continue" while signed out. */
   logIn?: () => void;
 }) {
   const items = useFeatured(center);
+  const completed = useRecord(useLive().me?.id, "objectives");
+  const next = objectives[center].findIndex(
+    (_, i) => !completed[center + "-" + i],
+  );
   const name = places[center];
   const outreach = centerSlugs[center] === "community";
-  const destination = "/centers/" + centerSlugs[center] + (outreach ? "?tab=professors" : "");
+  const destination =
+    "/centers/" + centerSlugs[center] + (outreach ? "?tab=professors" : "");
   return (
     <>
       <p className="center-description">{centerDescriptions[center]}</p>
@@ -160,7 +252,9 @@ export function CenterPreview({
         <ul className="outreach-guide" aria-label="How outreach works">
           {outreachGuide.map(({ Icon, title, detail }) => (
             <li key={title}>
-              <span className="outreach-guide-icon"><Icon size={19} aria-hidden /></span>
+              <span className="outreach-guide-icon">
+                <Icon size={19} aria-hidden />
+              </span>
               <div>
                 <strong>{title}</strong>
                 <p>{detail}</p>
@@ -172,11 +266,16 @@ export function CenterPreview({
       {!logIn && centerActions[center].length > 0 && (
         <div className="center-quick">
           {centerActions[center].map(([label, href], i) => {
-            const Icon = shortcuts[i];
+            const Icon = (
+              center === 1
+                ? [Trophy, Code, Briefcase]
+                : center === 2
+                  ? [CalendarDays, MessageCircle, MessagesSquare]
+                  : shortcuts
+            )[i];
             return (
               <a key={label} href={href}>
-                {center === 0 && <Icon size={20} aria-hidden />} {label}
-                {center !== 0 && <ArrowRight size={15} />}
+                <Icon size={20} aria-hidden /> {label}
               </a>
             );
           })}
@@ -220,37 +319,30 @@ export function CenterPreview({
           </>
         )
       )}
-      <div className="center-preview-footer">
-        {center === 0 && <span>Building preview</span>}
-        <div className="tiers" role="group" aria-label={name + " level"}>
-          <button
-            disabled={level === 1}
-            aria-label={"Preview " + name + " one level lower"}
-            title="Preview a lower level"
-            onClick={() => setLevel(level - 1)}
-          >
-            <Minus size={14} />
-          </button>
-          <span aria-live="polite">Level {level}</span>
-          <button
-            disabled={level === 3}
-            aria-label={"Preview " + name + " one level higher"}
-            title="Preview a higher level"
-            onClick={() => setLevel(level + 1)}
-          >
-            <Plus size={14} />
-          </button>
+      {(center === 1 || center === 2) && (
+        <div className="preview-objective">
+          <strong>
+            {next < 0 ? "All objectives complete" : "Next objective"}
+          </strong>
+          <div>
+            {objectives[center].map(([name], i) => (
+              <i key={name} data-complete={!!completed[center + "-" + i]} />
+            ))}
+          </div>
+          {next >= 0 && (
+            <a href={objectiveLink(center, next)}>
+              {objectives[center][next][0]} <ArrowRight size={16} />
+            </a>
+          )}
         </div>
+      )}
+      <div className="center-preview-footer">
         {logIn ? (
           <button className="center-continue" onClick={logIn}>
             Log in to enter {name} <ArrowRight size={18} />
           </button>
         ) : (
-          <a
-            className="center-continue"
-            onClick={enter}
-            href={destination}
-          >
+          <a className="center-continue" onClick={enter} href={destination}>
             Continue to {name} <ArrowRight size={18} />
           </a>
         )}

@@ -14,8 +14,8 @@ export const centerSlugs = [
 
 export const centerDescriptions = [
   "Exploring a career or looking for feedback on a project? Compare mentors by field and availability, then send a request with the question you want to work through.",
-  "Put your skills to work in mentor-led challenges, hackathons, and competitions.",
-  "Book one-on-one sessions, join workshops, and get feedback on your résumé or portfolio.",
+  "Find a project to build and compete for time with a mentor.",
+  "Check your calendar, message a mentor or join a group discussion.",
   "A curated directory for students looking to connect with professors outside Atria’s partner network.",
 ];
 
@@ -33,11 +33,8 @@ export const centerActions: [string, string][][] = [
   ],
   [
     ["View meetings", "/centers/conferences?tab=meetings"],
-    ["Book a session", "/centers/conferences?tab=schedule"],
-    [
-      "Get résumé feedback",
-      "/centers/conferences?tab=schedule&topic=R%C3%A9sum%C3%A9%20review",
-    ],
+    ["Messages", "/centers/conferences?tab=messages"],
+    ["Group forum", "/centers/conferences?tab=forum"],
   ],
   [],
 ];

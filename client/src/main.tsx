@@ -1,3 +1,4 @@
+import { Activity } from "./ui/Activity";
 /** Picks the screen for the address. Each one loads only the code and styles it needs. */
 import { lazy, Suspense, type ComponentType } from "react";
 import { createRoot } from "react-dom/client";
@@ -49,6 +50,7 @@ createRoot(document.getElementById("root")!).render(
         </Suspense>
       </Crash>
       <Toast />
+      <Activity />
     </LiveProvider>
   </SpacetimeDBProvider>,
 );

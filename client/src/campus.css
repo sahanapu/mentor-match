@@ -116,12 +116,8 @@ small {
 }
 .rail,
 .panel,
-.event,
-.account,
 header,
-.tools,
-.mobile,
-.map {
+.mobile {
   position: absolute;
 }
 .rail {
@@ -180,53 +176,6 @@ footer {
   gap: 0;
   color: white;
 }
-.growth {
-  margin: auto 0.08em 0;
-  color: white;
-  border-radius: 2em;
-  position: relative;
-}
-.growth button {
-  text-align: left;
-  flex-direction: column;
-  align-items: start;
-  padding: 1.5em;
-  width: 100%;
-  gap: 0.85em;
-}
-.growth strong {
-  font-size: 1.25em;
-  line-height: 1.18;
-  font-weight: 510;
-}
-.growth svg {
-  position: absolute;
-  right: 1.2em;
-  bottom: 1.35em;
-  border-radius: 50%;
-  background: #efefef;
-  color: var(--ink-accent);
-  width: 2.1em;
-  height: 2.1em;
-  padding: 0.47em;
-}
-.ring {
-  display: grid;
-  place-items: center;
-  width: 4.1em;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  font-size: 1.3em;
-  position: relative;
-}
-.ring:before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: 100%;
-  background: conic-gradient(#646464, #b7b7b7 78%, #ffffff4f 78%);
-  mask: radial-gradient(closest-side, transparent 82%, black 84%);
-}
 header {
   left: calc(var(--rail) + 3.4vw);
   top: 6.4%;
@@ -254,17 +203,6 @@ h1 svg {
   height: 0.66em;
   vertical-align: 10%;
 }
-.account {
-  top: 2.4%;
-  right: 2.5%;
-  display: grid;
-  justify-items: end;
-  gap: 0.85em;
-}
-.account > button {
-  padding: 0;
-  color: white;
-}
 .face {
   display: block;
   width: 3em;
@@ -282,83 +220,10 @@ h1 svg {
   padding: 3px;
   margin-left: 1.5em;
 }
-.event,
-.tools {
-  bottom: 3.5%;
-  color: white;
-}
-.event,
-.tools .glass,
-.map {
-}
-.event {
-  left: calc(var(--rail) + 3vw);
-  border-radius: 2em;
-}
-.event button {
-  padding: 1.15em 1.65em;
-  gap: 3em;
-  text-align: left;
-}
-.event strong {
-  display: flex;
-  align-items: center;
-  font-weight: 550;
-  gap: 0.65em;
-  font-size: 1.08em;
-}
-.event svg {
-  color: #dfdfdf;
-  filter: drop-shadow(0 0 5px #515151);
-}
-.event em {
-  display: block;
-  font-style: normal;
-  margin: 1em 0 0.2em;
-  font-size: 0.93em;
-}
-.event em:before {
-  content: "";
-  display: inline-block;
-  background: #959595;
-  width: 1em;
-  height: 1em;
-  border-radius: 100%;
-  margin-right: 1em;
-  vertical-align: -0.1em;
-}
-.event small {
-  margin-left: 2.1em;
-  color: #f9f9f9;
-}
-.event i {
-  width: 4em;
-  height: 3.6em;
-  border-radius: 1.2em;
-  background: url(/campus-small.webp) 70% 30%/300%;
-  box-shadow: inset 0 0 1px white;
-}
-.tools,
-.tools .glass,
 .row {
   display: flex;
   align-items: center;
   gap: 0.8em;
-}
-.tools {
-  right: 2.3%;
-}
-.tools .glass {
-  border-radius: 50px;
-  gap: 0;
-}
-.tools button {
-  padding: 1.15em;
-}
-.tools svg:last-child:not(:first-child) {
-  margin-left: 1em;
-  transform: rotate(-45deg);
-  color: #dedede;
 }
 .scrim {
   width: 100%;
@@ -435,8 +300,7 @@ progress {
   width: 100%;
   accent-color: var(--ink-accent);
 }
-.mobile,
-.map {
+.mobile {
   display: none;
 }
 .still * {
@@ -450,9 +314,7 @@ progress {
   }
 }
 @media (max-height: 700px) {
-  .growth {
-    display: none;
-  }
+
   footer {
     margin-top: auto;
   }
@@ -473,21 +335,14 @@ progress {
   .brand {
     font-size: 0.94em;
   }
-  .growth button {
-    padding: 1em;
-  }
+
   h1 {
     font-size: 2.8em;
   }
   header p:last-child {
     font-size: 1.1em;
   }
-  .event button {
-    gap: 1em;
-  }
-  .tools .glass:first-child {
-    display: none;
-  }
+
 }
 @media (max-width: 940px), (max-aspect-ratio: 13/11) {
   .rail {
@@ -499,37 +354,16 @@ progress {
     width: 220px;
     background-color: #efefefbb;
   }
-  .mobile,
-  .map {
+  .mobile {
     display: block;
     left: 18px;
   }
   .mobile {
     top: 18px;
   }
-  .map {
-    bottom: 22px;
-    color: white;
-  }
-  .event,
-  .toast,
-  .growth {
-    display: none;
-  }
-  .account {
-    top: 20px;
-    right: 20px;
-  }
   header {
     top: 10%;
     left: 6%;
-  }
-  .tools {
-    bottom: 22px;
-    right: 18px;
-  }
-  .tools button {
-    font-size: 11px;
   }
   .panel {
     width: 94%;
@@ -541,8 +375,7 @@ progress {
   .rail.show footer {
     color: #1e1e1e;
   }
-  .rail.show {
-  }
+
   .rail.show > button {
     justify-content: start;
   }
@@ -568,10 +401,6 @@ header {
     0 0 5px #fff,
     0 0 10px white;
 }
-.event,
-.growth,
-.tools,
-.map,
 footer {
   text-shadow:
     0 1px 4px #141414,
@@ -583,15 +412,6 @@ button {
 .panel > *,
 .panel label {
   position: relative;
-}
-.panel:before {
-  content: "";
-  position: absolute;
-  inset: 10px;
-  border-radius: 17px;
-  background: #f7f7f7d9;
-  pointer-events: none;
-  min-height: calc(100% - 20px);
 }
 .panel {
   isolation: isolate;
@@ -606,51 +426,16 @@ canvas[data-ready="fallback"] ~ .plot .hit {
   transform: translate(-50%, -70%);
 }
 header,
-.event,
 .toast {
   transition:
     opacity 0.24s,
     visibility 0.24s;
 }
-main[data-exploring="true"] :is(header, .event, .toast) {
+main[data-exploring="true"] :is(header, .toast) {
   opacity: 0;
   pointer-events: none;
   visibility: hidden;
 }
-.tiers {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 5px;
-  background: #fafafa9c;
-  border-radius: 30px;
-  padding: 2px;
-  font-size: 12px;
-  font-weight: 620;
-  min-width: 112px;
-}
-.tiers button {
-  padding: 0;
-  width: 25px;
-  height: 25px;
-  border-radius: 50%;
-  background: #fff9;
-  display: grid;
-  place-items: center;
-  color: #464646;
-}
-.tiers button:disabled {
-  opacity: 0.37;
-  cursor: default;
-}
-.tiers button:enabled:hover {
-  background: #595959;
-  color: white;
-}
-.tiers button:enabled:hover svg {
-  color: white;
-}
-
 .plot {
   pointer-events: none;
 }
@@ -829,7 +614,7 @@ main[data-sidebar-collapsed="true"] {
   display: flex;
   flex-direction: column;
   top: max(18px, 4vh);
-  bottom: 12px;
+  bottom: max(24px,4vh);
   right: 3.5vw;
   width: min(460px, 42vw);
   max-height: none;
@@ -939,7 +724,7 @@ main[data-sidebar-collapsed="true"] {
 .center-continue:hover {
   background: #363636;
 }
-.center-preview[data-mentorship] {
+.panel.center-preview {
   font-size: 14px;
   padding: clamp(24px, 2.3vw, 36px);
   background-color: #ffffffbd;

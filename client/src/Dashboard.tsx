@@ -9,27 +9,27 @@ import "./campus/panels.css";
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { AuthPanel, resetCode } from "./account/AuthPanel";
 import { Onboarding } from "./account/Onboarding";
-import { CalendarDays, Menu, X } from "./campus-icons";
+import { Menu, X } from "./campus-icons";
 import { Buildings } from "./campus/Buildings";
 import { useCamera } from "./campus/camera";
 import { CenterPreview } from "./campus/CenterPreview";
 import { nextFromUrl, P, panelFromUrl, titles } from "./campus/pages";
 import {
   LogOutPanel,
-  Messages,
   Notices,
   ProfilePanel,
   Progress,
   SettingsPanel,
 } from "./campus/Panels";
+import { ConferenceMessages } from "./centers/ConferenceMessages";
 import { Rail } from "./campus/Rail";
 import { Glass } from "./Glass";
 import { Credits } from "./ui/Credits";
 import { useUnread } from "./lib/chats";
-import { asMember, useLive, useNow, type Live } from "./lib/live";
+import { asMember, useLive, useNow } from "./lib/live";
 import { notices } from "./lib/notices";
 import { counts, levelFor } from "./lib/progress";
-import { ms, showDeadline, showSoon } from "./lib/time";
+import { useRecord, objectives } from "./lib/objectives";
 import { places } from "./places";
 
 const locations = [
@@ -39,32 +39,6 @@ const locations = [
   [421, 314],
 ];
 const STILL_KEY = "atria.still";
-
-/** The next session, or the next competition deadline when no session is booked. */
-function upcoming(live: Live, now: number) {
-  const session = live.bookings
-    .filter((b) => b.status.tag === "Scheduled" && ms(b.endsAt) > now)
-    .sort((a, b) => ms(a.startsAt) - ms(b.startsAt))[0];
-  if (session) {
-    const mentor = session.mentorId === live.me?.id;
-    const other = live.nameOf(mentor ? session.studentId : session.mentorId);
-    return {
-      page: 2,
-      title: session.topic + " with " + other,
-      when: showSoon(session.startsAt, now),
-    };
-  }
-  const contest = live.competitions
-    .filter((c) => c.status.tag === "Open" && ms(c.deadline) > now)
-    .sort((a, b) => ms(a.deadline) - ms(b.deadline))[0];
-  return contest
-    ? {
-        page: 1,
-        title: contest.title,
-        when: showDeadline(contest.deadline, now),
-      }
-    : { page: 2, title: "Nothing planned yet", when: "Book a session" };
-}
 
 type HallScreen = typeof import("./centers/Center").Center;
 
@@ -130,10 +104,23 @@ function Campus({
   const now = useNow();
   const { me, profile, ready } = live;
   // Visitors see every building at its first full size.
-  const earned = member ? counts(member).map(levelFor) : [2, 2, 2, 2];
+  const finished = useRecord(me?.id, "objectives");
+  const read = useRecord(me?.id, "read");
+  const levels = member
+    ? counts(member).map((count, i) =>
+        levelFor(
+          Math.max(
+            count,
+            objectives[i].filter((_, j) => finished[i + "-" + j]).length,
+          ),
+        ),
+      )
+    : [2, 2, 2, 2];
   const dots: Record<number, number> = {
     [P.messages]: useUnread(member),
-    [P.notices]: member ? notices(member, now).filter((n) => n.todo).length : 0,
+    [P.notices]: member
+      ? notices(member, now).filter((n) => !read[n.id]).length
+      : 0,
   };
   const camera = useCamera();
   const [still, setStill] = useState(() => {
@@ -234,11 +221,6 @@ function Campus({
   }
   const [menu, setMenu] = useState(false);
   const [pinned, setPinned] = useState(false);
-  const [preview, setPreview] = useState<Record<number, number>>({});
-  const levels = earned.map((level, i) => preview[i] ?? level);
-  const setLevel = (building: number, level: number) =>
-    setPreview((old) => ({ ...old, [building]: level }));
-
   const signedIn = !!me && !!profile;
 
   const focused = page < P.campus;
@@ -281,15 +263,6 @@ function Campus({
       // Storage is blocked. The choice lasts until the page reloads.
     }
   }
-  const next = upcoming(live, now);
-  const card = !signedIn
-    ? {
-        page: P.auth,
-        label: "Join Atria",
-        title: "Find a mentor who gets it",
-        when: "Log in or create an account",
-      }
-    : { ...next, label: "Upcoming Events" };
   const firstName = profile?.displayName.split(" ")[0];
   return (
     <main
@@ -343,25 +316,11 @@ function Campus({
         </div>
       </div>
       {!open && ready && (
-        <>
-          <header className="campus-greeting">
-            <h1>
-              {firstName ? "Welcome Back, " + firstName : "Welcome to Atria"}
-            </h1>
-          </header>
-          <Glass className="event">
-            <button onClick={() => go(card.page)}>
-              <span>
-                <strong>
-                  <CalendarDays size={20} /> {card.label}
-                </strong>
-                <em>{card.title}</em>
-                <small>{card.when}</small>
-              </span>
-              <i />
-            </button>
-          </Glass>
-        </>
+        <header className="campus-greeting">
+          <h1>
+            {firstName ? "Welcome Back, " + firstName : "Welcome to Atria"}
+          </h1>
+        </header>
       )}
       {!open && <Credits />}
       {!open && (
@@ -397,7 +356,13 @@ function Campus({
             onClick={() => go(P.campus)}
           />
           <Glass
-            data-mentorship={page === 0 || undefined}
+            data-panel={
+              page === P.profile
+                ? "profile"
+                : page === P.messages
+                  ? "messages"
+                  : undefined
+            }
             className={focused ? "panel center-preview" : "panel"}
             key={page}
           >
@@ -411,8 +376,7 @@ function Campus({
               <CenterPreview
                 enter={enter}
                 center={page}
-                level={levels[page]}
-                setLevel={(level) => setLevel(page, level)}
+
                 logIn={signedIn ? undefined : () => go(P.auth)}
               />
             )}
@@ -426,10 +390,8 @@ function Campus({
             {page === P.auth && (!signedIn || resetCode()) && <AuthPanel />}
             {signedIn && (
               <>
-                {page === P.progress && (
-                  <Progress levels={levels} setLevel={setLevel} />
-                )}
-                {page === P.messages && <Messages />}
+                {page === P.progress && <Progress />}
+                {page === P.messages && <ConferenceMessages compact />}
                 {page === P.notices && <Notices />}
                 {page === P.logout && <LogOutPanel stay={() => go(P.campus)} />}
                 {page === P.profile && <ProfilePanel />}

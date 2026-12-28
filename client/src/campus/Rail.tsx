@@ -118,6 +118,7 @@ export function Rail({
         {(person ? [P.settings, P.logout] : [P.settings]).map(navButton)}
         <button
           className="rail-profile"
+          aria-label={person ? "My Profile" : "Log in"}
           title={person ? "My Profile" : "Log in"}
           onClick={() => go(person ? P.profile : P.auth)}
         >

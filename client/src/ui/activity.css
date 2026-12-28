@@ -1,0 +1,77 @@
+.atria-rain {
+  inset: 0;
+  position: fixed;
+  pointer-events: none;
+  z-index: 2147483646;
+  overflow: hidden;
+}
+.atria-rain i {
+  position: absolute;
+  width: 8px;
+  height: 14px;
+  top: -20px;
+}
+.atria-alerts {
+  position: fixed;
+  z-index: 2147483645;
+  top: 18px;
+  right: 18px;
+  width: min(350px, calc(100vw - 36px));
+  font:
+    14px/1.45 "Inter Variable",
+    sans-serif;
+  color: #202127;
+}
+.atria-alerts > div {
+  display: flex;
+  align-items: flex-start;
+  background: #fffffff5;
+  backdrop-filter: blur(18px);
+  box-shadow: 0 8px 36px #14223824;
+  border: 1px solid #e9e9ef;
+  border-radius: 18px;
+}
+.atria-alerts a {
+  flex: 1;
+  padding: 16px 0 16px 18px;
+  text-decoration: none;
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+.atria-alerts span {
+  display: block;
+  color: #626371;
+  font-size: 13px;
+  margin-top: 4px;
+}
+.atria-alerts button {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 12px 14px;
+  font-size: 20px;
+  color: #666;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .atria-alerts > div {
+    animation: arrive 0.32s ease-out;
+  }
+  @keyframes arrive {
+    from {
+      opacity: 0;
+      transform: translateY(-16px);
+    }
+  }
+}
+@media (min-width: 1000px) {
+  body:has(.rail) .atria-alerts {
+    right: auto;
+    left: clamp(235px, 28vw, 420px);
+  }
+}
+@media (max-width: 999px) {
+  body:has(.rail) .atria-alerts {
+    top: max(10px, env(safe-area-inset-top));
+    bottom: auto;
+  }
+}

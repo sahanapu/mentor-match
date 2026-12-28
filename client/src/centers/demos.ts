@@ -113,3 +113,75 @@ export function enterDemoCompetition(account: bigint, key: string) {
     JSON.stringify([...new Set([...demoEntries(account), key])]),
   );
 }
+
+const examples = [
+  [
+    0,
+    10,
+    1,
+    "Portfolio review",
+    "Pick two projects for your portfolio. We’ll walk through the checkout flow with a keyboard and rewrite the case study around the decisions you made.",
+  ],
+  [
+    1,
+    14,
+    3,
+    "Data stories",
+    "Bring your survey results and a first chart. We’ll compare two ways to show the outliers and write a caption that explains why they matter.",
+  ],
+  [
+    2,
+    11,
+    11,
+    "User interviews",
+    "Practice the first five minutes of a research interview. We’ll flag leading questions and agree on who to invite for the pilot.",
+  ],
+  [
+    3,
+    15,
+    5,
+    "Robot demo",
+    "Review the gripper prototype and the video of its last test. We’ll identify where the motor stalls and plan a lighter assembly.",
+  ],
+  [
+    4,
+    9.5,
+    2,
+    "Brand critique",
+    "Compare your two library logo concepts at small sizes. We’ll choose a typeface, adjust the spacing and prepare a one-page style guide.",
+  ],
+] as const;
+export function sampleSessions(
+  now: number,
+  actual: { start: Date; end: Date }[],
+) {
+  const monday = new Date(now);
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+  monday.setHours(0, 0, 0, 0);
+  const samples = [0, 7]
+    .flatMap((offset) =>
+      examples.map(([day, hour, id, topic, agenda]) => {
+        const date = new Date(monday);
+        date.setDate(date.getDate() + day + offset);
+        date.setMinutes(hour * 60);
+        const sample = "demo-" + id;
+        return {
+          key: sample + offset,
+          sample,
+          agenda,
+          start: date,
+          end: new Date(+date + 3600000),
+          name: demoMentors[sample].name,
+          topic,
+          booking: undefined,
+        };
+      }),
+    )
+    .filter(
+      (e) =>
+        !actual.some(
+          (a) => +a.start < +e.end + 1800000 && +a.end > +e.start - 1800000,
+        ),
+    );
+  return samples;
+}

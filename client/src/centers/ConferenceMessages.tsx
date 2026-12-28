@@ -42,7 +42,8 @@ function Avatar({ name, photo }: { name: string; photo?: string }) {
     <span className="mail-face">{name.slice(0, 1)}</span>
   );
 }
-export function ConferenceMessages() {
+export function ConferenceMessages({ compact = false }: { compact?: boolean }) {
+  const [picked, pick] = useState("");
   const live = useMember(),
     query = useQuery(),
     sample = query.get("sample"),
@@ -86,7 +87,9 @@ export function ConferenceMessages() {
     }));
   const rows = [...chats, ...demos];
   const current =
-    rows.find((c) => c.key === (sample || query.get("with"))) ?? rows[0];
+    rows.find(
+      (c) => c.key === (compact ? picked : sample || query.get("with")),
+    ) ?? rows[0];
   const visible = rows.filter(
     (c) =>
       (filter === "All" || (filter === "Live") === !!c.request) &&
@@ -94,6 +97,55 @@ export function ConferenceMessages() {
         .toLowerCase()
         .includes(search.trim().toLowerCase()),
   );
+  const thread = current.request ? (
+    <Thread
+      key={current.key}
+      requestId={current.request.id}
+      closed={current.request.status.tag === "Ended"}
+    />
+  ) : (
+    <DemoChat
+      key={current.key}
+      storage={prefix + current.key}
+      initial={starters[current.key] ?? []}
+      changed={() => refresh((n) => n + 1)}
+    />
+  );
+  if (compact)
+    return (
+      <div className="quick-messages">
+        <div className="quick-contact">
+          <Avatar key={current.key} name={current.name} photo={current.photo} />
+          <select
+            aria-label="Conversation"
+            value={current.key}
+            onChange={(e) => pick(e.target.value)}
+          >
+            {rows.map((c) => (
+              <option key={c.key} value={c.key}>
+                {c.name}
+                {c.request
+                  ? c.request.status.tag === "Ended"
+                    ? " · Closed"
+                    : ""
+                  : " · Demo"}
+              </option>
+            ))}
+          </select>
+        </div>
+        {!current.request && <small>Demo · Saved on this device</small>}
+        {thread}
+        <a
+          href={
+            "/centers/conferences?tab=messages&" +
+            (current.request ? "with=" : "sample=") +
+            current.key
+          }
+        >
+          Open full inbox →
+        </a>
+      </div>
+    );
   return (
     <div className={"conference-mailbox" + (info ? " expanded" : "")}>
       <nav aria-label="Conversations">
@@ -176,20 +228,7 @@ export function ConferenceMessages() {
             <Info size={19} />
           </button>
         </div>
-        {current.request ? (
-          <Thread
-            key={current.key}
-            requestId={current.request.id}
-            closed={current.request.status.tag === "Ended"}
-          />
-        ) : (
-          <DemoChat
-            key={current.key}
-            storage={prefix + current.key}
-            initial={starters[current.key] ?? []}
-            changed={() => refresh((n) => n + 1)}
-          />
-        )}
+        {thread}
       </section>
       {info && (
         <aside>

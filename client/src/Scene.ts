@@ -632,8 +632,11 @@ export async function mount(
     function fitPortal(building: T.Object3D) {
       base.updateMatrixWorld(true);
       const outward = new T.Vector3(-x, 0, -z).normalize();
-      let depth = 0.55;
-      for (const height of [0.05, 0.12, 0.19, 0.23]) {
+      // Outreach has a wide plinth and planted overhangs. Only the middle
+      // of the ground-floor glazing measures its actual wall.
+      const courtyard = i === 3 && building === temp;
+      let depth = courtyard ? 0 : 0.55;
+      for (const height of courtyard ? [0.12] : [0.05, 0.12, 0.19, 0.23]) {
         const origin = base.position.clone().addScaledVector(outward, 2 * r);
         origin.y += height * r;
         const hit = new T.Raycaster(
@@ -642,7 +645,10 @@ export async function mount(
         ).intersectObject(building, true)[0];
         if (hit) depth = Math.max(depth, 2 - hit.distance / r);
       }
-      portal.root.position.copy(outward).multiplyScalar(depth + 0.025);
+      portal.root.position
+        .copy(outward)
+        .multiplyScalar(depth + (courtyard ? 0.1 : 0.025));
+      portal.root.position.y = courtyard ? 0.055 * building.scale.y : 0;
     }
     fitPortal(temp);
     shadows(portal.root);
