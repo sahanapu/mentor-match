@@ -171,6 +171,17 @@ fn can_flag(ctx: &ReducerContext, me: u64, kind: TargetKind, id: u64) -> bool {
         TargetKind::User => id != me,
         TargetKind::Message => {
             let message = ctx.db.message().id().find(id);
+            use crate::chat::{direct_chat, DIRECT};
+            if let Some(m) = &message {
+                if m.request_id & DIRECT != 0 {
+                    return ctx
+                        .db
+                        .direct_chat()
+                        .id()
+                        .find(m.request_id ^ DIRECT)
+                        .is_some_and(|c| c.student_id == me || c.mentor_id == me);
+                }
+            }
             let request = message.and_then(|m| ctx.db.mentor_request().id().find(m.request_id));
             request.is_some_and(|request| request.includes(me))
         }

@@ -337,7 +337,6 @@ export function MentorDetail({
       (c) =>
         c.hostId === p.id &&
         c.status.tag === "Open" &&
-        c.spots > 0 &&
         ms(c.deadline) > now,
     );
   const contestHref = contest
@@ -345,10 +344,11 @@ export function MentorDetail({
     : hosting
       ? "/centers/competitions?item=" + hosting.id
       : undefined;
-  const conversation = latestRequest(live, p.id);
   const [scheduling, setScheduling] = useState(false);
   const openCalendar = () => setScheduling(true);
   const [rows] = useTable(tables.mentorPortfolios);
+  const [logos]=useTable(tables.mentorLogos);
+  const companyLogo=(!sample&&!outreach?logos.find(row=>row.mentorId===p.id)?.image:undefined) || universityLogo(p.org);
   const portfolio =
     sample && p.key === "alex"
       ? {
@@ -462,10 +462,10 @@ export function MentorDetail({
             <h1>{p.name}</h1>
             <p>{[p.career, p.field].filter(Boolean).join(" · ")}</p>
             <small>
-              {universityLogo(p.org) && (
+              {companyLogo && (
                 <img
                   className="school-mark"
-                  src={universityLogo(p.org)}
+                  src={companyLogo}
                   alt=""
                 />
               )}
@@ -505,28 +505,27 @@ export function MentorDetail({
                     Reach out
                   </Go>
                 )
-              ) : contest ? (
-                <a className="dark mp-contest-action" href={contestHref}>
-                  <Trophy aria-hidden="true" />{" "}
-                  <span>
-                    Enter competition<small>For a chance at mentorship</small>
-                  </span>{" "}
-                  <ArrowUpRight aria-hidden="true" />
-                </a>
               ) : sample ? (
                 <button className="dark" onClick={openCalendar}>
                   Schedule a meeting
                 </button>
               ) : (
-                <RequestActions person={p} onSchedule={openCalendar} />
+                <RequestActions person={p} onSchedule={openCalendar} showCompetitions={false} />
+              )}
+              {!outreach && contestHref && (
+                <a className="mp-contest-action" href={contestHref}>
+                  <Trophy aria-hidden="true" />
+                  <span>View competition</span>
+                  <ArrowUpRight aria-hidden="true" />
+                </a>
               )}
               {!outreach &&
-                (sample || conversation?.status.tag === "Accepted") && (
+                (sample || (live.role==="Student"&&!mine)) && (
                   <a
                     className="text-mentor"
                     href={
                       "/centers/conferences?tab=messages&" +
-                      (sample ? "sample=" + p.key : "with=" + conversation?.id)
+                      (sample ? "sample=" + p.key : "direct=" + p.id)
                     }
                   >
                     Send a text
@@ -659,7 +658,7 @@ export function MentorDetail({
                       Publications URL
                       <input
                         name="url"
-                        type="url"
+                        type="url" data-moderate
                         defaultValue={portfolio?.publications}
                       />
                     </label>

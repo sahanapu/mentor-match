@@ -52,20 +52,47 @@ export function ConferenceMessages({ compact = false }: { compact?: boolean }) {
     [filter, setFilter] = useState("All"),
     [info, toggle] = useState(() => window.innerWidth > 1190);
   const [, refresh] = useState(0);
-  const chats = live.requests
-    .filter((r) => ["Accepted", "Ended"].includes(r.status.tag))
+  const mentor = live.role === "Mentor";
+  const contact = query.id("direct");
+  const direct = live.directChats.map((c) => ({
+    ...c,
+    id: (1n << 63n) | c.id,
+    status: { tag: "Direct" as const },
+  }));
+  if (
+    !compact &&
+    live.role === "Student" &&
+    contact &&
+    live.profileOf(contact)?.role.tag === "Mentor" &&
+    !direct.some((c) => c.mentorId === contact)
+  ) {
+    direct.push({
+      id: 0n,
+      mentorId: contact,
+      studentId: live.me.id,
+      status: { tag: "Direct" },
+    });
+  }
+  const chats = [
+    ...live.requests.filter((r) =>
+      ["Accepted", "Ended"].includes(r.status.tag),
+    ),
+    ...direct,
+  ]
     .map((r) => {
       const id = otherPerson(r, live.me.id),
         p = live.profileOf(id);
-      const last = live.messages
+      const history = live.messages
         .filter((m) => m.requestId === r.id)
-        .sort((a, b) => Number(b.id - a.id))[0];
+        .sort((a, b) => Number(b.id - a.id));
+      const last = history[0];
       return {
         key: String(r.id),
         request: r,
         name: live.nameOf(id),
         photo: p?.photoUrl,
         field: p?.field,
+        history: history.map((m) => m.body),
         preview: last?.body || "Start a conversation",
         time: last?.sentAt.toDate(),
       };
@@ -80,26 +107,61 @@ export function ConferenceMessages({ compact = false }: { compact?: boolean }) {
       key: k,
       request: undefined,
       time: undefined,
+      history: [...(starters[k] ?? []), ...saved(prefix + k)],
       preview:
         saved(prefix + k).at(-1) ??
         starters[k]?.at(-1) ??
         "Start a conversation",
     }));
   const rows = [...chats, ...demos];
+  // Keep an incoming message from switching the recipient of an open draft.
+  useEffect(() => {
+    if (!picked && chats.length && !sample && !contact && !query.get("with"))
+      pick(chats[0].key);
+  }, [picked, chats, sample, contact, query]);
   const current =
+    (!compact && contact
+      ? chats.find(
+          (c) =>
+            c.request.status.tag === "Direct" && c.request.mentorId === contact,
+        )
+      : undefined) ??
     rows.find(
-      (c) => c.key === (compact ? picked : sample || query.get("with")),
-    ) ?? rows[0];
+      (c) =>
+        c.key === (compact ? picked : sample || query.get("with") || picked),
+    ) ??
+    rows[0];
+  const term = search.trim().toLowerCase();
   const visible = rows.filter(
     (c) =>
       (filter === "All" || (filter === "Live") === !!c.request) &&
-      (c.name + " " + c.preview)
-        .toLowerCase()
-        .includes(search.trim().toLowerCase()),
+      [c.name, c.field, ...c.history].some((text) =>
+        text?.toLowerCase().includes(term),
+      ),
   );
+  if (
+    !compact &&
+    (contact || query.get("with")) &&
+    (!current.request ||
+      (contact
+        ? current.request.status.tag !== "Direct" ||
+          current.request.mentorId !== contact
+        : current.key !== query.get("with")))
+  )
+    return (
+      <p role="status">
+        This conversation is unavailable.{" "}
+        <Go to={{ tab: "messages" }}>Open inbox</Go>
+      </p>
+    );
   const thread = current.request ? (
     <Thread
       key={current.key}
+      recipientId={
+        current.request.status.tag === "Direct"
+          ? otherPerson(current.request, live.me.id)
+          : undefined
+      }
       requestId={current.request.id}
       closed={current.request.status.tag === "Ended"}
     />
@@ -151,19 +213,22 @@ export function ConferenceMessages({ compact = false }: { compact?: boolean }) {
       <nav aria-label="Conversations">
         <div className="mail-head">
           <strong>Inbox</strong>
-          <a href="/centers/mentorship" aria-label="Find a mentor">
-            <SquarePen size={17} />
-          </a>
+          {!mentor && (
+            <a href="/centers/mentorship" aria-label="Find a mentor">
+              <SquarePen size={17} />
+            </a>
+          )}
         </div>
-        <label className="conference-mail-search">
-          <Search size={17} />
+        <div className="conference-mail-search" role="search">
+          <Search size={17} aria-hidden="true" />
           <input
+            type="search"
             aria-label="Search conversations"
             placeholder="Search messages"
             value={search}
             onChange={(e) => find(e.target.value)}
           />
-        </label>
+        </div>
         <div className="mail-tabs">
           {["All", "Live", "Demo"].map((t) => (
             <button
@@ -182,14 +247,22 @@ export function ConferenceMessages({ compact = false }: { compact?: boolean }) {
               aria-current={c === current ? "page" : undefined}
               to={
                 c.request
-                  ? { tab: "messages", with: c.request.id }
+                  ? c.request.id === 0n
+                    ? { tab: "messages", direct: c.request.mentorId }
+                    : { tab: "messages", with: c.request.id }
                   : { tab: "messages", sample: c.key }
               }
             >
               <Avatar name={c.name} photo={c.photo} />
               <div>
                 <b>{c.name}</b>
-                <small>{c.preview}</small>
+                <small>
+                  {(term &&
+                    c.history.find((body) =>
+                      body.toLowerCase().includes(term),
+                    )) ||
+                    c.preview}
+                </small>
               </div>
               <small>
                 {c.request
@@ -217,9 +290,11 @@ export function ConferenceMessages({ compact = false }: { compact?: boolean }) {
                 : "Demo · Saved on this device"}
             </small>
           </div>
-          <Go aria-label="View meetings" to={{ tab: "meetings" }}>
-            <CalendarDays size={19} />
-          </Go>
+          {!mentor && (
+            <Go aria-label="View meetings" to={{ tab: "meetings" }}>
+              <CalendarDays size={19} />
+            </Go>
+          )}
           <button
             aria-label="Conversation details"
             aria-expanded={info}
@@ -239,18 +314,19 @@ export function ConferenceMessages({ compact = false }: { compact?: boolean }) {
           <b>{current.name}</b>
           <small>{current.field}</small>
           <hr />
-          {current.request ? (
-            current.request.status.tag === "Accepted" && (
-              <Go to={{ tab: "schedule", with: current.request.id }}>
-                Schedule a meeting →
-              </Go>
-            )
-          ) : (
-            <a href={"/centers/mentorship?sample=" + current.key}>
-              View profile →
-            </a>
-          )}
-          <Go to={{ tab: "meetings" }}>Weekly calendar →</Go>
+          {!mentor &&
+            (current.request ? (
+              current.request.status.tag === "Accepted" && (
+                <Go to={{ tab: "schedule", with: current.request.id }}>
+                  Schedule a meeting →
+                </Go>
+              )
+            ) : (
+              <a href={"/centers/mentorship?sample=" + current.key}>
+                View profile →
+              </a>
+            ))}
+          {!mentor && <Go to={{ tab: "meetings" }}>Weekly calendar →</Go>}
         </aside>
       )}
     </div>

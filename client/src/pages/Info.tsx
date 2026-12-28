@@ -38,7 +38,8 @@ export function About() {
           the best entries a mentorship spot.
         </p>
         <p>
-          <b>{places[2]}</b> is for booking sessions, video calls and workshops.
+          <b>{places[2]}</b> is for booking sessions, video calls, messages and
+          group discussions.
         </p>
         <p>
           <b>{places[3]}</b> has discussions, and professors to write to about
@@ -56,20 +57,18 @@ export function About() {
           profile. An admin will look at it. You can leave a call at any time.
         </p>
       </section>
-      <section className="pane">
-        <h2>Contact</h2>
-        <p>
-          Something broken, or a question about your account? Email{" "}
-          {contactEmail ? (
+      {contactEmail && (
+        <section className="pane">
+          <h2>Contact</h2>
+          <p>
+            Email{" "}
             <a className="textLink" href={"mailto:" + contactEmail}>
               {contactEmail}
-            </a>
-          ) : (
-            "(address missing)"
-          )}
-          .
-        </p>
-      </section>
+            </a>{" "}
+            for help with your account.
+          </p>
+        </section>
+      )}
       <section className="pane">
         <h2>Who made it</h2>
         <p>

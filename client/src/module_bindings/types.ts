@@ -186,6 +186,13 @@ export const CompetitionInput = __t.object("CompetitionInput", {
 });
 export type CompetitionInput = __Infer<typeof CompetitionInput>;
 
+export const CompetitionJudge = __t.object("CompetitionJudge", {
+  id: __t.u64(),
+  competitionId: __t.u64(),
+  judgeId: __t.u64(),
+});
+export type CompetitionJudge = __Infer<typeof CompetitionJudge>;
+
 // The tagged union or sum type for the algebraic type `CompetitionStatus`.
 export const CompetitionStatus = __t.enum("CompetitionStatus", {
   Open: __t.unit(),
@@ -199,6 +206,13 @@ export const ConnectedProvider = __t.object("ConnectedProvider", {
   },
 });
 export type ConnectedProvider = __Infer<typeof ConnectedProvider>;
+
+export const DirectChat = __t.object("DirectChat", {
+  id: __t.u64(),
+  studentId: __t.u64(),
+  mentorId: __t.u64(),
+});
+export type DirectChat = __Infer<typeof DirectChat>;
 
 export const DraftUse = __t.object("DraftUse", {
   id: __t.u64(),
@@ -313,6 +327,13 @@ export const ForumReply = __t.object("ForumReply", {
 });
 export type ForumReply = __Infer<typeof ForumReply>;
 
+export const HoursRange = __t.object("HoursRange", {
+  day: __t.u8(),
+  start: __t.u16(),
+  end: __t.u16(),
+});
+export type HoursRange = __Infer<typeof HoursRange>;
+
 export const Interest = __t.object("Interest", {
   id: __t.u64(),
   key: __t.string(),
@@ -360,6 +381,12 @@ export const MentorInvite = __t.object("MentorInvite", {
   open: __t.bool(),
 });
 export type MentorInvite = __Infer<typeof MentorInvite>;
+
+export const MentorLogo = __t.object("MentorLogo", {
+  mentorId: __t.u64(),
+  image: __t.string(),
+});
+export type MentorLogo = __Infer<typeof MentorLogo>;
 
 export const MentorPortfolio = __t.object("MentorPortfolio", {
   mentorId: __t.u64(),
@@ -821,4 +848,17 @@ export const WeekReport = __t.object("WeekReport", {
   ratings: __t.array(__t.u32()),
 });
 export type WeekReport = __Infer<typeof WeekReport>;
+
+export const WeeklyHours = __t.object("WeeklyHours", {
+  mentorId: __t.u64(),
+  get ranges() {
+    return __t.array(HoursRange);
+  },
+  duration: __t.u16(),
+  weeks: __t.u8(),
+  zone: __t.string(),
+  slotIds: __t.array(__t.u64()),
+  revision: __t.u64(),
+});
+export type WeeklyHours = __Infer<typeof WeeklyHours>;
 

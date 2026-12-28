@@ -5,11 +5,11 @@ import { reducers } from "../module_bindings";
 import { useAction } from "../lib/action";
 import { useLive } from "../lib/live";
 import { Problem } from "../ui/Problem";
+import { MentorProfile } from "./MentorProfile";
 import { RolePicker } from "./AuthPanel";
 import { useProfileDraft } from "./profileDraft";
 import {
   GoalFields,
-  MeetingFormatField,
   ResumeFields,
   SkillFields,
   StudyField,
@@ -73,7 +73,13 @@ function Setup() {
 
   const [custom, setCustom] = useState("");
   const [other, setOther] = useState(false);
-  const [customField, setCustomField] = useState(false);
+  if (role === "Mentor" && (live.me?.hasPassword || index > 0))
+    return (
+      <MentorProfile
+        setup
+        back={live.me?.hasPassword ? undefined : () => setIndex(0)}
+      />
+    );
   const steps: Step[] = [];
   if (live.me && !live.me.hasPassword) {
     steps.push({
@@ -105,47 +111,6 @@ function Setup() {
             onChange={(e) => set({ displayName: e.target.value })}
           />
         </label>
-      ),
-    });
-  }
-  if (role === "Mentor") {
-    steps.push({
-      title: "Your work",
-      body: (
-        <>
-          <Choices
-            items={[...topics, "Other"]}
-            selected={[customField ? "Other" : draft.field]}
-            toggle={(name) => {
-              setCustomField(name === "Other");
-              set({ field: name === "Other" ? "" : name });
-            }}
-          />
-          {customField && (
-            <label>
-              Your field
-              <input
-                autoFocus
-                required
-                maxLength={60}
-                value={draft.field}
-                onChange={(e) => set({ field: e.target.value })}
-              />
-            </label>
-          )}
-          <label>
-            Job title
-            <input
-              required
-              maxLength={60}
-              placeholder="Software engineer"
-              value={draft.career}
-              onChange={(e) => set({ career: e.target.value })}
-            />
-          </label>
-          <SkillFields form={form} />
-          <MeetingFormatField form={form} />
-        </>
       ),
     });
   }
@@ -254,12 +219,6 @@ function Setup() {
       setCustom("");
       setOther(false);
     } else {
-      if (
-        role === "Mentor" &&
-        !draft.field.trim() &&
-        index === interestsIndex - 1
-      )
-        throw new Error("Choose a field.");
       await form.save();
     }
     if (last) await finish();

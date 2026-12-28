@@ -3,12 +3,12 @@
  * A blank one shows up as "missing" on the About page so nobody forgets it.
  */
 export const credits = {
-  Chapter: "",
-  Team: "",
-  Theme: "",
-  School: "",
-  City: "",
-  State: "",
+  Chapter: import.meta.env.VITE_BPA_CHAPTER || "",
+  Team: import.meta.env.VITE_BPA_TEAM || "",
+  Theme: "MentorshipMatch — Student-to-Professional Mentorship Platform",
+  School: import.meta.env.VITE_BPA_SCHOOL || "",
+  City: import.meta.env.VITE_BPA_CITY || "",
+  State: import.meta.env.VITE_BPA_STATE || "",
   Year: "2026-2027",
 };
 

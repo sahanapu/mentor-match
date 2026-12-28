@@ -61,6 +61,7 @@ import CloseCompetitionReducer from "./close_competition_reducer";
 import CloseExternshipReducer from "./close_externship_reducer";
 import CompleteBookingReducer from "./complete_booking_reducer";
 import CreateCompetitionReducer from "./create_competition_reducer";
+import CreateJudgedCompetitionReducer from "./create_judged_competition_reducer";
 import CreatePostReducer from "./create_post_reducer";
 import CreateReplyReducer from "./create_reply_reducer";
 import DecideApplicationReducer from "./decide_application_reducer";
@@ -78,6 +79,7 @@ import LogoutReducer from "./logout_reducer";
 import LogoutOthersReducer from "./logout_others_reducer";
 import MarkDraftOpenedReducer from "./mark_draft_opened_reducer";
 import PostExternshipReducer from "./post_externship_reducer";
+import PublishHoursReducer from "./publish_hours_reducer";
 import RegisterReducer from "./register_reducer";
 import RegisterEntryReducer from "./register_entry_reducer";
 import RejectOutreachReducer from "./reject_outreach_reducer";
@@ -91,9 +93,12 @@ import SaveMentorPortfolioReducer from "./save_mentor_portfolio_reducer";
 import SaveNotesReducer from "./save_notes_reducer";
 import SaveResumeReducer from "./save_resume_reducer";
 import ScoreSubmissionReducer from "./score_submission_reducer";
+import SendDirectReducer from "./send_direct_reducer";
 import SendMessageReducer from "./send_message_reducer";
 import SendRequestReducer from "./send_request_reducer";
 import SendSignalReducer from "./send_signal_reducer";
+import SetJudgeReducer from "./set_judge_reducer";
+import SetMentorLogoReducer from "./set_mentor_logo_reducer";
 import SetMentorSettingsReducer from "./set_mentor_settings_reducer";
 import SetPhotoReducer from "./set_photo_reducer";
 import SetSavedReducer from "./set_saved_reducer";
@@ -123,10 +128,12 @@ import AvailabilitySlotRow from "./availability_slot_table";
 import BadgeRow from "./badge_table";
 import CompanyApplicationsRow from "./company_applications_table";
 import CompetitionRow from "./competition_table";
+import CompetitionJudgeRow from "./competition_judge_table";
 import ExternshipRow from "./externship_table";
 import FacultySourcesRow from "./faculty_sources_table";
 import HostSubmissionsRow from "./host_submissions_table";
 import InterestRow from "./interest_table";
+import MentorLogosRow from "./mentor_logos_table";
 import MentorPortfoliosRow from "./mentor_portfolios_table";
 import MentorRecommendationsRow from "./mentor_recommendations_table";
 import MentorSettingsRow from "./mentor_settings_table";
@@ -134,6 +141,7 @@ import MyAccountRow from "./my_account_table";
 import MyApplicationsRow from "./my_applications_table";
 import MyBookingsRow from "./my_bookings_table";
 import MyCallSignalsRow from "./my_call_signals_table";
+import MyDirectChatsRow from "./my_direct_chats_table";
 import MyDraftsRow from "./my_drafts_table";
 import MyMailDecisionsRow from "./my_mail_decisions_table";
 import MyMessagesRow from "./my_messages_table";
@@ -144,6 +152,7 @@ import MyRequestsRow from "./my_requests_table";
 import MyResumeRow from "./my_resume_table";
 import MySavedRow from "./my_saved_table";
 import MySubmissionsRow from "./my_submissions_table";
+import MyWeeklyHoursRow from "./my_weekly_hours_table";
 import PostsRow from "./posts_table";
 import ProfessorsRow from "./professors_table";
 import ProfileInterestRow from "./profile_interest_table";
@@ -201,6 +210,23 @@ const tablesSchema = __schema({
       { name: 'competition_id_key', constraint: 'unique', columns: ['id'] },
     ],
   }, CompetitionRow),
+  competitionJudge: __table({
+    name: 'competition_judge',
+    indexes: [
+      { accessor: 'competition_id', name: 'competition_judge_competition_id_idx_btree', algorithm: 'btree', columns: [
+        'competitionId',
+      ] },
+      { accessor: 'id', name: 'competition_judge_id_idx_btree', algorithm: 'btree', columns: [
+        'id',
+      ] },
+      { accessor: 'judge_id', name: 'competition_judge_judge_id_idx_btree', algorithm: 'btree', columns: [
+        'judgeId',
+      ] },
+    ],
+    constraints: [
+      { name: 'competition_judge_id_key', constraint: 'unique', columns: ['id'] },
+    ],
+  }, CompetitionJudgeRow),
   externship: __table({
     name: 'externship',
     indexes: [
@@ -356,6 +382,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, HostSubmissionsRow),
+  mentorLogos: __table({
+    name: 'mentor_logos',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MentorLogosRow),
   mentorPortfolios: __table({
     name: 'mentor_portfolios',
     indexes: [
@@ -398,6 +431,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, MyCallSignalsRow),
+  myDirectChats: __table({
+    name: 'my_direct_chats',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyDirectChatsRow),
   myDrafts: __table({
     name: 'my_drafts',
     indexes: [
@@ -468,6 +508,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, MySubmissionsRow),
+  myWeeklyHours: __table({
+    name: 'my_weekly_hours',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyWeeklyHoursRow),
   posts: __table({
     name: 'posts',
     indexes: [
@@ -548,6 +595,7 @@ const reducersSchema = __reducers(
   __reducerSchema("close_externship", CloseExternshipReducer),
   __reducerSchema("complete_booking", CompleteBookingReducer),
   __reducerSchema("create_competition", CreateCompetitionReducer),
+  __reducerSchema("create_judged_competition", CreateJudgedCompetitionReducer),
   __reducerSchema("create_post", CreatePostReducer),
   __reducerSchema("create_reply", CreateReplyReducer),
   __reducerSchema("decide_application", DecideApplicationReducer),
@@ -565,6 +613,7 @@ const reducersSchema = __reducers(
   __reducerSchema("logout_others", LogoutOthersReducer),
   __reducerSchema("mark_draft_opened", MarkDraftOpenedReducer),
   __reducerSchema("post_externship", PostExternshipReducer),
+  __reducerSchema("publish_hours", PublishHoursReducer),
   __reducerSchema("register", RegisterReducer),
   __reducerSchema("register_entry", RegisterEntryReducer),
   __reducerSchema("reject_outreach", RejectOutreachReducer),
@@ -578,9 +627,12 @@ const reducersSchema = __reducers(
   __reducerSchema("save_notes", SaveNotesReducer),
   __reducerSchema("save_resume", SaveResumeReducer),
   __reducerSchema("score_submission", ScoreSubmissionReducer),
+  __reducerSchema("send_direct", SendDirectReducer),
   __reducerSchema("send_message", SendMessageReducer),
   __reducerSchema("send_request", SendRequestReducer),
   __reducerSchema("send_signal", SendSignalReducer),
+  __reducerSchema("set_judge", SetJudgeReducer),
+  __reducerSchema("set_mentor_logo", SetMentorLogoReducer),
   __reducerSchema("set_mentor_settings", SetMentorSettingsReducer),
   __reducerSchema("set_photo", SetPhotoReducer),
   __reducerSchema("set_saved", SetSavedReducer),
@@ -605,6 +657,8 @@ type __SchemaWithTableAccessorAliases = Omit<typeof tablesSchema.schemaType, "ta
   tables: typeof tablesSchema.schemaType.tables & {
     /** @deprecated Use `availabilitySlot` instead. This alias will be removed in the next major version. */
     readonly "availability_slot": Omit<typeof tablesSchema.schemaType.tables["availabilitySlot"], "accessorName"> & { readonly accessorName: "availability_slot" };
+    /** @deprecated Use `competitionJudge` instead. This alias will be removed in the next major version. */
+    readonly "competition_judge": Omit<typeof tablesSchema.schemaType.tables["competitionJudge"], "accessorName"> & { readonly accessorName: "competition_judge" };
     /** @deprecated Use `mentorSettings` instead. This alias will be removed in the next major version. */
     readonly "mentor_settings": Omit<typeof tablesSchema.schemaType.tables["mentorSettings"], "accessorName"> & { readonly accessorName: "mentor_settings" };
     /** @deprecated Use `profileInterest` instead. This alias will be removed in the next major version. */
@@ -631,6 +685,8 @@ type __SchemaWithTableAccessorAliases = Omit<typeof tablesSchema.schemaType, "ta
     readonly "faculty_sources": Omit<typeof tablesSchema.schemaType.tables["facultySources"], "accessorName"> & { readonly accessorName: "faculty_sources" };
     /** @deprecated Use `hostSubmissions` instead. This alias will be removed in the next major version. */
     readonly "host_submissions": Omit<typeof tablesSchema.schemaType.tables["hostSubmissions"], "accessorName"> & { readonly accessorName: "host_submissions" };
+    /** @deprecated Use `mentorLogos` instead. This alias will be removed in the next major version. */
+    readonly "mentor_logos": Omit<typeof tablesSchema.schemaType.tables["mentorLogos"], "accessorName"> & { readonly accessorName: "mentor_logos" };
     /** @deprecated Use `mentorPortfolios` instead. This alias will be removed in the next major version. */
     readonly "mentor_portfolios": Omit<typeof tablesSchema.schemaType.tables["mentorPortfolios"], "accessorName"> & { readonly accessorName: "mentor_portfolios" };
     /** @deprecated Use `mentorRecommendations` instead. This alias will be removed in the next major version. */
@@ -643,6 +699,8 @@ type __SchemaWithTableAccessorAliases = Omit<typeof tablesSchema.schemaType, "ta
     readonly "my_bookings": Omit<typeof tablesSchema.schemaType.tables["myBookings"], "accessorName"> & { readonly accessorName: "my_bookings" };
     /** @deprecated Use `myCallSignals` instead. This alias will be removed in the next major version. */
     readonly "my_call_signals": Omit<typeof tablesSchema.schemaType.tables["myCallSignals"], "accessorName"> & { readonly accessorName: "my_call_signals" };
+    /** @deprecated Use `myDirectChats` instead. This alias will be removed in the next major version. */
+    readonly "my_direct_chats": Omit<typeof tablesSchema.schemaType.tables["myDirectChats"], "accessorName"> & { readonly accessorName: "my_direct_chats" };
     /** @deprecated Use `myDrafts` instead. This alias will be removed in the next major version. */
     readonly "my_drafts": Omit<typeof tablesSchema.schemaType.tables["myDrafts"], "accessorName"> & { readonly accessorName: "my_drafts" };
     /** @deprecated Use `myMailDecisions` instead. This alias will be removed in the next major version. */
@@ -663,6 +721,8 @@ type __SchemaWithTableAccessorAliases = Omit<typeof tablesSchema.schemaType, "ta
     readonly "my_saved": Omit<typeof tablesSchema.schemaType.tables["mySaved"], "accessorName"> & { readonly accessorName: "my_saved" };
     /** @deprecated Use `mySubmissions` instead. This alias will be removed in the next major version. */
     readonly "my_submissions": Omit<typeof tablesSchema.schemaType.tables["mySubmissions"], "accessorName"> & { readonly accessorName: "my_submissions" };
+    /** @deprecated Use `myWeeklyHours` instead. This alias will be removed in the next major version. */
+    readonly "my_weekly_hours": Omit<typeof tablesSchema.schemaType.tables["myWeeklyHours"], "accessorName"> & { readonly accessorName: "my_weekly_hours" };
     /** @deprecated Use `quizPrompts` instead. This alias will be removed in the next major version. */
     readonly "quiz_prompts": Omit<typeof tablesSchema.schemaType.tables["quizPrompts"], "accessorName"> & { readonly accessorName: "quiz_prompts" };
     /** @deprecated Use `visibleProfileDetails` instead. This alias will be removed in the next major version. */
@@ -688,6 +748,7 @@ const REMOTE_MODULE = {
 
 const tableAccessorAliases = {
   "availability_slot": "availabilitySlot",
+  "competition_judge": "competitionJudge",
   "mentor_settings": "mentorSettings",
   "profile_interest": "profileInterest",
   "track_module": "trackModule",
@@ -701,12 +762,14 @@ const tableAccessorAliases = {
   "company_applications": "companyApplications",
   "faculty_sources": "facultySources",
   "host_submissions": "hostSubmissions",
+  "mentor_logos": "mentorLogos",
   "mentor_portfolios": "mentorPortfolios",
   "mentor_recommendations": "mentorRecommendations",
   "my_account": "myAccount",
   "my_applications": "myApplications",
   "my_bookings": "myBookings",
   "my_call_signals": "myCallSignals",
+  "my_direct_chats": "myDirectChats",
   "my_drafts": "myDrafts",
   "my_mail_decisions": "myMailDecisions",
   "my_messages": "myMessages",
@@ -717,6 +780,7 @@ const tableAccessorAliases = {
   "my_resume": "myResume",
   "my_saved": "mySaved",
   "my_submissions": "mySubmissions",
+  "my_weekly_hours": "myWeeklyHours",
   "quiz_prompts": "quizPrompts",
   "visible_profile_details": "visibleProfileDetails",
   "visible_reviews": "visibleReviews",
@@ -744,6 +808,8 @@ type __TablesBase = __QueryBuilder<typeof tablesSchema.schemaType>;
 export type Tables = __TablesBase & {
   /** @deprecated Use `availabilitySlot` instead. This alias will be removed in the next major version. */
   readonly "availability_slot": __TablesBase["availabilitySlot"];
+  /** @deprecated Use `competitionJudge` instead. This alias will be removed in the next major version. */
+  readonly "competition_judge": __TablesBase["competitionJudge"];
   /** @deprecated Use `mentorSettings` instead. This alias will be removed in the next major version. */
   readonly "mentor_settings": __TablesBase["mentorSettings"];
   /** @deprecated Use `profileInterest` instead. This alias will be removed in the next major version. */
@@ -770,6 +836,8 @@ export type Tables = __TablesBase & {
   readonly "faculty_sources": __TablesBase["facultySources"];
   /** @deprecated Use `hostSubmissions` instead. This alias will be removed in the next major version. */
   readonly "host_submissions": __TablesBase["hostSubmissions"];
+  /** @deprecated Use `mentorLogos` instead. This alias will be removed in the next major version. */
+  readonly "mentor_logos": __TablesBase["mentorLogos"];
   /** @deprecated Use `mentorPortfolios` instead. This alias will be removed in the next major version. */
   readonly "mentor_portfolios": __TablesBase["mentorPortfolios"];
   /** @deprecated Use `mentorRecommendations` instead. This alias will be removed in the next major version. */
@@ -782,6 +850,8 @@ export type Tables = __TablesBase & {
   readonly "my_bookings": __TablesBase["myBookings"];
   /** @deprecated Use `myCallSignals` instead. This alias will be removed in the next major version. */
   readonly "my_call_signals": __TablesBase["myCallSignals"];
+  /** @deprecated Use `myDirectChats` instead. This alias will be removed in the next major version. */
+  readonly "my_direct_chats": __TablesBase["myDirectChats"];
   /** @deprecated Use `myDrafts` instead. This alias will be removed in the next major version. */
   readonly "my_drafts": __TablesBase["myDrafts"];
   /** @deprecated Use `myMailDecisions` instead. This alias will be removed in the next major version. */
@@ -802,6 +872,8 @@ export type Tables = __TablesBase & {
   readonly "my_saved": __TablesBase["mySaved"];
   /** @deprecated Use `mySubmissions` instead. This alias will be removed in the next major version. */
   readonly "my_submissions": __TablesBase["mySubmissions"];
+  /** @deprecated Use `myWeeklyHours` instead. This alias will be removed in the next major version. */
+  readonly "my_weekly_hours": __TablesBase["myWeeklyHours"];
   /** @deprecated Use `quizPrompts` instead. This alias will be removed in the next major version. */
   readonly "quiz_prompts": __TablesBase["quizPrompts"];
   /** @deprecated Use `visibleProfileDetails` instead. This alias will be removed in the next major version. */

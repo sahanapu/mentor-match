@@ -1,5 +1,7 @@
-import { useSyncExternalStore } from "react";
-import { centerSlugs } from "../places";
+import { useEffect, useSyncExternalStore } from "react";
+import { asMember, useLive } from "./live";
+import { counts, levelFor } from "./progress";
+import { centerSlugs, places } from "../places";
 export const objectives = [
   [
     ["Visit Mentorship Hall", ""],
@@ -68,4 +70,37 @@ export function record(id: bigint, name: string, keys: string[]) {
     window.dispatchEvent(new Event("atria-progress"));
   }
   return changed;
+}
+
+export function useObjective(index: number, action: number) {
+  const live = useLive();
+  const id = live.me?.id;
+  const done = useRecord(id, "objectives");
+  useEffect(() => {
+    if (
+      action < 0 ||
+      id === undefined ||
+      !live.profile?.onboarded ||
+      done[index + "-" + action]
+    )
+      return;
+    const member = asMember(live);
+    if (!member || !record(id, "objectives", [index + "-" + action])) return;
+    const earned = counts(member)[index];
+    const before = objectives[index].filter(
+      (_, j) => done[index + "-" + j],
+    ).length;
+    const upgraded =
+      levelFor(Math.max(earned, before + 1)) >
+      levelFor(Math.max(earned, before));
+    window.dispatchEvent(
+      new CustomEvent("atria-award", {
+        detail: {
+          label: objectives[index][action][0],
+          building: places[index],
+          upgraded,
+        },
+      }),
+    );
+  }, [index, action, id, live, done]);
 }

@@ -26,6 +26,7 @@ pub mod drafts;
 pub mod externships;
 pub mod forum;
 pub mod matching;
+mod moderation;
 pub mod notify;
 pub mod outreach;
 pub mod profiles;
@@ -42,8 +43,9 @@ mod tests;
 /// Settings passed in at publish time, never committed. See README, "Server settings".
 #[spacetimedb::env]
 pub struct Env {
-    /// The account that registers with this email becomes the first admin.
+    /// Reserved address for verified provider or password setup.
     pub ADMIN_EMAIL: Option<String>,
+    pub ADMIN_SETUP_HASH: Option<String>,
     /// Daily.co key for backup video rooms.
     pub DAILY_API_KEY: Option<String>,
     /// Resend key for email notifications, and the address they come from.

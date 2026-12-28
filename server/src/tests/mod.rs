@@ -50,6 +50,9 @@ impl World {
             1_799_150_400_000_000,
         ));
         ctx.set_env("ADMIN_EMAIL", "admin@example.com").unwrap();
+        static SETUP: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+        let hash = SETUP.get_or_init(|| ctx.with_reducer_tx(person("setup"), |tx| crate::auth::hash_password(tx, PASSWORD)).unwrap());
+        ctx.set_env("ADMIN_SETUP_HASH", hash.as_str()).unwrap();
         World { ctx }
     }
 

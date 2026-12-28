@@ -2,10 +2,10 @@
 
 use crate::admin::{audit, content_of, resolve_flags, TargetKind};
 use crate::auth::{end_sessions, password_matches, require_role, require_user, user_account};
-use crate::booking::{availability_slot, booking, free_slot, mentor_settings};
+use crate::booking::{availability_slot, booking, free_slot, mentor_settings, weekly_hours};
 use crate::calls::call_signal;
 use crate::chat::message;
-use crate::competitions::{competition, submission};
+use crate::competitions::{competition, competition_judge, submission};
 use crate::curriculum::{badge, quiz_attempt, quiz_question, track, track_module};
 use crate::directory::mentor_invite;
 use crate::drafts::draft_use;
@@ -15,7 +15,9 @@ use crate::notify::email_sent;
 use crate::outreach::{
     mail_decision, outreach_draft, outreach_review, professor, saved_person, PersonKind,
 };
-use crate::profiles::{mentor_portfolio, profile, profile_detail, remove_tags, resume};
+use crate::profiles::{
+    mentor_logo, mentor_portfolio, profile, profile_detail, remove_tags, resume,
+};
 use crate::providers::provider_login;
 use crate::recovery::password_reset;
 use crate::requests::mentor_request;
@@ -150,6 +152,7 @@ fn remove_person(ctx: &ReducerContext, user_id: u64) {
     }
     ctx.db.availability_slot().mentor_id().delete(user_id);
     ctx.db.mentor_settings().user_id().delete(user_id);
+    ctx.db.weekly_hours().mentor_id().delete(user_id);
 
     let hosted = ctx.db.competition().host_id().filter(user_id);
     for contest in hosted.collect::<Vec<_>>() {
@@ -179,6 +182,19 @@ fn remove_person(ctx: &ReducerContext, user_id: u64) {
     ctx.db.resume().user_id().delete(user_id);
     remove_tags(ctx, user_id);
     ctx.db.mentor_portfolio().mentor_id().delete(user_id);
+    use crate::chat::{direct_chat, DIRECT};
+    for chat in ctx
+        .db
+        .direct_chat()
+        .student_id()
+        .filter(user_id)
+        .chain(ctx.db.direct_chat().mentor_id().filter(user_id))
+    {
+        ctx.db.message().request_id().delete(DIRECT | chat.id);
+        ctx.db.direct_chat().id().delete(chat.id);
+    }
+    ctx.db.competition_judge().judge_id().delete(user_id);
+    ctx.db.mentor_logo().mentor_id().delete(user_id);
     ctx.db.profile_detail().user_id().delete(user_id);
     ctx.db.profile().user_id().delete(user_id);
     ctx.db.mentor_invite().user_id().delete(user_id);
@@ -219,6 +235,7 @@ fn remove_mentorship(ctx: &ReducerContext, request_id: u64) {
 
 fn remove_competition(ctx: &ReducerContext, id: u64) {
     ctx.db.submission().competition_id().delete(id);
+    ctx.db.competition_judge().competition_id().delete(id);
     ctx.db.competition().id().delete(id);
 }
 

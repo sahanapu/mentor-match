@@ -71,7 +71,7 @@ fn photo(value: &str) -> Result<String, String> {
 fn import_mentor(ctx: &ReducerContext, row: &MentorRow) -> Result<(), String> {
     let email = check::email(&row.email)?;
     let name = check::text("Name", &row.name, 1, 60)?;
-    let code = check::text("Invite code", &row.invite_code, 24, 128)?;
+    let code = check::bounded("Invite code", &row.invite_code, 24, 128)?;
     let photo_url = photo(&row.photo_url)?;
     let account = create_account(
         ctx,

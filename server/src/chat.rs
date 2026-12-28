@@ -52,6 +52,85 @@ pub fn my_messages(ctx: &ViewContext) -> Vec<Message> {
     };
     requests_of(ctx, me.id)
         .into_iter()
-        .flat_map(|request| ctx.db.message().request_id().filter(request.id))
+        .map(|r| r.id)
+        .chain(my_direct_chats(ctx).into_iter().map(|c| DIRECT | c.id))
+        .flat_map(|id| ctx.db.message().request_id().filter(id))
         .collect()
+}
+
+// Direct chats have their own participant list. The high bit separates their
+// message keys from auto-incremented mentorship request IDs.
+pub const DIRECT: u64 = 1 << 63;
+#[spacetimedb::table(accessor = direct_chat)]
+pub struct DirectChat {
+    #[primary_key]
+    #[auto_inc]
+    pub id: u64,
+    #[index(btree)]
+    pub student_id: u64,
+    #[index(btree)]
+    pub mentor_id: u64,
+}
+
+#[spacetimedb::view(accessor = my_direct_chats, public)]
+pub fn my_direct_chats(ctx: &ViewContext) -> Vec<DirectChat> {
+    let Some(me) = viewer(ctx) else { return vec![] };
+    ctx.db
+        .direct_chat()
+        .student_id()
+        .filter(me.id)
+        .chain(ctx.db.direct_chat().mentor_id().filter(me.id))
+        .collect()
+}
+
+#[spacetimedb::reducer]
+pub fn send_direct(ctx: &ReducerContext, recipient_id: u64, body: String) -> Result<(), String> {
+    use crate::auth::{require_ready, user_account, AccountStatus};
+    use crate::profiles::profile;
+    use crate::Role;
+    let me = require_ready(ctx, &[Role::Student, Role::Mentor])?;
+    let (student_id, mentor_id, role) = if me.role == Role::Student {
+        (me.id, recipient_id, Role::Mentor)
+    } else {
+        (recipient_id, me.id, Role::Student)
+    };
+    if !ctx
+        .db
+        .user_account()
+        .id()
+        .find(recipient_id)
+        .is_some_and(|u| u.role == role && u.status == AccountStatus::Active)
+        || !ctx
+            .db
+            .profile()
+            .user_id()
+            .find(recipient_id)
+            .is_some_and(|p| p.onboarded)
+    {
+        return Err("This member is unavailable.".into());
+    }
+    let body = check::text("Message", &body, 1, 2000)?;
+    let existing = ctx
+        .db
+        .direct_chat()
+        .student_id()
+        .filter(student_id)
+        .find(|c| c.mentor_id == mentor_id);
+    let chat = match existing {
+        Some(row) => row,
+        None if me.role == Role::Student => ctx.db.direct_chat().insert(DirectChat {
+            id: 0,
+            student_id,
+            mentor_id,
+        }),
+        None => return Err("Students start direct conversations.".into()),
+    };
+    ctx.db.message().insert(Message {
+        id: 0,
+        request_id: DIRECT | chat.id,
+        sender_id: me.id,
+        body,
+        sent_at: ctx.timestamp,
+    });
+    Ok(())
 }

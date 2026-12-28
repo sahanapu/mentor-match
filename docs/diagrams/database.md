@@ -1,6 +1,6 @@
 # Database Diagram (Conceptual Model): MentorshipMatch
 
-Every table, its key fields, and how tables relate. Source: `docs/prd.md` §3.
+Every table, its key fields, and how tables relate. See the [field inventory](schema.md) for Rust types, keys and source links.
 Update this file in the same pull request as any schema change.
 
 PK = primary key (unique id for each row). FK = foreign key (points to another table's id). UK = unique.
@@ -8,6 +8,13 @@ Every user (student, mentor, company, admin) is one row in `USER_ACCOUNT`; the `
 
 ```mermaid
 erDiagram
+  USER_ACCOUNT ||--o| MENTOR_LOGO : "uploads company logo"
+  USER_ACCOUNT ||--o| MENTOR_PORTFOLIO : "describes experience"
+  PROFESSOR ||--o| FACULTY_SOURCE : "has portrait and website"
+  OUTREACH_DRAFT ||--o| OUTREACH_REVIEW : "review status"
+  OUTREACH_DRAFT ||--o| MAIL_DECISION : "delivery status"
+  USER_ACCOUNT ||--o{ OUTREACH_REVIEW : "requests review"
+  USER_ACCOUNT ||--o{ MAIL_DECISION : "receives decision"
   %% Accounts and profiles
   USER_ACCOUNT ||--o{ LOGIN_SESSION : "signs in with"
   USER_ACCOUNT ||--o{ PROVIDER_LOGIN : "links Google or Apple"
@@ -19,13 +26,19 @@ erDiagram
   USER_ACCOUNT ||--o| MENTOR_SETTINGS : "mentor has"
   PROFILE ||--o{ PROFILE_INTEREST : "lists"
   INTEREST ||--o{ PROFILE_INTEREST : "appears in"
+  USER_ACCOUNT ||--o| WEEKLY_HOURS : "sets"
   USER_ACCOUNT ||--o{ AVAILABILITY_SLOT : "mentor offers"
 
   %% Matching, requests and sessions
   USER_ACCOUNT ||--o{ MENTOR_REQUEST : "student sends"
   USER_ACCOUNT ||--o{ MENTOR_REQUEST : "mentor receives"
   USER_ACCOUNT ||--o{ DRAFT_USE : "student uses AI drafts"
-  MENTOR_REQUEST ||--o{ MESSAGE : "has thread"
+  MENTOR_REQUEST |o--o{ MESSAGE : "has mentorship thread"
+  DIRECT_CHAT |o--o{ MESSAGE : "has direct thread"
+  USER_ACCOUNT ||--o{ DIRECT_CHAT : "student"
+  USER_ACCOUNT ||--o{ DIRECT_CHAT : "mentor"
+  USER_ACCOUNT ||--o{ COMPETITION_JUDGE : "judges"
+  COMPETITION ||--o{ COMPETITION_JUDGE : "assigns"
   USER_ACCOUNT ||--o{ MESSAGE : "sends"
   MENTOR_REQUEST ||--o{ BOOKING : "leads to"
   AVAILABILITY_SLOT ||--o{ BOOKING : "booked as (one active)"
@@ -59,6 +72,34 @@ erDiagram
   USER_ACCOUNT ||--o{ QUIZ_ATTEMPT : "student takes"
   USER_ACCOUNT ||--o{ BADGE : "earns"
 
+  OUTREACH_REVIEW {
+    u64 draft_id PK, FK
+    u64 student_id FK
+    bool sent
+  }
+  MAIL_DECISION {
+    u64 draft_id PK, FK
+    u64 student_id FK
+    String reason
+    bool sending
+    Timestamp updated
+  }
+  MENTOR_LOGO {
+    u64 mentor_id PK, FK
+    string image
+  }
+  MENTOR_PORTFOLIO {
+    u64 mentor_id PK, FK
+    String mentoring_style
+    String work_history
+    String publications
+    u8 years_experience
+  }
+  FACULTY_SOURCE {
+    u64 professor_id PK, FK
+    String portrait
+    String website
+  }
   USER_ACCOUNT {
     u64 id PK
     string email UK
@@ -141,6 +182,15 @@ erDiagram
     bool accepting
     u8 max_open_requests
   }
+  WEEKLY_HOURS {
+    u64 mentor_id PK, FK
+    HoursRange[] ranges
+    u16 duration
+    u8 weeks
+    string zone
+    u64[] slot_ids
+    u64 revision
+  }
   AVAILABILITY_SLOT {
     u64 id PK
     u64 mentor_id FK
@@ -186,6 +236,16 @@ erDiagram
     enum kind "Join, Offer, Answer, Ice"
     string payload "JSON for WebRTC"
     timestamp sent_at
+  }
+  DIRECT_CHAT {
+    u64 id PK
+    u64 student_id FK
+    u64 mentor_id FK
+  }
+  COMPETITION_JUDGE {
+    u64 id PK
+    u64 competition_id FK
+    u64 judge_id FK
   }
   MESSAGE {
     u64 id PK
@@ -374,6 +434,9 @@ erDiagram
 ```
 
 ## Notes
+
+- Direct chats use the high bit of MESSAGE.request_id to distinguish a direct chat ID from a mentorship request ID. The server checks both participants. Built-in forum starters use reserved reply parent IDs 9000000000000001 through 9000000000000010.
+- Assigned mentors share a competition evaluation with the host. The host manages assignments, invitations and closing.
 
 - **One account table for everyone.** Students, mentors, companies and admins are all rows in `USER_ACCOUNT`, told apart by `role`. That's why most lines start at `USER_ACCOUNT`.
 - **Public vs private.** Browsers can read a table directly only when it is marked public in the Rust code. Everything about a person is private and goes through views. The `profiles` view shows the safe fields to signed-in members. Bio and career goals are in `PROFILE_DETAIL`, and a view shows them only when the owner made them Public, or to a mentor the student is asking or working with. Nobody else can read a `RESUME`.

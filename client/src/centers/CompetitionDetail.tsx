@@ -14,6 +14,7 @@ import { Problem } from "../ui/Problem";
 import { Report } from "../ui/Report";
 import { prizeText } from "./CompetitionCenter";
 import { HostPanel } from "./HostPanel";
+import { PrizePodium, readPrizes } from "./CompetitionPrizes";
 import { Poster } from "./Poster";
 
 export function CompetitionDetail({ contest }: { contest: Competition }) {
@@ -50,7 +51,16 @@ export function CompetitionDetail({ contest }: { contest: Competition }) {
           <p>Submit once with a public HTTPS link and a short description.</p>
           <h2>Judging and prize</h2>
           <p>{contest.judging}</p>
-          <p>{contest.prizeText}</p>
+          <p>
+            Judges ·{" "}
+            {[
+              host,
+              ...live.judges
+                .filter((j) => j.competitionId === contest.id)
+                .map((j) => live.nameOf(j.judgeId)),
+            ].join(", ")}
+          </p>
+          <PrizePodium prizes={readPrizes(contest.prizeText)} />
           {contest.spots > 0 && (
             <p>
               {host} will invite up to {contest.spots}{" "}

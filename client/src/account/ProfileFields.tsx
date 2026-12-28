@@ -67,10 +67,16 @@ export function AboutFields({ form, role }: Props) {
         </>
       )}
       <label>
-        {student ? "About you" : "Bio"}
+        {student ? "About you" : role === "Mentor" ? "About me" : "Bio"}
         <textarea
           rows={3}
           maxLength={1000}
+          placeholder={
+            role === "Mentor"
+              ? "What do you work on? What could a student bring to your first meeting?"
+              : undefined
+          }
+          aria-label={role === "Mentor" ? "About me" : undefined}
           value={draft.bio}
           required={!student}
           onChange={(e) => set({ bio: e.target.value })}

@@ -48,3 +48,9 @@ MLA citations for the entries above:
 - "Database-backed mentor profile with portrait cutout and match graphs" prompt. Codex, OpenAI. Profile UI, local portrait processing and portfolio schema. Review pending.
 - "Refine mentor typography, iridescence, match visualization and availability" prompt. Codex, OpenAI. Profile styling, radar and calendar. Review pending.
 - "Refine mentor profile experience, reviews, calendar and mentorship cards" prompt. Codex and OpenAI ImageGen. Profile presentation and mentorship card photography. Review pending.
+
+- 27 Dec. 2026. OpenAI Codex (GPT-6). Dashboard and hall layout, navigation, chat popup, V04 review, text moderation, admin registration safeguards, résumé request shortcut, tests and schema documentation. Team review and sign-off pending.
+
+- 28 Dec. 2026. OpenAI Codex (GPT-6). Mentor dashboard, charts, review stars, sidebar, weekly hours editor, booking logic, schema updates and local tests. Team review and sign-off pending.
+
+- 28 Dec. 2026. OpenAI Codex (GPT-6). Mentor workflows, local database migration, inbox search, availability, meeting controls and competition prize previews. Team review and sign-off pending.

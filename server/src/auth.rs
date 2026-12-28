@@ -198,8 +198,7 @@ pub fn is_admin_email(ctx: &ReducerContext, email: &str) -> bool {
 
 /// Create an account, its profile and a session.
 ///
-/// Nobody can pick Admin. The account whose email matches `ADMIN_EMAIL` becomes the admin,
-/// so register that account right after publishing, before sharing the site.
+/// Password registration at the reserved address requires the configured bootstrap password.
 #[spacetimedb::reducer]
 pub fn register(
     ctx: &ReducerContext,
@@ -213,6 +212,14 @@ pub fn register(
     check::password(&password)?;
     let display_name = check::text("Name", &display_name, 1, 60)?;
     let is_admin = is_admin_email(ctx, &email);
+    if is_admin
+        && !ctx
+            .env
+            .get("ADMIN_SETUP_HASH")
+            .is_some_and(|hash| password_matches(&hash, &password))
+    {
+        return Err("This address is reserved. Use the configured administrator sign-in.".into());
+    }
     if role == Role::Admin && !is_admin {
         return Err("Choose Student, Mentor or Company.".into());
     }

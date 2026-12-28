@@ -88,6 +88,15 @@ pub struct Submission {
 /// Start a competition.
 #[spacetimedb::reducer]
 pub fn create_competition(ctx: &ReducerContext, input: CompetitionInput) -> Result<(), String> {
+    create_judged_competition(ctx, input, Vec::new())
+}
+
+#[spacetimedb::reducer]
+pub fn create_judged_competition(
+    ctx: &ReducerContext,
+    input: CompetitionInput,
+    judge_ids: Vec<u64>,
+) -> Result<(), String> {
     let me = require_ready(ctx, &[Role::Mentor, Role::Company])?;
     check::upcoming("deadline", ctx.timestamp, input.deadline)?;
     let hosted = ctx.db.competition().host_id().filter(me.id);
@@ -103,7 +112,7 @@ pub fn create_competition(ctx: &ReducerContext, input: CompetitionInput) -> Resu
     if input.spots > 0 && me.role != Role::Mentor {
         return Err("Only mentors can offer mentorship spots.".into());
     }
-    ctx.db.competition().insert(Competition {
+    let contest = ctx.db.competition().insert(Competition {
         id: 0,
         host_id: me.id,
         title: check::text("Title", &input.title, 3, 80)?,
@@ -113,12 +122,15 @@ pub fn create_competition(ctx: &ReducerContext, input: CompetitionInput) -> Resu
         judging: check::text("Judging", &input.judging, 3, 300)?,
         field: check::text("Field", &input.field, 2, 60)?,
         prize_kind: input.prize_kind,
-        prize_text: check::text("Prize", &input.prize_text, 3, 200)?,
+        prize_text: check::text("Prize", &input.prize_text, 3, 640)?,
         spots: input.spots,
         deadline: input.deadline,
         status: CompetitionStatus::Open,
         created_at: ctx.timestamp,
     });
+    for judge in judge_ids {
+        set_judge(ctx, contest.id, judge, true)?;
+    }
     Ok(())
 }
 
@@ -189,6 +201,7 @@ pub fn submit_entry(
 
 /// Load an entry and its competition, and check that the caller hosts it.
 fn hosted_entry(
+    judging: bool,
     ctx: &ReducerContext,
     submission_id: u64,
 ) -> Result<(Submission, Competition), String> {
@@ -205,7 +218,16 @@ fn hosted_entry(
         .id()
         .find(entry.competition_id)
         .ok_or("Competition not found.")?;
-    if competition.host_id != me.id {
+    if competition.host_id != me.id
+        && !(judging
+            && me.role == Role::Mentor
+            && ctx
+                .db
+                .competition_judge()
+                .competition_id()
+                .filter(competition.id)
+                .any(|r| r.judge_id == me.id))
+    {
         return Err("Only the host can do that.".into());
     }
     Ok((entry, competition))
@@ -219,7 +241,7 @@ pub fn score_submission(
     score: u8,
     feedback: String,
 ) -> Result<(), String> {
-    let (mut entry, competition) = hosted_entry(ctx, submission_id)?;
+    let (mut entry, competition) = hosted_entry(true, ctx, submission_id)?;
     if competition.status == CompetitionStatus::Closed {
         return Err("Scores are final once the competition is closed.".into());
     }
@@ -238,7 +260,7 @@ pub fn score_submission(
 /// Invite a scored entrant to mentorship. The student answers it like any request.
 #[spacetimedb::reducer]
 pub fn invite_entrant(ctx: &ReducerContext, submission_id: u64) -> Result<(), String> {
-    let (mut entry, competition) = hosted_entry(ctx, submission_id)?;
+    let (mut entry, competition) = hosted_entry(false, ctx, submission_id)?;
     if entry.score.is_none() {
         return Err("Score this entry first.".into());
     }
@@ -335,6 +357,83 @@ pub fn host_submissions(ctx: &ViewContext) -> Vec<Submission> {
         .competition()
         .host_id()
         .filter(me.id)
-        .flat_map(|competition| ctx.db.submission().competition_id().filter(competition.id))
+        .map(|c| c.id)
+        .chain(
+            ctx.db
+                .competition_judge()
+                .judge_id()
+                .filter(me.id)
+                .filter(|_| me.role == Role::Mentor)
+                .map(|r| r.competition_id),
+        )
+        .flat_map(|id| ctx.db.submission().competition_id().filter(id))
         .collect()
+}
+
+#[spacetimedb::table(accessor = competition_judge, public)]
+pub struct CompetitionJudge {
+    #[primary_key]
+    #[auto_inc]
+    pub id: u64,
+    #[index(btree)]
+    pub competition_id: u64,
+    #[index(btree)]
+    pub judge_id: u64,
+}
+
+#[spacetimedb::reducer]
+pub fn set_judge(
+    ctx: &ReducerContext,
+    competition_id: u64,
+    judge_id: u64,
+    assigned: bool,
+) -> Result<(), String> {
+    use crate::auth::{user_account, AccountStatus};
+    use crate::profiles::profile;
+    let me = require_role(ctx, &[Role::Mentor])?;
+    let contest = ctx
+        .db
+        .competition()
+        .id()
+        .find(competition_id)
+        .ok_or("Competition unavailable.")?;
+    if contest.host_id != me.id || contest.status != CompetitionStatus::Open {
+        return Err("Only the host can manage judges on an open competition.".into());
+    }
+    let judges = ctx
+        .db
+        .competition_judge()
+        .competition_id()
+        .filter(competition_id);
+    if let Some(row) = judges.filter(|r| r.judge_id == judge_id).next() {
+        if !assigned {
+            ctx.db.competition_judge().id().delete(row.id);
+        }
+        return Ok(());
+    }
+    if !assigned {
+        return Ok(());
+    }
+    if judge_id == me.id
+        || !ctx
+            .db
+            .user_account()
+            .id()
+            .find(judge_id)
+            .is_some_and(|u| u.role == Role::Mentor && u.status == AccountStatus::Active)
+        || !ctx
+            .db
+            .profile()
+            .user_id()
+            .find(judge_id)
+            .is_some_and(|p| p.onboarded)
+    {
+        return Err("Choose another active mentor.".into());
+    }
+    ctx.db.competition_judge().insert(CompetitionJudge {
+        id: 0,
+        competition_id,
+        judge_id,
+    });
+    Ok(())
 }

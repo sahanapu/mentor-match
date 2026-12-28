@@ -24,10 +24,12 @@ import {
 export function SessionPage({
   booking: b,
   fresh,
+  mentorDashboard = false,
 }: {
   booking: Booking;
   /** True right after booking it. */
   fresh: boolean;
+  mentorDashboard?: boolean;
 }) {
   const live = useMember();
   const now = useNow();
@@ -56,7 +58,7 @@ export function SessionPage({
   }, [b.topic]);
   return (
     <>
-      <Go className="crumb" to={{}}>
+      <Go className="crumb" to={mentorDashboard ? { tab: "meetings" } : {}}>
         All meetings
       </Go>
       {fresh && (status === "Scheduled" || status === "Proposed") && (
@@ -137,7 +139,11 @@ export function SessionPage({
           )}
           <a
             className="textLink"
-            href={"/centers/mentorship?with=" + b.requestId}
+            href={
+              mentorDashboard
+                ? "/dashboard?tab=messages&with=" + b.requestId
+                : "/centers/mentorship?with=" + b.requestId
+            }
           >
             Open your mentorship and chat
           </a>

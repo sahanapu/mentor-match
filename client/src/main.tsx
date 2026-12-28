@@ -4,8 +4,9 @@ import { lazy, Suspense, type ComponentType } from "react";
 import { createRoot } from "react-dom/client";
 import { SpacetimeDBProvider } from "spacetimedb/react";
 import { connectionBuilder } from "./lib/conn";
-import { LiveProvider } from "./lib/live";
+import { LiveProvider, useLive } from "./lib/live";
 import { Crash } from "./ui/Crash";
+import { checkSubmission } from "./lib/moderation";
 import { Toast } from "./ui/Toast";
 
 type Load = () => Promise<{ default: ComponentType }>;
@@ -41,16 +42,34 @@ const missing: Load = () =>
 const load = screens.find(([path]) => path.test(location.pathname))?.[1];
 const Screen = lazy(load ?? missing);
 
+const MentorHome = lazy(() => import("./account/MentorHome"));
+function Router() {
+  const { me, profile } = useLive();
+  if (
+    me?.role.tag === "Mentor" &&
+    profile?.onboarded &&
+    /^\/(dashboard|campus|invite|reset|centers\/.*)?\/?$/.test(
+      location.pathname,
+    )
+  )
+    return <MentorHome />;
+  return (
+    <>
+      <Screen />
+      <Activity />
+    </>
+  );
+}
+document.addEventListener("submit", checkSubmission, true);
 createRoot(document.getElementById("root")!).render(
   <SpacetimeDBProvider connectionBuilder={connectionBuilder}>
     <LiveProvider>
       <Crash>
         <Suspense>
-          <Screen />
+          <Router />
         </Suspense>
       </Crash>
       <Toast />
-      <Activity />
     </LiveProvider>
   </SpacetimeDBProvider>,
 );

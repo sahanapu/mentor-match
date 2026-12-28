@@ -47,7 +47,7 @@ pub struct ProviderAttempt {
 /// Remember which browser is about to sign in with a provider.
 #[spacetimedb::reducer]
 pub fn begin_provider_sign_in(ctx: &ReducerContext, nonce: String) -> Result<(), String> {
-    let nonce = check::text("Nonce", &nonce, 32, 128)?;
+    let nonce = check::bounded("Nonce", &nonce, 32, 128)?;
     // One attempt per browser, so old ones never pile up.
     ctx.db.provider_attempt().browser().delete(ctx.sender());
     ctx.db
@@ -128,7 +128,15 @@ pub fn finish_provider_sign_in(ctx: &ReducerContext, display_name: String) -> Re
                     } else {
                         Role::Student
                     };
-                    create_account(ctx, email, None, role, name, Level::HighSchool)?.id
+                    create_account(
+                        ctx,
+                        email,
+                        None,
+                        role,
+                        check::text("Name", &name, 1, 60)?,
+                        Level::HighSchool,
+                    )?
+                    .id
                 }
             };
             ctx.db.provider_login().insert(ProviderLogin {

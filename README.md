@@ -63,7 +63,8 @@ Set these in your shell when you publish. Never commit them. Publishing again wi
 
 | Name | What it does |
 |---|---|
-| `ADMIN_EMAIL` | The account that registers with this email becomes the first admin |
+| `ADMIN_EMAIL` | Reserved admin email |
+| `ADMIN_SETUP_HASH` | Optional server-only Argon2id PHC hash of the initial admin password |
 | `GOOGLE_CLIENT_ID` | "Continue with Google". Use the same value for `VITE_GOOGLE_CLIENT_ID` in the client |
 | `APPLE_CLIENT_ID` | "Continue with Apple". Use the same value for `VITE_APPLE_CLIENT_ID` in the client |
 | `DAILY_API_KEY` | Backup video rooms, for when a direct call can't connect |
@@ -72,7 +73,7 @@ Set these in your shell when you publish. Never commit them. Publishing again wi
 | `SITE_URL` | The address of the site, such as `https://example.com`. Used for the link in password reset emails |
 | `CODE_SECRET` | Secret. At least 32 random characters, such as the output of `openssl rand -hex 32`. Password reset emails need it, because SpacetimeDB's random numbers start from the clock and could be guessed |
 
-Register the `ADMIN_EMAIL` account right after the first publish. Emails aren't verified, so whoever registers it first becomes the admin.
+Configure `ADMIN_EMAIL` before opening registration. Use a verified provider at that address or set `ADMIN_SETUP_HASH` and register with the corresponding strong password. Generate the hash locally with the Argon2 CLI using `printf %s "$PASSWORD" | argon2 "$(openssl rand -hex 16)" -id -e` with PASSWORD populated privately. Remove the setup hash after registration. Existing accounts retain their roles.
 
 ### Google and Apple sign-in
 

@@ -17,9 +17,11 @@ import { latestRequest } from "./requestState";
 export function RequestActions({
   person,
   onSchedule,
+  showCompetitions = true,
 }: {
   person: Person;
   onSchedule?: () => void;
+  showCompetitions?: boolean;
 }) {
   const live = useMember();
   const now = useNow();
@@ -94,7 +96,7 @@ export function RequestActions({
         </button>
       )}
       <Problem text={error} />
-      {!request &&
+      {showCompetitions && !request &&
         contests.map((c) => (
           <a
             className="textLink flex"

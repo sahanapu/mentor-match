@@ -340,3 +340,85 @@ fn only_the_author_can_delete_a_discussion() {
     world.run("ana", |ctx| delete_post(ctx, id)).unwrap();
     assert_eq!(world.see("ben", replies).len(), 0);
 }
+
+#[test]
+fn mentor_content_is_moderated_before_publication() {
+    let world = World::new();
+    let id = hosted(&world, 1);
+    let mut input = challenge(&world, 1);
+    input.judging = "sh1t".into();
+    let blocked = |result: Result<(), String>| assert!(result.unwrap_err().contains("profanity"));
+    blocked(world.run("max", |ctx| create_competition(ctx, input)));
+    let entry = world
+        .see("max", host_submissions)
+        .into_iter()
+        .find(|s| s.competition_id == id)
+        .unwrap();
+    blocked(world.run("max", |ctx| {
+        score_submission(ctx, entry.id, 90, "f**k".into())
+    }));
+    blocked(world.run("max", |ctx| {
+        crate::profiles::save_mentor_portfolio(
+            ctx,
+            String::new(),
+            String::new(),
+            "https://example.org/sh1t".into(),
+            4,
+        )
+    }));
+}
+
+#[test]
+fn assigned_judge_can_score_but_cannot_close_or_invite() {
+    let world = World::new();
+    let id = hosted(&world, 1);
+    let judge = world.join("judge", Role::Mentor);
+    world
+        .run("max", |ctx| set_judge(ctx, id, judge, true))
+        .unwrap();
+    let entries = world.see("judge", host_submissions);
+    assert_eq!(entries.len(), 2);
+    let entry = entries[0].id;
+    world
+        .run("judge", |ctx| {
+            score_submission(ctx, entry, 85, "Strong prototype".into())
+        })
+        .unwrap();
+    assert!(world
+        .run("judge", |ctx| invite_entrant(ctx, entry))
+        .is_err());
+    assert!(world
+        .run("judge", |ctx| close_competition(ctx, id))
+        .is_err());
+    world
+        .run("max", |ctx| set_judge(ctx, id, judge, false))
+        .unwrap();
+    assert!(world.see("judge", host_submissions).is_empty());
+}
+
+#[test]
+fn private_direct_chat_and_shared_starter_replies() {
+    use crate::chat::{my_messages, send_direct};
+    let world = World::new();
+    let mentor = world.join("max", Role::Mentor);
+    let student = world.join("ana", Role::Student);
+    world.join("ben", Role::Student);
+    world
+        .run("ana", |ctx| send_direct(ctx, mentor, "Hi Max".into()))
+        .unwrap();
+    world
+        .run("max", |ctx| send_direct(ctx, student, "Hello Ana".into()))
+        .unwrap();
+    assert!(world
+        .run("ana", |ctx| send_direct(ctx, mentor, "sh1t".into()))
+        .is_err());
+    assert_eq!(world.see("ana", my_messages).len(), 2);
+    assert_eq!(world.see("max", my_messages).len(), 2);
+    assert!(world.see("ben", my_messages).is_empty());
+    world
+        .run("ana", |ctx| {
+            create_reply(ctx, 9_000_000_000_000_001, "Try the first option".into())
+        })
+        .unwrap();
+    assert_eq!(world.see("ben", replies).len(), 1);
+}

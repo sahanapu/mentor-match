@@ -462,10 +462,7 @@ main[data-exploring="true"] :is(header, .toast) {
     font-size: 11px;
     padding: 8px 10px;
   }
-  .tiers {
-    min-width: 104px;
-    font-size: 11px;
-  }
+
 }
 .campus-greeting {
   text-shadow: none;
@@ -728,7 +725,7 @@ main[data-sidebar-collapsed="true"] {
   font-size: 14px;
   padding: clamp(24px, 2.3vw, 36px);
   background-color: #ffffffbd;
-  &::before { content: none; }
+
   h2 { font-size: clamp(22px, 2vw, 30px); }
   .row button { background: #fff9; padding: 9px; }
   .center-description {
@@ -1289,5 +1286,46 @@ main[data-travel="out"][data-flying]::after { animation: threshold 1250ms revers
   ::view-transition-new(root) {
     animation-duration: 320ms;
     animation-timing-function: ease-in-out;
+  }
+}
+
+@media (max-width: 940px), (max-aspect-ratio: 13/11) {
+  .rail.show {
+    width: min(285px, 85vw);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+  }
+  .rail.show > * { flex-shrink: 0; }
+  .rail.show :is(nav, footer) button,
+  .rail.show .rail-toggle,
+  .mobile button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+@media (max-width: 740px), (max-height: 500px) {
+  main.login-screen {
+    align-items: safe center;
+    padding: 12px;
+  }
+  .login-screen .login-card {
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: clamp(86px, 17dvh, 140px) auto;
+    max-width: 460px;
+    gap: 12px;
+    padding: 12px;
+    border-radius: 28px;
+  }
+  .login-screen .login-card .panel { padding: 12px 3%; }
+  .login-screen .panel .login-options { flex-wrap: wrap; }
+}
+@media (max-height: 610px) {
+  .login-screen .login-card { grid-template-rows: auto; }
+  .login-screen .study-photo { display: none; }
+  main > .panel.site-nav,
+  main > .panel.site-nav.center-preview {
+    max-height: calc(100dvh - 24px);
   }
 }

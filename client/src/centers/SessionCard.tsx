@@ -145,10 +145,12 @@ export function SessionCard({
   booking: b,
   join,
   review,
+  mentorDashboard = false,
 }: {
   booking: Booking;
   join: () => void;
   review: () => void;
+  mentorDashboard?: boolean;
 }) {
   const live = useMember();
   const now = useNow();
@@ -196,7 +198,7 @@ export function SessionCard({
         ) : (
           <button onClick={review}>Review session</button>
         ))}
-      <Go className="textLink" to={{ item: b.id }}>
+      <Go className="textLink" to={mentorDashboard ? { tab: "meetings", item: b.id } : { item: b.id }}>
         Session details
       </Go>
       {status === "Scheduled" && <CancelSession booking={b} />}

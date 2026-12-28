@@ -395,3 +395,39 @@ fn an_admin_can_add_one_person_with_an_invite() {
     assert!(world.see("acme", my_account).unwrap().role == Role::Company);
     assert!(world.see("admin", admin_invites).is_empty());
 }
+
+#[test]
+fn rejects_abusive_content_before_it_is_shared() {
+    let world = World::new();
+    let (request, _) = world.matched();
+    let blocked = |result: Result<(), String>| assert!(result.unwrap_err().contains("profanity"));
+    blocked(world.run("ana", |ctx| send_message(ctx, request, "sh1t".into())));
+    assert!(world.see("max", my_messages).is_empty());
+    blocked(world.run("ana", |ctx| {
+        create_post(
+            ctx,
+            "Engineering".into(),
+            "A bad title".into(),
+            "This is f.u.c.k.i.n.g awful".into(),
+        )
+    }));
+    assert!(world.see("ana", posts).is_empty());
+    world
+        .run("ana", |ctx| {
+            create_post(
+                ctx,
+                "Engineering".into(),
+                "Robotics".into(),
+                "Can anyone assist our class?".into(),
+            )
+        })
+        .unwrap();
+    let id = world.see("ana", posts)[0].id;
+    blocked(world.run("max", |ctx| create_reply(ctx, id, "b!tch".into())));
+    let mut input = profile_input("Ana");
+    input.bio = "f**k".into();
+    blocked(world.run("ana", |ctx| update_profile(ctx, input)));
+    for kind in [TagKind::Skill, TagKind::Interest] {
+        blocked(world.run("ana", |ctx| set_tags(ctx, kind, vec!["shít".into()])));
+    }
+}

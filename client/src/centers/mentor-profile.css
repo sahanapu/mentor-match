@@ -1124,6 +1124,8 @@
   white-space: nowrap;
 }
 .atria .mp a.mp-contest-action {
+  display: inline-flex;
+  align-items: center;
   gap: 9px;
   padding: 10px 14px;
   border-radius: 13px;
@@ -1143,4 +1145,17 @@
 }
 .atria .demo-match .mp-score {
   display: grid;
+}
+
+@media (max-width: 560px) {
+  .atria .mentorship-tabs .tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .atria .mentorship-tabs .tabs button {
+    min-height: 44px;
+    padding-inline: 6px;
+    font-size: 14px;
+  }
 }

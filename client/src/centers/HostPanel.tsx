@@ -12,6 +12,7 @@ import { Report } from "../ui/Report";
 
 export function HostPanel({ contest }: { contest: Competition }) {
   const live = useMember();
+  const host = contest.hostId === live.me.id;
   const close = useReducer(reducers.closeCompetition);
   const { busy, error, run } = useAction();
   const [sure, setSure] = useState(false);
@@ -34,11 +35,11 @@ export function HostPanel({ contest }: { contest: Competition }) {
           key={String(entry.id)}
           entry={entry}
           closed={closed}
-          canInvite={spotsLeft > 0}
+          canInvite={host && spotsLeft > 0}
         />
       ))}
       {!submitted.length && <p>No submissions yet.</p>}
-      {closed ? (
+      {!host ? null : closed ? (
         <b>Closed. The top three have their badges.</b>
       ) : sure ? (
         <>
@@ -87,15 +88,16 @@ function Entry({
   const { busy, error, run } = useAction();
   const scored = entry.score !== undefined;
   // Only decided once, so saving a score doesn't fold the card you're working in.
-  const [startOpen] = useState(!scored);
+  const [open, setOpen] = useState(!scored);
   return (
-    <details open={startOpen}>
-      <summary>
+    <article>
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
         {live.nameOf(entry.studentId)}
         {scored && " · " + entry.score + "/100"}
         {entry.selected && " · Invited"}
-      </summary>
-      <div className="stack">
+        {open ? " · Hide" : " · Review"}
+      </button>
+      <div className="stack" hidden={!open}>
         <PersonLink id={entry.studentId}>See their profile</PersonLink>
         <p className="written">{entry.summary}</p>
         <a
@@ -166,6 +168,6 @@ function Entry({
         <Problem text={error} />
         <Report kind="Submission" id={entry.id} />
       </div>
-    </details>
+    </article>
   );
 }

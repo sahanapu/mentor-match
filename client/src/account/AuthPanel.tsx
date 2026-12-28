@@ -155,6 +155,7 @@ export function AuthPanel() {
             level={level}
             change={(role, level) => {
               setRole(role);
+              if (role === "Mentor") setMode("signup");
               setLevel(level);
             }}
           />
@@ -173,11 +174,15 @@ export function AuthPanel() {
   return (
     <>
       <h1>
-        {mode === "login"
-          ? "Welcome Back!"
-          : mode === "invite"
-            ? "Join Atria"
-            : "Create account"}
+        {mode === "login" ? (
+          "Welcome Back!"
+        ) : mode === "invite" ? (
+          "Join Atria"
+        ) : role === "Mentor" ? (
+          <span className="mentor-signup">Become a mentor</span>
+        ) : (
+          "Create account"
+        )}
       </h1>
       <form
         onSubmit={(e) => {

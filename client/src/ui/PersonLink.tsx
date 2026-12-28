@@ -17,8 +17,9 @@ export function PersonLink({
   id: bigint;
   children?: ReactNode;
 }) {
-  const { profileOf, nameOf } = useMember();
+  const { profileOf, nameOf, role } = useMember();
   const profile = profileOf(id);
+  if(role==="Mentor")return <>{children??nameOf(id)}</>;
   if (!profile) return <>{nameOf(id)}</>;
   // Inside the hall the page is already loaded. From anywhere else it's a normal link.
   if (location.pathname.startsWith(HALL))

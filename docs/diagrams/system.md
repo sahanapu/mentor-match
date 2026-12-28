@@ -11,7 +11,7 @@ flowchart LR
     F[Vercel function<br/>/api/draft-request]
   end
 
-  B[Browser app<br/>React + Vite + TypeScript<br/>Tailwind CSS]
+  B[Browser app<br/>React + Vite + TypeScript<br/>CSS]
 
   subgraph Maincloud[SpacetimeDB Maincloud]
     R[Reducers<br/>all writes, role checks,<br/>argon2id password hashing]
@@ -62,3 +62,5 @@ flowchart LR
 | Google and Apple | Optional sign-in. They give the browser a signed token, SpacetimeDB checks the signature, and our reducer links it to an account. |
 | Daily.co | Creates a backup video room when a direct call can't connect. |
 | Resend | Sends email notifications, such as a new request or a booking confirmation. |
+
+Demo conversations, sample sessions and unfinished local drafts can stay in the browser. Use two registered accounts to demonstrate database-backed chat, requests and booking.

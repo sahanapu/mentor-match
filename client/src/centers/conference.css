@@ -457,20 +457,42 @@
   font-size: 11px;
   color: #74787e;
 }
-.conference-mailbox .conference-mail-search {
+.atria .conference-mailbox .conference-mail-search {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 9px;
   margin: 14px 12px 6px;
   border-radius: 12px;
   background: #f5f6f8;
   padding: 0 11px;
   color: #777;
 }
-.atria .conference-mail-search input {
+.conference-mailbox .conference-mail-search > svg {
+  flex: none;
+}
+.atria .conference-mailbox .conference-mail-search > input {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  box-shadow: none;
+  height: 42px;
+  color: #20222d;
+  text-overflow: ellipsis;
   background: none;
   border: 0;
-  padding: 10px 0;
-  font-size: 13px;
+  padding: 0;
+  font-size: 14px;
   min-width: 0;
   margin: 0;
+}
+.atria .conference-mailbox .conference-mail-search > input:focus {
+  outline: none;
+  box-shadow: none;
+}
+.atria .conference-mailbox .conference-mail-search:focus-within {
+  outline: 2px solid #6555be;
+  outline-offset: 2px;
 }
 .mail-tabs {
   padding: 6px 12px;
@@ -614,7 +636,7 @@
   .conference-mailbox,
   .conference-mailbox.expanded {
     grid-template-columns: 100%;
-    grid-template-rows: 175px minmax(0, 1fr);
+    grid-template-rows: 150px minmax(0, 1fr);
     height: 80dvh;
   }
   .conference-mailbox nav .mail-head {
@@ -633,7 +655,7 @@
   .conference-mailbox .bubbles {
     padding: 12px;
   }
-  .conference-mailbox .conference-mail-search {
+  .atria .conference-mailbox .conference-mail-search {
     margin-top: 6px;
   }
 }

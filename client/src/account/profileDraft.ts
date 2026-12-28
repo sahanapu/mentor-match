@@ -1,3 +1,4 @@
+import {inappropriate,moderationMessage} from "../lib/moderation";
 /** The profile form's values, shared by onboarding, My Profile and Matching settings. */
 import { useState } from "react";
 import { useReducer } from "spacetimedb/react";
@@ -43,6 +44,8 @@ export function useProfileDraft() {
     const same = (key: keyof Draft) =>
       JSON.stringify(values[key]) === JSON.stringify(saved[key]);
 
+    // Check all steps before the first of several separate reducer calls.
+    if(Object.values(values).flat().some(v=>typeof v==="string"&&inappropriate(v)))throw new Error(moderationMessage);
     await updateProfile({
       input: {
         displayName: values.displayName,

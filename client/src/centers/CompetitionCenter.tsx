@@ -23,6 +23,7 @@ import { ms, showDeadline } from "../lib/time";
 import { places } from "../places";
 import { Modal } from "../ui/Modal";
 import { demoCompetitions, demoEntries, enterDemoCompetition } from "./demos";
+import { readPrizes } from "./CompetitionPrizes";
 import { CompetitionDetail } from "./CompetitionDetail";
 import { CompetitionForm } from "./CompetitionForm";
 import { ExternshipForm, Externships } from "./Externships";
@@ -36,7 +37,7 @@ const isOpen = (c: Competition, now: number) =>
 export const prizeText = (c: Competition) =>
   c.spots > 0
     ? `${c.spots} mentorship ${c.spots === 1 ? "spot" : "spots"}`
-    : c.prizeText;
+    : readPrizes(c.prizeText)[0];
 
 /** Where this person stands in a competition, or what it offers. */
 function standing(live: Member, c: Competition) {

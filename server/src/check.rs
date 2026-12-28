@@ -27,6 +27,17 @@ pub fn limit(count: usize, max: usize, message: &str) -> Result<(), String> {
 
 /// Trim `value` and make sure it has between `min` and `max` characters.
 pub fn text(label: &str, value: &str, min: usize, max: usize) -> Result<String, String> {
+    let value = bounded(label, value, min, max)?;
+    if crate::moderation::inappropriate(&value) {
+        return Err(format!(
+            "{label} contains profanity or abusive language. Please rephrase it."
+        ));
+    }
+    Ok(value)
+}
+
+/// Machine data and credentials must not be interpreted as natural language.
+pub fn bounded(label: &str, value: &str, min: usize, max: usize) -> Result<String, String> {
     let value = value.trim();
     let length = value.chars().count();
     if length < min {
@@ -44,7 +55,7 @@ pub fn text(label: &str, value: &str, min: usize, max: usize) -> Result<String, 
 
 /// A link that is safe to show as a button: `https://` only, so `javascript:` can't get in.
 pub fn https_link(label: &str, value: &str) -> Result<String, String> {
-    let link = text(label, value, 1, 500)?;
+    let link = bounded(label, value, 1, 500)?;
     let host = link.strip_prefix("https://").unwrap_or("");
     if host.is_empty() || link.contains(char::is_whitespace) {
         return Err(format!("{label} must be a full https:// link."));
@@ -54,7 +65,7 @@ pub fn https_link(label: &str, value: &str) -> Result<String, String> {
 
 /// Lowercase an email and check its shape. Only a real message proves that it exists.
 pub fn email(value: &str) -> Result<String, String> {
-    let email = text("Email", value, 3, 254)?.to_lowercase();
+    let email = bounded("Email", value, 3, 254)?.to_lowercase();
     let valid = match email.split_once('@') {
         Some((name, domain)) => {
             !name.is_empty()
@@ -76,7 +87,7 @@ pub fn email(value: &str) -> Result<String, String> {
 /// A random code made in someone's browser. The server can't make a good one: its random
 /// numbers start from the clock, so anyone who knows the time could work them out.
 pub fn secret(value: &str) -> Result<String, String> {
-    let code = text("Code", value, 24, 128)?;
+    let code = bounded("Code", value, 24, 128)?;
     if !code.chars().all(|c| c.is_ascii_alphanumeric()) {
         return Err("That code isn't valid.".into());
     }

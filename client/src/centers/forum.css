@@ -157,20 +157,13 @@
   .reply-actions {
     margin: 6px 0 0 53px;
   }
-  .forum-reply.followup {
-    margin-left: clamp(22px, 4vw, 50px);
-    padding-left: 16px;
+  .forum-paper article.forum-reply.followup {
+    margin-inline-start: clamp(12px, 3vw, 44px);
+    padding-inline-start: clamp(10px, 2vw, 20px);
+    border-inline-start: 2px solid #dedee9;
   }
-  .forum-reply.followup::before {
-    content: "";
-    position: absolute;
-    left: -12px;
-    top: -30px;
-    width: 22px;
-    height: 66px;
-    border-left: 2px solid #e5e4eb;
-    border-bottom: 2px solid #e5e4eb;
-    border-radius: 0 0 0 14px;
+  .forum-reply p {
+    overflow-wrap: anywhere;
   }
   .reply-actions {
     display: flex;

@@ -1,3 +1,4 @@
+import {inappropriate,moderationMessage} from "../lib/moderation";
 import { useId, useState } from "react";
 import { addTags, MAX_TAGS as MAX } from "../lib/tags";
 
@@ -18,6 +19,7 @@ export function TagInput({
   const id = useId();
   const [text, setText] = useState("");
   function add(entry: string) {
+    if(entry.split(",").some(inappropriate)){setText(entry);return}
     change(addTags(value, entry.split(",")));
     setText("");
   }
@@ -47,6 +49,7 @@ export function TagInput({
           onBlur={() => text.trim() && add(text)}
         />
       </label>
+      {text.split(",").some(inappropriate)&&<small role="alert" className="problem">{moderationMessage}</small>}
       <datalist id={id}>
         {known
           .filter((name) => !value.includes(name))

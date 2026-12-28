@@ -29,7 +29,7 @@ import { useUnread } from "./lib/chats";
 import { asMember, useLive, useNow } from "./lib/live";
 import { notices } from "./lib/notices";
 import { counts, levelFor } from "./lib/progress";
-import { useRecord, objectives } from "./lib/objectives";
+import { useRecord, objectives, useObjective } from "./lib/objectives";
 import { places } from "./places";
 
 const locations = [
@@ -138,6 +138,7 @@ function Campus({
         ),
   );
   const [page, setPage] = useState(returning >= 0 ? returning : panelFromUrl);
+  useObjective(2, page === P.messages ? 1 : -1);
   const [destination, setDestination] =
     useState<Promise<HallScreen | null> | null>(null);
   const [travel, setTravel] = useState(returning >= 0 ? "leaving" : "");
@@ -376,7 +377,6 @@ function Campus({
               <CenterPreview
                 enter={enter}
                 center={page}
-
                 logIn={signedIn ? undefined : () => go(P.auth)}
               />
             )}

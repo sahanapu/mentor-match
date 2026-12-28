@@ -85,6 +85,8 @@ export function Badges({ of }: { of: bigint }) {
 }
 
 export function RatingStars({ rating }: { rating: number }) {
+  const gradient = useId();
+  const partial = rating % 1;
   return (
     <span
       role="img"
@@ -95,9 +97,24 @@ export function RatingStars({ rating }: { rating: number }) {
         <Star
           key={n}
           aria-hidden="true"
-          fill={n <= rating ? "#e4a11c" : "#ded9d4"}
+          fill={
+            n <= rating
+              ? "#e4a11c"
+              : n - 1 < rating
+                ? `url(#${gradient})`
+                : "#ded9d4"
+          }
           stroke="none"
-        />
+        >
+          {n - 1 < rating && rating < n && (
+            <defs>
+              <linearGradient id={gradient}>
+                <stop offset={partial} stopColor="#e4a11c" />
+                <stop offset={partial} stopColor="#ded9d4" />
+              </linearGradient>
+            </defs>
+          )}
+        </Star>
       ))}
     </span>
   );

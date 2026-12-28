@@ -18,7 +18,7 @@ import {
 import { say } from "../lib/toast";
 import { Problem } from "../ui/Problem";
 
-export function SlotEditor() {
+export function SlotEditor({ showPlan = true }: { showPlan?: boolean }) {
   const { slots, me, settings } = useMember();
   const now = useNow();
   const addSlots = useReducer(reducers.addSlots);
@@ -34,6 +34,13 @@ export function SlotEditor() {
   const mine = openSlots(slots, me.id, now);
   const setting = settings.find((s) => s.userId === me.id);
 
+  const [day, clock] = time.split("T");
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const date = new Date(now);
+    date.setDate(date.getDate() + i);
+    return date;
+  });
+  const valid = !!day && !!clock && new Date(time).getTime() > now;
   async function add() {
     const first = fromInput(time).toDate();
     const times = Array.from({ length: weeks }, (_, week) => {
@@ -50,49 +57,109 @@ export function SlotEditor() {
   }
   return (
     <div className="slots">
-      <label>
-        Start
-        <input
-          type="datetime-local"
-          value={time}
-          min={toInput(now)}
-          max={toInput(now + 365 * DAY)}
-          onChange={(e) => setTime(e.target.value)}
-        />
-      </label>
-      <div className="pair">
-        <label>
-          Length
-          <select value={length} onChange={(e) => setLength(+e.target.value)}>
-            {[15, 30, 45, 60, 90].map((n) => (
-              <option key={n} value={n}>
-                {n} minutes
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Repeat
-          <select value={weeks} onChange={(e) => setWeeks(+e.target.value)}>
-            <option value={1}>Just once</option>
-            <option value={4}>Weekly for 4 weeks</option>
-            <option value={8}>Weekly for 8 weeks</option>
-          </select>
-        </label>
-      </div>
-      <button
-        type="button"
-        className="dark primary"
-        disabled={busy}
-        onClick={() =>
-          void run(add, () =>
-            say(weeks === 1 ? "Open time added." : "Open times added."),
-          )
-        }
-      >
-        Add open time
-      </button>
+      {showPlan && (
+        <div className="slot-plan">
+          <div>
+            <h3>Choose a day</h3>
+            <small>
+              Times shown in{" "}
+              {Intl.DateTimeFormat()
+                .resolvedOptions()
+                .timeZone.replaceAll("_", " ")}
+            </small>
+            <div className="slot-days">
+              {days.map((date) => {
+                const value = toInput(+date).slice(0, 10);
+                return (
+                  <button
+                    type="button"
+                    key={value}
+                    aria-pressed={day === value}
+                    onClick={() => setTime(value + "T" + (clock || "09:00"))}
+                  >
+                    {date.toLocaleDateString(undefined, { weekday: "short" })}
+                    <b>{date.getDate()}</b>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="slot-pair">
+              <label>
+                Date
+                <input
+                  type="date"
+                  value={day}
+                  min={toInput(now).slice(0, 10)}
+                  max={toInput(now + 365 * DAY).slice(0, 10)}
+                  onChange={(e) => setTime(e.target.value + "T" + clock)}
+                />
+              </label>
+              <label>
+                Start time
+                <input
+                  type="time"
+                  value={clock}
+                  onChange={(e) => setTime(day + "T" + e.target.value)}
+                />
+              </label>
+            </div>
+            <h3>Session length</h3>
+            <div className="slot-options">
+              {[15, 30, 45, 60, 90].map((n) => (
+                <button
+                  type="button"
+                  key={n}
+                  aria-pressed={length === n}
+                  onClick={() => setLength(n)}
+                >
+                  {n} min
+                </button>
+              ))}
+            </div>
+            <h3>Repeat</h3>
+            <div className="slot-options">
+              {[1, 4, 8].map((n) => (
+                <button
+                  type="button"
+                  key={n}
+                  aria-pressed={weeks === n}
+                  onClick={() => setWeeks(n)}
+                >
+                  {n === 1 ? "Once" : "Weekly × " + n}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="slot-summary">
+            <h3>{weeks === 1 ? "One session" : weeks + " weekly sessions"}</h3>
+            <p aria-live="polite">
+              {valid
+                ? showTime(fromInput(time)) +
+                  " – " +
+                  showClock(
+                    Timestamp.fromDate(
+                      new Date(+new Date(time) + length * MINUTE),
+                    ),
+                  )
+                : "Choose a future start time."}
+            </p>
+            <button
+              type="button"
+              className="dark primary"
+              disabled={busy || !valid}
+              onClick={() =>
+                void run(add, () =>
+                  say(weeks === 1 ? "Open time added." : "Open times added."),
+                )
+              }
+            >
+              {weeks === 1 ? "Add open time" : "Add " + weeks + " open times"}
+            </button>
+          </div>
+        </div>
+      )}
       <Problem text={error} />
+      <h3>Available times · {mine.length}</h3>
       {mine.length > 0 ? (
         <ul className="slotList">
           {mine.map((slot) => (
@@ -141,7 +208,7 @@ export function SlotEditor() {
             </select>
           </label>
           <label>
-            Most waiting at once
+            Pending request limit
             <select
               value={setting.maxOpenRequests}
               disabled={busy}

@@ -96,6 +96,14 @@ fn bad_sign_ups_are_refused() {
 fn only_the_admin_email_becomes_admin() {
     let world = World::new();
     assert!(sign_up(&world, "eve", "eve@example.com", PASSWORD, Role::Admin).is_err());
+    assert!(sign_up(
+        &world,
+        "eve",
+        "admin@example.com",
+        "wrong password 123",
+        Role::Student
+    )
+    .is_err());
     sign_up(&world, "boss", "admin@example.com", PASSWORD, Role::Student).unwrap();
     assert_eq!(world.see("boss", my_account).unwrap().role, Role::Admin);
 }

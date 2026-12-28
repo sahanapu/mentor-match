@@ -18,7 +18,12 @@ import {
   type DemoMeeting,
 } from "./demos";
 import { Schedule } from "./Schedule";
-import { SessionCard, SessionWindow, type SessionView } from "./SessionCard";
+import {
+  JoinButton,
+  SessionCard,
+  SessionWindow,
+  type SessionView,
+} from "./SessionCard";
 import { SessionPage } from "./SessionPage";
 import { Tabs, type Tab } from "./Tools";
 
@@ -59,6 +64,14 @@ export function ConferenceCenter() {
 
   const pending = demoMeetings(live.me.id);
   const proposals = live.bookings.filter((b) => b.status.tag === "Proposed");
+  const reviewed = new Set(
+    live.reviews
+      .filter((r) => r.reviewerId === live.me.id)
+      .map((r) => r.bookingId),
+  );
+  const awaitingReview = live.bookings
+    .filter((b) => b.status.tag === "Completed" && !reviewed.has(b.id))
+    .sort((a, b) => ms(b.endsAt) - ms(a.endsAt));
   const upcoming = live.bookings
     .filter((b) => b.status.tag === "Scheduled")
     .sort((a, b) => ms(a.startsAt) - ms(b.startsAt));
@@ -96,6 +109,12 @@ export function ConferenceCenter() {
           pending={pending}
           join={(id) => setView({ kind: "call", id })}
         />
+      )}
+      {tab === "meetings" && awaitingReview.length > 0 && (
+        <section aria-label="Sessions awaiting feedback">
+          <h2>Leave a review</h2>
+          <div className="grid">{cards(awaitingReview)}</div>
+        </section>
       )}
       {tab === "schedule" && <Schedule />}
       {tab === "requests" && (
@@ -329,9 +348,10 @@ function Week({
                   <b>Brief agenda</b>
                   <p>{selected.topic}</p>
                   <div className="meeting-actions">
-                    <button className="dark" onClick={() => join(booking.id)}>
-                      Join Session →
-                    </button>
+                    <JoinButton
+                      booking={booking}
+                      join={() => join(booking.id)}
+                    />
                     <button
                       onClick={() =>
                         download(

@@ -1,3 +1,4 @@
+import {inappropriate} from "../lib/moderation";
 import { useState } from "react";
 import { CheckCircle2, ArrowUpRight } from "lucide-react";
 export const briefs: Record<
@@ -164,7 +165,8 @@ export function ProjectEntry({
   function update(changes: Partial<Project>) {
     const next = { ...draft, ...changes };
     set(next);
-    localStorage.setItem(key, JSON.stringify(next));
+    if (![next.title,next.summary,...(next.answers??[])].some(inappropriate))
+      localStorage.setItem(key, JSON.stringify(next));
   }
   const fields = [
     draft.title,
@@ -173,6 +175,7 @@ export function ProjectEntry({
     draft.summary,
     ...(draft.answers ?? []),
   ];
+  const flagged=[draft.title,draft.summary,...(draft.answers??[])].some(inappropriate);
   const filled = fields.filter((v) => v.trim()).length;
   return (
     <div className="project-editor">
@@ -282,7 +285,7 @@ export function ProjectEntry({
           ))}
           <div className="project-buttons">
             <small>
-              {filled > 0 && (
+              {flagged ? <span role="alert">Remove profanity to save.</span> : filled > 0 && (
                 <>
                   <CheckCircle2 size={14} /> Draft saved locally
                 </>

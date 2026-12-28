@@ -47,7 +47,7 @@ pub fn send_signal(
     if booking.status != BookingStatus::Scheduled || booking.mode != SessionMode::Video {
         return Err("This session has no call.".into());
     }
-    let payload = check::text("Signal", &payload, 0, 20_000)?;
+    let payload = check::bounded("Signal", &payload, 0, 20_000)?;
     let mine: Vec<_> = ctx
         .db
         .call_signal()

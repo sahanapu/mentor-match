@@ -151,7 +151,7 @@ pub fn add_slots(ctx: &ReducerContext, times: Vec<SlotTime>) -> Result<(), Strin
 }
 
 /// Save one slot: 15 to 120 minutes, in the future, not on top of another slot.
-fn open_slot(ctx: &ReducerContext, mentor_id: u64, time: SlotTime) -> Result<(), String> {
+fn open_slot(ctx: &ReducerContext, mentor_id: u64, time: SlotTime) -> Result<u64, String> {
     let SlotTime { starts_at, ends_at } = time;
     check::upcoming("time", ctx.timestamp, starts_at)?;
     let start = starts_at.to_micros_since_unix_epoch();
@@ -172,14 +172,14 @@ fn open_slot(ctx: &ReducerContext, mentor_id: u64, time: SlotTime) -> Result<(),
     {
         return Err("One of these times is on top of a time you already have.".into());
     }
-    ctx.db.availability_slot().insert(AvailabilitySlot {
+    let saved = ctx.db.availability_slot().insert(AvailabilitySlot {
         id: 0,
         mentor_id,
         starts_at,
         ends_at,
         booked: false,
     });
-    Ok(())
+    Ok(saved.id)
 }
 
 /// Remove one of the mentor's own open slots.
@@ -467,4 +467,115 @@ pub fn my_bookings(ctx: &ViewContext) -> Vec<Booking> {
     viewer(ctx)
         .map(|me| bookings_of(ctx, me.id))
         .unwrap_or_default()
+}
+
+#[derive(SpacetimeType)]
+pub struct HoursRange {
+    pub day: u8,
+    pub start: u16,
+    pub end: u16,
+}
+
+#[spacetimedb::table(accessor = weekly_hours)]
+pub struct WeeklyHours {
+    #[primary_key]
+    pub mentor_id: u64,
+    pub ranges: Vec<HoursRange>,
+    pub duration: u16,
+    pub weeks: u8,
+    pub zone: String,
+    pub slot_ids: Vec<u64>,
+    pub revision: u64,
+}
+
+#[spacetimedb::view(accessor = my_weekly_hours, public)]
+pub fn my_weekly_hours(ctx: &ViewContext) -> Option<WeeklyHours> {
+    ctx.db.weekly_hours().mentor_id().find(viewer(ctx)?.id)
+}
+
+// The browser resolves wall times in the mentor's time zone. Replace only slots
+// from the previous publication, preserving individual openings and reservations.
+#[spacetimedb::reducer]
+pub fn publish_hours(
+    ctx: &ReducerContext,
+    ranges: Vec<HoursRange>,
+    duration: u16,
+    weeks: u8,
+    zone: String,
+    times: Vec<SlotTime>,
+    revision: u64,
+) -> Result<(), String> {
+    let mentor_id = require_role(ctx, &[Role::Mentor])?.id;
+    let previous = ctx.db.weekly_hours().mentor_id().find(mentor_id);
+    if previous.as_ref().map_or(0, |p| p.revision) != revision {
+        return Err("Hours changed elsewhere. Reload before publishing.".into());
+    }
+    if !matches!(duration, 15 | 30 | 45 | 60 | 90 | 120)
+        || !matches!(weeks, 1 | 2 | 4 | 8)
+        || ranges.len() > 70
+        || times.len() > 200
+        || zone.len() > 100
+    {
+        return Err("Choose a shorter schedule with up to 200 sessions.".into());
+    }
+    for (i, r) in ranges.iter().enumerate() {
+        if r.day > 6
+            || r.end > 1439
+            || r.start >= r.end
+            || r.end - r.start < duration
+            || ranges[..i]
+                .iter()
+                .any(|other| other.day == r.day && other.start < r.end && r.start < other.end)
+        {
+            return Err("Check the length and overlap of your weekly hours.".into());
+        }
+    }
+    let mut ids = Vec::new();
+    if let Some(old) = previous {
+        for id in old.slot_ids {
+            if let Some(slot) = ctx.db.availability_slot().id().find(id) {
+                if slot.starts_at > ctx.timestamp && slot.mentor_id == mentor_id {
+                    if slot.booked {
+                        ids.push(id);
+                    } else {
+                        ctx.db.availability_slot().id().delete(id);
+                    }
+                }
+            }
+        }
+    }
+    let fixed: Vec<_> = ctx
+        .db
+        .availability_slot()
+        .mentor_id()
+        .filter(mentor_id)
+        .filter(|s| s.ends_at > ctx.timestamp)
+        .collect();
+    for t in times {
+        if t.ends_at
+            .to_micros_since_unix_epoch()
+            .saturating_sub(t.starts_at.to_micros_since_unix_epoch())
+            != i64::from(duration) * MINUTE
+        {
+            return Err("Check session duration.".into());
+        }
+        if fixed
+            .iter()
+            .any(|s| s.starts_at < t.ends_at && s.ends_at > t.starts_at)
+        {
+            continue;
+        }
+        ids.push(open_slot(ctx, mentor_id, t)?);
+    }
+    ctx.db.weekly_hours().mentor_id().delete(mentor_id);
+    ctx.db.weekly_hours().insert(WeeklyHours {
+        mentor_id,
+        ranges,
+        duration,
+        weeks,
+        zone,
+        slot_ids: ids,
+        revision: revision + 1,
+    });
+    Ok(())
 }

@@ -2,6 +2,8 @@ import { Go, useQuery } from "../lib/query";
 import { useMember } from "../lib/live";
 import {
   ArrowLeft,
+  Menu,
+  X,
   BookOpen,
   CircleUserRound,
   MessagesSquare,
@@ -11,6 +13,7 @@ import {
 import {
   createContext,
   useContext,
+  useState,
   type MouseEvent,
   type ReactNode,
 } from "react";
@@ -40,6 +43,7 @@ export function HallLayout({
 }
 
 function HallSidebar({ center }: { center: number }) {
+  const [open, setOpen] = useState(false);
   const { role } = useMember();
   const query = useQuery();
   const tab = query.get("tab");
@@ -82,14 +86,35 @@ function HallSidebar({ center }: { center: number }) {
   }
 
   return (
-    <aside className="hall-sidebar">
+    <aside
+      className="hall-sidebar"
+      data-open={open}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") setOpen(false);
+      }}
+    >
       <a className="hall-brand" href={campus}>
         <AtriaLogo /> Atria
       </a>
       <a className="hall-back" href={campus}>
         <ArrowLeft aria-hidden="true" /> Go back to the campus
       </a>
-      <nav className="hall-building-panel" aria-label="Visit another building">
+      <button
+        className="hall-toggle"
+        aria-expanded={open}
+        aria-controls="hall-buildings"
+        onClick={() => setOpen(!open)}
+      >
+        {open ? <X size={18} /> : <Menu size={18} />} {open ? "Close" : "Menu"}
+      </button>
+      <nav
+        id="hall-buildings"
+        onClick={(event) => {
+          if ((event.target as Element).closest("a")) setOpen(false);
+        }}
+        className="hall-building-panel"
+        aria-label="Visit another building"
+      >
         <h2>Visit another building</h2>
         {places.map((name, index) => {
           const Icon = icons[index];

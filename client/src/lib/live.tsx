@@ -28,6 +28,8 @@ function useRows() {
   const [settings] = useTable(tables.mentorSettings);
   const [slots] = useTable(tables.availabilitySlot);
   const [bookings] = useTable(tables.myBookings);
+  const [directChats] = useTable(tables.myDirectChats);
+  const [judges] = useTable(tables.competitionJudge);
   const [messages] = useTable(tables.myMessages);
   const [reviews] = useTable(tables.visibleReviews);
   const [competitions] = useTable(tables.competition);
@@ -80,6 +82,8 @@ function useRows() {
     slots,
     bookings,
     messages,
+    directChats,
+    judges,
     reviews,
     competitions,
     mySubmissions,

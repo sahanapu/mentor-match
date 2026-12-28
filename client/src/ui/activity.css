@@ -75,3 +75,27 @@
     bottom: auto;
   }
 }
+
+@media (pointer: coarse), (max-width: 760px) {
+  /* Keep iOS from zooming into small form fields during editing. */
+  body :is(input, textarea, select) { font-size: 16px !important; }
+  :is(button, a, input, select, textarea) { scroll-margin-block: 16px; }
+  button, a { touch-action: manipulation; }
+}
+@media (max-width: 600px) {
+  .atria-alerts {
+    top: auto;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    right: 10px;
+    width: calc(100vw - 20px);
+    pointer-events: none;
+  }
+  .atria-alerts :is(a, button) { pointer-events: auto; }
+  body:has(:is(input,textarea):focus) .atria-alerts { visibility: hidden; }
+}
+@media (max-width: 720px) {
+  body:has(.conference-mailbox, .quick-messages) .atria-alerts {
+    top: max(8px, env(safe-area-inset-top));
+    bottom: auto;
+  }
+}

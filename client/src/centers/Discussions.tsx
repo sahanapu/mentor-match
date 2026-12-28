@@ -56,7 +56,7 @@ export function Discussions({ tabs }: { tabs: ReactNode }) {
   const [popular, setPopular] = useState(false);
   const example = examples.find((t) => t.key === query.get("example"));
   const storageKey = "atria-forum-v1-" + live.me.id;
-  const [local, setLocal] = useState<Record<string, string[]>>(() => {
+  const [local] = useState<Record<string, string[]>>(() => {
     try {
       return JSON.parse(localStorage.getItem(storageKey) ?? "{}");
     } catch {
@@ -64,7 +64,25 @@ export function Discussions({ tabs }: { tabs: ReactNode }) {
     }
   });
   const [target, setTarget] = useState("");
-  const [warning, setWarning] = useState("");
+  const replyStarter = useReducer(reducers.createReply);
+  const { busy: posting, error: warning, run: submitReply } = useAction();
+  const starterId = (key: string) => 9000000000000000n + BigInt(key);
+  const byPost = new Map<bigint, (typeof live.replies)[number][]>();
+  for (const reply of live.replies) {
+    const list = byPost.get(reply.postId) ?? [];
+    list.push(reply);
+    byPost.set(reply.postId, list);
+  }
+  for (const list of byPost.values()) list.sort((a, b) => Number(a.id - b.id));
+  function activity(id: bigint, at: number, date = "Starter") {
+    const replies = byPost.get(id) ?? [];
+    const last = replies.at(-1);
+    return {
+      count: replies.length,
+      at: last ? ms(last.createdAt) : at,
+      date: last ? "Reply · " + showSoon(last.createdAt, now) : date,
+    };
+  }
   const rows = [
     ...live.posts.map((p) => ({
       ...p,
@@ -75,17 +93,17 @@ export function Discussions({ tabs }: { tabs: ReactNode }) {
         photo: live.profileOf(p.authorId)?.photoUrl,
         role: "Member",
       },
-      count: live.replies.filter((r) => r.postId === p.id).length,
-      at: ms(p.createdAt),
-      date: showSoon(p.createdAt, now),
+      ...activity(p.id, ms(p.createdAt), showSoon(p.createdAt, now)),
     })),
-    ...examples.map((p) => ({
-      ...p,
-      to: { tab: "forum", example: p.key },
-      count: p.replies.length + (local[p.key]?.length ?? 0),
-      at: -Number(p.key),
-      date: "Demo",
-    })),
+    ...examples.map((p) => {
+      const info = activity(starterId(p.key), -Number(p.key));
+      return {
+        ...p,
+        ...info,
+        to: { tab: "forum", example: p.key },
+        count: p.replies.length + info.count,
+      };
+    }),
   ];
   const related = (topic: string) => (
     <aside className="forum-side">
@@ -113,11 +131,21 @@ export function Discussions({ tabs }: { tabs: ReactNode }) {
   if (example) {
     const replies = [
       ...example.replies,
+      ...(byPost.get(starterId(example.key)) ?? []).map((r) => ({
+        body: r.body,
+        replyId: r.id,
+        authorId: r.authorId,
+        author: {
+          name: live.nameOf(r.authorId),
+          role: "Member",
+          photo: live.profileOf(r.authorId)?.photoUrl ?? "",
+        },
+      })),
       ...(local[example.key] ?? []).map((body) => ({
         body,
         author: {
           name: live.profile.displayName,
-          role: "You",
+          role: "You · Local draft",
           photo: live.profile.photoUrl,
         },
       })),
@@ -133,7 +161,7 @@ export function Discussions({ tabs }: { tabs: ReactNode }) {
             <Byline author={example.author} />
             <h2>{example.title}</h2>
             <p>{example.body}</p>
-            <small>{example.field} · Demo discussion</small>
+            <small>{example.field} · Discussion starter</small>
           </article>
           <h3>Replies ({replies.length})</h3>
           {threaded(replies, (r) => r.author.name).map(
@@ -151,6 +179,12 @@ export function Discussions({ tabs }: { tabs: ReactNode }) {
                 >
                   <Byline author={r.author} />
                   <p>{r.body}</p>
+                  {"replyId" in r &&
+                    typeof r.replyId === "bigint" &&
+                    "authorId" in r &&
+                    r.authorId !== live.me.id && (
+                      <Report kind="Reply" id={r.replyId} />
+                    )}
                   <ReplyActions
                     id={storageKey + "-" + example.key + "-" + i}
                     respond={() => setTarget(r.author.name)}
@@ -169,22 +203,17 @@ export function Discussions({ tabs }: { tabs: ReactNode }) {
               const form = e.currentTarget;
               const body = String(new FormData(form).get("body")).trim();
               if (!body) return;
-              const next = {
-                ...local,
-                [example.key]: [
-                  ...(local[example.key] ?? []),
-                  target ? "@" + target + " " + body : body,
-                ],
-              };
-              try {
-                localStorage.setItem(storageKey, JSON.stringify(next));
-                setLocal(next);
-                setTarget("");
-                form.reset();
-                setWarning("");
-              } catch {
-                setWarning("Couldn’t save your reply. Check browser storage.");
-              }
+              void submitReply(
+                () =>
+                  replyStarter({
+                    postId: starterId(example.key),
+                    body: target ? "@" + target + " " + body : body,
+                  }),
+                () => {
+                  setTarget("");
+                  form.reset();
+                },
+              );
             }}
           >
             <label>
@@ -193,8 +222,10 @@ export function Discussions({ tabs }: { tabs: ReactNode }) {
             </label>
             <Problem text={warning} />
             <div className="flex">
-              <small>Demo replies are visible only on this device.</small>
-              <button className="dark">Reply</button>
+              <small>Visible to members.</small>
+              <button disabled={posting} className="dark">
+                Reply
+              </button>
             </div>
           </form>
         </div>
@@ -275,12 +306,13 @@ export function Discussions({ tabs }: { tabs: ReactNode }) {
                 <strong>{r.title}</strong>
               </Go>
             ))}
-          <h3>Mentors in the forum</h3>
-          {examples.slice(0, 5).map((t) => (
-            <a key={t.key} href={"/centers/mentorship?sample=demo-" + t.key}>
-              <Byline author={t.replies[0].author} />
-            </a>
-          ))}
+          {live.role !== "Mentor" && <h3>Mentors in the forum</h3>}
+          {live.role !== "Mentor" &&
+            examples.slice(0, 5).map((t) => (
+              <a key={t.key} href={"/centers/mentorship?sample=demo-" + t.key}>
+                <Byline author={t.replies[0].author} />
+              </a>
+            ))}
         </aside>
       </div>
       {writing && (

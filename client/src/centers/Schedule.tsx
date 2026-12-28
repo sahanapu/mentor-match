@@ -13,7 +13,11 @@ import { places } from "../places";
 import { Problem } from "../ui/Problem";
 import { SlotPicker } from "./SlotPicker";
 
-export function Schedule() {
+export function Schedule({
+  mentorDashboard = false,
+}: {
+  mentorDashboard?: boolean;
+}) {
   const live = useMember();
   const now = useNow();
   const query = useQuery();
@@ -45,7 +49,11 @@ export function Schedule() {
               mode: { tag: String(form.get("mode")) as SessionMode["tag"] },
             });
           },
-          () => go({ booked: slotId }),
+          () =>
+            go({
+              tab: mentorDashboard ? "meetings" : undefined,
+              booked: slotId,
+            }),
         );
       }}
     >

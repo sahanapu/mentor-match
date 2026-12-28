@@ -12,16 +12,20 @@ import { Report } from "./Report";
 export function Thread({
   requestId,
   closed = false,
+  recipientId,
 }: {
   requestId: bigint;
+  recipientId?: bigint;
   /** The mentorship ended: old messages stay, new ones can't be sent. */
   closed?: boolean;
 }) {
   const { me, messages, nameOf } = useMember();
   const now = useNow();
+  const direct = useReducer(reducers.sendDirect);
   const send = useReducer(reducers.sendMessage);
   const { busy, error, run } = useAction();
   const list = useRef<HTMLDivElement>(null);
+  const composer = useRef<HTMLInputElement>(null);
   const chat = messages
     .filter((m) => m.requestId === requestId)
     .sort((a, b) => ms(a.sentAt) - ms(b.sentAt) || Number(a.id - b.id));
@@ -53,6 +57,27 @@ export function Thread({
           );
         })}
       </div>
+      {!closed && me.role.tag === "Student" && (
+        <button
+          className="textLink"
+          type="button"
+          style={{ alignSelf: "flex-start", margin: "8px 12px" }}
+          onClick={() => {
+            const input = composer.current;
+            if (!input) return;
+            const prompt =
+              "Could you review my résumé and suggest how to better describe my experience? ";
+            if (
+              !input.value.startsWith(prompt) &&
+              input.value.length + prompt.length <= input.maxLength
+            )
+              input.value = prompt + input.value;
+            input.focus();
+          }}
+        >
+          Draft a résumé review request
+        </button>
+      )}
       {!closed && (
         <form
           className="write"
@@ -61,13 +86,17 @@ export function Thread({
             const form = e.currentTarget;
             const body = String(new FormData(form).get("text"));
             void run(
-              () => send({ requestId, body }),
+              () =>
+                recipientId !== undefined
+                  ? direct({ recipientId, body })
+                  : send({ requestId, body }),
               () => form.reset(),
             );
           }}
         >
           <input
             required
+            ref={composer}
             name="text"
             maxLength={2000}
             autoComplete="off"

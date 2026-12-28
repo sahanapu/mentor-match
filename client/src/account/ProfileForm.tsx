@@ -1,3 +1,5 @@
+import { MentorProfile } from "./MentorProfile";
+
 import { useState } from "react";
 import { useAction } from "../lib/action";
 import { useMember } from "../lib/live";
@@ -15,7 +17,9 @@ type Props = { matching?: boolean; done?: () => void };
 
 /** The whole profile on one page. `matching` shows only the parts that change your matches. */
 export function ProfileForm(props: Props) {
-  const { profileReady } = useMember();
+  const { profileReady, role } = useMember();
+  if (profileReady && role === "Mentor" && !props.matching)
+    return <MentorProfile done={props.done} />;
   return profileReady ? (
     <Form {...props} />
   ) : (

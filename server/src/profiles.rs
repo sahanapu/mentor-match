@@ -480,11 +480,43 @@ pub fn save_mentor_portfolio(
         publications: if publications.trim().is_empty() {
             String::new()
         } else {
-            check::https_link("Publications", &publications)?
+            check::https_link(
+                "Publications",
+                &check::text("Publications", &publications, 1, 500)?,
+            )?
         },
         years_experience,
     };
     ctx.db.mentor_portfolio().mentor_id().delete(mentor_id);
     ctx.db.mentor_portfolio().insert(row);
+    Ok(())
+}
+
+#[spacetimedb::table(accessor = mentor_logo)]
+pub struct MentorLogo {
+    #[primary_key]
+    pub mentor_id: u64,
+    pub image: String,
+}
+
+#[spacetimedb::view(accessor = mentor_logos, public)]
+pub fn mentor_logos(ctx: &ViewContext) -> Vec<MentorLogo> {
+    profiles(ctx)
+        .into_iter()
+        .filter(|p| p.role == Role::Mentor)
+        .filter_map(|p| ctx.db.mentor_logo().mentor_id().find(p.user_id))
+        .collect()
+}
+
+#[spacetimedb::reducer]
+pub fn set_mentor_logo(ctx: &ReducerContext, image: String) -> Result<(), String> {
+    let mentor_id = require_role(ctx, &[Role::Mentor])?.id;
+    if !image.is_empty() {
+        check::small_jpeg(&image)?;
+    }
+    ctx.db.mentor_logo().mentor_id().delete(mentor_id);
+    if !image.is_empty() {
+        ctx.db.mentor_logo().insert(MentorLogo { mentor_id, image });
+    }
     Ok(())
 }

@@ -1,9 +1,8 @@
-import { objective, record, objectives, useRecord } from "../lib/objectives";
+import { objective, useObjective } from "../lib/objectives";
 import { useQuery } from "../lib/query";
 /** Picks the building for the address, and who may enter. */
 import { useEffect, useState, type ReactNode } from "react";
-import { counts, levelFor } from "../lib/progress";
-import { asMember, useLive } from "../lib/live";
+import { useLive } from "../lib/live";
 import { centerSlugs, places } from "../places";
 import { Frame } from "../ui/Frame";
 import { Community } from "./Community";
@@ -77,32 +76,10 @@ export function Center() {
   const index = slug === "outreach" ? 3 : centerSlugs.indexOf(slug);
   const Hall = halls[index];
   useQuery();
-  const live = useLive();
-  const { me, profile } = live;
-  const finished = useRecord(me?.id, "objectives");
-  const action = index >= 0 ? objective(index, location.search) : -1;
-  useEffect(() => {
-    if (!me || !profile?.onboarded || action < 0 || walking) return;
-    if (record(me.id, "objectives", [index + "-" + action])) {
-      const member = asMember(live);
-      const earned = member ? counts(member)[index] : 0;
-      const before = objectives[index].filter(
-        (_, j) => finished[index + "-" + j],
-      ).length;
-      const upgraded =
-        levelFor(Math.max(earned, before + 1)) >
-        levelFor(Math.max(earned, before));
-      window.dispatchEvent(
-        new CustomEvent("atria-award", {
-          detail: {
-            label: objectives[index][action][0],
-            building: places[index],
-            upgraded,
-          },
-        }),
-      );
-    }
-  }, [index, action, walking, me?.id, profile?.onboarded]);
+  useObjective(
+    index,
+    index >= 0 && !walking ? objective(index, location.search) : -1,
+  );
   useEffect(() => {
     document.title = (places[index] ?? "Not found") + " · Atria";
   }, [index]);

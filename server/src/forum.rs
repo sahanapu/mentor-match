@@ -63,6 +63,8 @@ pub fn create_post(
     Ok(())
 }
 
+// Stable IDs for the ten built-in discussions, above the generated post range.
+const STARTERS: std::ops::RangeInclusive<u64> = 9_000_000_000_000_001..=9_000_000_000_000_010;
 /// Reply to a discussion.
 #[spacetimedb::reducer]
 pub fn create_reply(ctx: &ReducerContext, post_id: u64, body: String) -> Result<(), String> {
@@ -70,11 +72,13 @@ pub fn create_reply(ctx: &ReducerContext, post_id: u64, body: String) -> Result<
     let mine = ctx.db.forum_reply().author_id().filter(me.id);
     let today = mine.filter(|reply| ctx.timestamp < reply.created_at + DAY);
     check::limit(today.count(), 100, "You can write 100 replies a day.")?;
-    ctx.db
-        .forum_post()
-        .id()
-        .find(post_id)
-        .ok_or("Discussion not found.")?;
+    if !STARTERS.contains(&post_id) {
+        ctx.db
+            .forum_post()
+            .id()
+            .find(post_id)
+            .ok_or("Discussion not found.")?;
+    }
     ctx.db.forum_reply().insert(ForumReply {
         id: 0,
         post_id,
@@ -120,8 +124,13 @@ pub fn posts(ctx: &ViewContext) -> Vec<ForumPost> {
 /// Every reply, for signed-in users.
 #[spacetimedb::view(accessor = replies, public)]
 pub fn replies(ctx: &ViewContext) -> Vec<ForumReply> {
+    if viewer(ctx).is_none() {
+        return vec![];
+    }
     posts(ctx)
         .into_iter()
-        .flat_map(|post| ctx.db.forum_reply().post_id().filter(post.id))
+        .map(|post| post.id)
+        .chain(STARTERS)
+        .flat_map(|id| ctx.db.forum_reply().post_id().filter(id))
         .collect()
 }

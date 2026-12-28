@@ -360,3 +360,47 @@ fn private_goals_are_hidden_again_once_a_request_is_over() {
         .unwrap();
     assert!(goals().is_none());
 }
+
+#[test]
+fn weekly_hours_preserve_booked_and_individual_times() {
+    use crate::booking::{my_weekly_hours, publish_hours, HoursRange, SlotTime};
+    let world = World::new();
+    let (request, mentor) = world.matched();
+    let single = world.open_slot("max", mentor, 5);
+    let publish = |revision| {
+        world.run("max", |ctx| {
+            publish_hours(
+                ctx,
+                vec![HoursRange {
+                    day: 2,
+                    start: 60,
+                    end: 180,
+                }],
+                60,
+                1,
+                "UTC".into(),
+                (1..=2)
+                    .map(|n| SlotTime {
+                        starts_at: world.later(n * HOUR),
+                        ends_at: world.later((n + 1) * HOUR),
+                    })
+                    .collect(),
+                revision,
+            )
+        })
+    };
+    publish(0).unwrap();
+    let booked = world.see("max", my_weekly_hours).unwrap().slot_ids[0];
+    book(&world, "ana", request, booked).unwrap();
+    assert!(publish(0).is_err());
+    publish(1).unwrap();
+    let ids = world.see("max", my_weekly_hours).unwrap().slot_ids;
+    assert!(ids.contains(&booked));
+    assert_eq!(ids.len(), 2);
+    assert!(world.see("max", |ctx| ctx
+        .db
+        .availability_slot()
+        .id()
+        .find(single)
+        .is_some()));
+}

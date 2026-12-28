@@ -1,3 +1,4 @@
+import {inappropriate,moderationMessage} from '../shared/moderation.mjs';
 /**
  * POST /api/draft-request: drafts a mentorship request note for the student to edit.
  *
@@ -87,13 +88,14 @@ export async function POST(request: Request): Promise<Response> {
   if (!isAllowedOrigin(request.headers.get('origin'))) return fail(403, 'Forbidden origin');
   const body = Body.safeParse(await request.json().catch(() => null));
   if (!body.success) return fail(400, 'Invalid input');
+  if (Object.values(body.data).flat().some(inappropriate)) return fail(400, moderationMessage);
   const authorization = request.headers.get('authorization');
   if (!authorization) return fail(401, 'Log in first');
   try {
     const refused = await countDraft(authorization);
     if (refused) return refused;
     const draft = await writeDraft(body.data);
-    return draft ? Response.json({ draft }) : fail(502, UNAVAILABLE);
+    return draft && !inappropriate(draft) ? Response.json({ draft }) : fail(502, UNAVAILABLE);
   } catch (error) {
     // Log the kind of failure for us, never the student's text.
     if (error instanceof Anthropic.RateLimitError) console.error('draft-request: rate limited');
