@@ -1,3 +1,11 @@
+import {
+  Mic,
+  MicOff,
+  Video,
+  VideoOff,
+  MonitorUp,
+  PhoneOff,
+} from "lucide-react";
 /** A session: the video call, shared notes and chat. */
 import { useEffect, useRef, useState } from "react";
 import { useProcedure, useReducer } from "spacetimedb/react";
@@ -17,9 +25,11 @@ import { Notes } from "./Notes";
 export function Room({
   booking,
   finished,
+  leave,
 }: {
   booking: Booking;
   finished: () => void;
+  leave: () => void;
 }) {
   const now = useNow();
   const complete = useReducer(reducers.completeBooking);
@@ -31,32 +41,58 @@ export function Room({
     if (over) finished();
   }, [over]);
   if (over) return null;
+  const end = (
+    <button
+      className="end-call"
+      disabled={busy}
+      onClick={() =>
+        started
+          ? void run(() => complete({ bookingId: booking.id }), finished)
+          : leave()
+      }
+    >
+      <PhoneOff />
+      {started ? "End Session" : "Leave call"}
+    </button>
+  );
   return (
     <>
       <h2>{booking.topic}</h2>
-      {booking.mode.tag === "Video" && <VideoCall booking={booking} />}
-      <Notes booking={booking} />
-      <b>Chat</b>
-      <Thread requestId={booking.requestId} />
-      <Problem text={error} />
-      {started ? (
-        <button
-          className="dark"
-          disabled={busy}
-          onClick={() =>
-            void run(() => complete({ bookingId: booking.id }), finished)
-          }
-        >
-          End session
-        </button>
-      ) : (
-        <small>Starts {showSoon(booking.startsAt, now)}</small>
+      <div className="call-layout">
+        <div>
+          {booking.mode.tag === "Video" ? (
+            <VideoCall booking={booking} end={end} />
+          ) : (
+            <>
+              <Thread requestId={booking.requestId} />
+              {end}
+            </>
+          )}
+          <Problem text={error} />
+          {!started && <small>Starts {showSoon(booking.startsAt, now)}</small>}
+        </div>
+        <section>
+          <h2>Session Notes</h2>
+          <Notes booking={booking} />
+        </section>
+      </div>
+      {booking.mode.tag === "Video" && (
+        <details>
+          <summary>Session chat</summary>
+          <Thread requestId={booking.requestId} />
+        </details>
       )}
     </>
   );
 }
 
-function VideoCall({ booking }: { booking: Booking }) {
+function VideoCall({
+  booking,
+  end,
+}: {
+  booking: Booking;
+  end: React.ReactNode;
+}) {
   const live = useMember();
   const call = useCall(booking.id, booking.mentorId === live.me.id);
   const makeRoom = useProcedure(procedures.createVideoRoom);
@@ -85,20 +121,32 @@ function VideoCall({ booking }: { booking: Booking }) {
             ? name + (call.theirs.mic ? "" : " · Muted")
             : `Waiting for ${name} to join`}
         </p>
-      </div>
-      <div className="flex">
-        <button
-          aria-pressed={call.mine.camera}
-          onClick={() => void call.toggle("camera")}
-        >
-          Camera {call.mine.camera ? "on" : "off"}
-        </button>
-        <button
-          aria-pressed={call.mine.mic}
-          onClick={() => void call.toggle("mic")}
-        >
-          Mic {call.mine.mic ? "on" : "off"}
-        </button>
+        <div className="call-controls">
+          <button
+            aria-label="Microphone"
+            aria-pressed={call.mine.mic}
+            onClick={() => void call.toggle("mic")}
+          >
+            {call.mine.mic ? <Mic /> : <MicOff />}
+          </button>
+          <button
+            aria-label="Camera"
+            aria-pressed={call.mine.camera && !call.sharing}
+            onClick={() => void call.toggle("camera")}
+          >
+            {call.mine.camera && !call.sharing ? <Video /> : <VideoOff />}
+          </button>
+          {typeof navigator.mediaDevices?.getDisplayMedia === "function" && (
+            <button
+              aria-label="Share screen"
+              aria-pressed={call.sharing}
+              onClick={() => void call.toggle("camera", true)}
+            >
+              <MonitorUp />
+            </button>
+          )}
+          {end}
+        </div>
         <Sound stream={call.remote.audio} />
       </div>
       <Problem text={call.problem || error} />

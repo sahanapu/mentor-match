@@ -1,3 +1,4 @@
+import { download } from "../lib/calendar";
 /** A session's notes. Both people can edit them before, during and after it. */
 import { useState } from "react";
 import { useReducer } from "spacetimedb/react";
@@ -23,10 +24,11 @@ export function Notes({ booking }: { booking: Booking }) {
       }}
     >
       <label>
-        Notes · both of you can see and edit these
+        Shared with both participants
         <textarea
-          rows={4}
+          rows={10}
           maxLength={4000}
+          disabled={busy}
           value={text}
           placeholder="Questions to ask, next steps, links"
           onChange={(e) => setDraft(e.target.value)}
@@ -35,6 +37,15 @@ export function Notes({ booking }: { booking: Booking }) {
       <Problem text={error} />
       <button disabled={busy || draft === undefined}>
         {draft === undefined && text ? "Notes saved" : "Save notes"}
+      </button>
+      <button
+        type="button"
+        disabled={!text.trim()}
+        onClick={() =>
+          download("session-notes-" + booking.id + ".txt", "text/plain", text)
+        }
+      >
+        Export Notes ↗
       </button>
     </form>
   );

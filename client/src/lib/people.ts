@@ -17,18 +17,19 @@ export function universityLogo(org: string) {
 }
 
 export function matchPrompts(live: Live, person: Person) {
-  const interests = live.tagsOf(live.me!.id, "Interest").length;
-  const skills = live.tagsOf(live.me!.id, "Skill").length;
+  const mentor = person.kind === "Mentor";
   return [
     !live.resume?.text.trim()
       ? "Upload résumé to get résumé match"
       : !person.skills.length
         ? "Skills unavailable"
         : "",
-    person.kind === "Mentor" && !skills && !live.profile?.field && !interests
-      ? "Add skills or a field"
+    "",
+    !mentor &&
+    !live.tagsOf(live.me!.id, "Interest").length &&
+    !live.detail?.project
+      ? "Add interests"
       : "",
-    !interests && !live.detail?.project ? "Add interests" : "",
     !live.detail?.careerGoals
       ? "Add career goals"
       : !person.career
@@ -124,7 +125,7 @@ export function isLocalMockMentor(id: bigint, name: string) {
 export function hallMentors(live: Live, now: number) {
   return mentors(live, now)
     .filter((p) => !isLocalMockMentor(p.id, p.name))
-    .map((p) => rankMentor(live, p));
+    .map((p) => rankMentor(live, p, now));
 }
 
 export function mentors(live: Live, now: number): Person[] {

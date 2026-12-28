@@ -1,3 +1,4 @@
+import { ProjectEntry } from "./ProjectEntry";
 import { useEffect } from "react";
 import { useReducer } from "spacetimedb/react";
 import { reducers } from "../module_bindings";
@@ -46,18 +47,7 @@ export function CompetitionDetail({ contest }: { contest: Competition }) {
                 <li key={i}>{line}</li>
               ))}
           </ul>
-          <h2>How to submit</h2>
-          <ol>
-            <li>Register on this page before the deadline.</li>
-            <li>
-              Put your files in a shared folder or repository. Check that
-              reviewers can open the link without signing in.
-            </li>
-            <li>
-              Paste the HTTPS link and a short description, then submit. You can
-              only submit once, so check it first.
-            </li>
-          </ol>
+          <p>Submit once with a public HTTPS link and a short description.</p>
           <h2>Judging and prize</h2>
           <p>{contest.judging}</p>
           <p>{contest.prizeText}</p>
@@ -153,49 +143,35 @@ function EntryPanel({
         <Problem text={error} />
       </>
     );
+  const storage = "atria-live-project-" + live.me.id + "-" + competitionId;
   return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        const form = new FormData(e.currentTarget);
-        void run(
-          () =>
-            submit({
-              competitionId,
-              link: String(form.get("link")),
-              summary: String(form.get("summary")),
-            }),
-          () => say("Project submitted."),
-        );
-      }}
-    >
-      <b>You're registered</b>
-      <label>
-        Project link
-        <input
-          type="url"
-          pattern="https://.+"
-          title="A full link that starts with https://"
-          placeholder="https://"
-          name="link"
-          maxLength={500}
-          required
-        />
-      </label>
-      <label>
-        What you made, and what you'd improve
-        <textarea
-          name="summary"
-          rows={4}
-          required
-          minLength={10}
-          maxLength={1000}
-        />
-      </label>
+    <>
+      <ProjectEntry
+        key={storage}
+        storage={storage}
+        brief={{
+          deliverable: contest.category + " project link",
+          example: contest.title,
+          questions: [],
+          criteria: [],
+        }}
+        busy={busy}
+        submit={(p) =>
+          void run(
+            () =>
+              submit({
+                competitionId,
+                link: p.link,
+                summary: p.title + "\n\n" + p.summary,
+              }),
+            () => {
+              localStorage.removeItem(storage + "-draft");
+              say("Project submitted.");
+            },
+          )
+        }
+      />
       <Problem text={error} />
-      <button className="dark" disabled={busy}>
-        {busy ? "Submitting…" : "Submit project"}
-      </button>
-    </form>
+    </>
   );
 }

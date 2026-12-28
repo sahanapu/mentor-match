@@ -1,0 +1,826 @@
+.atria.center2 {
+  background: #f6f5f2;
+  color: #222;
+  --ink: #222;
+  --accent: #242424;
+}
+.atria.center2::before {
+  display: none;
+}
+.weekly,
+.call-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(280px, 1fr);
+  gap: 18px;
+  align-items: start;
+  margin-top: 20px;
+}
+.weekly section,
+.call-layout > section,
+.group-forum .event.post {
+  padding: clamp(16px, 1.6vw, 28px);
+  background: #ffffffbc;
+  border: 1px solid white;
+  border-radius: 20px;
+  box-shadow:
+    0 5px 18px #4035260c,
+    0 1px 4px #4138230a;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.weekly aside {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.atria .weekly h2 {
+  font-size: 21px;
+  letter-spacing: -0.035em;
+  line-height: 1.3;
+  margin: 0 0 10px;
+}
+.atria .weekly h3 {
+  font-size: 15px;
+  color: #67635e;
+  margin: 0 0 18px;
+  font-weight: 500;
+}
+.weekly p,
+.week-nav,
+.week-next small,
+.day-name small {
+  color: #625e59;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.weekly p,
+.week-nav,
+.weekly button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.weekly p {
+  margin: 12px 0 20px;
+}
+.weekly svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.week-nav span {
+  margin-right: auto;
+}
+.atria .weekly .week-nav button,
+.atria .weekly .week-next {
+  background: transparent;
+  border: 0;
+  padding: 6px 2px;
+  color: inherit;
+  font-weight: 500;
+  font-size: 13px;
+}
+.week-scroll {
+  overflow: auto;
+}
+.week-days {
+  display: grid;
+  margin: 22px 0 10px;
+}
+.day-name {
+  text-align: center;
+  padding-bottom: 14px;
+  font-size: 14px;
+}
+.day-name small,
+.week-event > * {
+  display: block;
+}
+.week-column,
+.week-hours {
+  position: relative;
+}
+.week-column {
+  border-left: 1px solid #e4e1dc;
+  background: repeating-linear-gradient(#e4e1dc 0 1px, transparent 1px 108px);
+}
+.week-hours small {
+  position: absolute;
+  right: 10px;
+  transform: translateY(-50%);
+  font-size: 11px;
+  color: #625e59;
+}
+.atria .weekly .week-event {
+  display: block;
+  position: absolute;
+  left: 2px;
+  width: calc(100% - 4px);
+  padding: 4px 6px;
+  text-align: left;
+  background: #e4eefb;
+  border: 1px solid #b3c7df;
+  border-radius: 9px;
+  font-size: 12px;
+  overflow: hidden;
+  line-height: 1.2;
+  color: #19222b;
+}
+.week-event > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.atria .weekly .hue1 {
+  background: #f6e1ef;
+  border-color: #d9aec9;
+}
+.atria .weekly .hue2 {
+  background: #e5efe3;
+  border-color: #bacfb5;
+}
+.week-event[aria-pressed="true"] {
+  outline: 2px solid #403f4666;
+  z-index: 1;
+}
+.atria .weekly .week-next {
+  display: grid;
+  text-align: left;
+  width: 100%;
+  padding: 14px 0;
+  border-bottom: 1px solid #dedbd6;
+  border-radius: 0;
+}
+.week-next:hover b,
+.week-nav button:hover {
+  text-decoration: underline;
+}
+.group-forum .events {
+  display: grid;
+  gap: 14px;
+  max-width: 880px;
+  margin: 20px auto;
+}
+.atria .group-forum .event.post {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  gap: 14px;
+}
+.group-forum .post > div:last-child {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 13px;
+}
+@media (max-width: 1050px) {
+  .weekly,
+  .call-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .week-nav {
+    flex-wrap: wrap;
+  }
+}
+.atria dialog:has(.call-layout) {
+  width: min(1250px, 96vw);
+  max-height: 94dvh;
+  background: #f8f7f4;
+}
+.atria .call-layout {
+  margin-top: 0;
+  align-items: stretch;
+}
+.atria .call-layout .stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 420px;
+  height: 60vh;
+  overflow: hidden;
+  background: #26272c;
+  border-radius: 20px;
+  border: 5px solid white;
+  box-shadow: var(--glass-shadow);
+}
+.atria .call-layout .stage video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  object-fit: cover;
+  border-radius: 0;
+}
+.atria .call-layout .stage video.self {
+  inset: auto 4% 20% auto;
+  width: 25%;
+  height: 25%;
+  border: 3px solid white;
+  border-radius: 15px;
+  box-shadow: 0 4px 12px #0003;
+}
+.call-layout .stage [role="status"] {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #fffd;
+  color: #222;
+  font-size: 14px;
+}
+.call-controls {
+  position: absolute;
+  bottom: 5%;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 10px;
+  border: 1px solid #ffffffa8;
+  background: #ffffff80;
+  backdrop-filter: blur(10px);
+  border-radius: 24px;
+}
+.atria .call-controls button {
+  border-radius: 30px;
+  padding: 12px;
+  background: white;
+  color: #222;
+}
+.atria .call-controls button[aria-pressed="true"] {
+  background: #222;
+  color: white;
+}
+.atria .call-layout .end-call {
+  background: #d64138;
+  color: white;
+}
+.atria .call-layout section h2 {
+  font:
+    600 28px Georgia,
+    serif;
+  margin-bottom: 18px;
+}
+.atria .call-layout section form {
+  display: grid;
+  gap: 12px;
+}
+.atria .call-layout section textarea {
+  line-height: 1.65;
+  min-height: 30vh;
+  resize: vertical;
+}
+@media (max-width: 600px) {
+  .atria dialog:has(.call-layout) .sheet {
+    padding: 14px;
+  }
+  .atria .call-controls button {
+    padding: 8px;
+    font-size: 12px;
+  }
+  .call-controls {
+    gap: 4px;
+    padding: 6px;
+  }
+}
+.meeting-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.atria .meeting-actions button {
+  padding: 10px 12px;
+  border-radius: 10px;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.meeting-actions a {
+  font-size: 13px;
+}
+.weekly section {
+  background: #fff;
+}
+.weekly .week-nav {
+  border-bottom: 1px solid #eeeae5;
+  padding-bottom: 14px;
+}
+.atria .weekly .week-nav button {
+  padding: 6px 9px;
+  border: 1px solid #e6e4df;
+  border-radius: 9px;
+}
+.week-nav span {
+  font-size: 15px;
+  font-weight: 500;
+}
+.day-name b {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #797876;
+}
+.day-name small {
+  margin: 5px auto 0;
+  width: 30px;
+  line-height: 30px;
+  border-radius: 50%;
+  font-size: 15px;
+  color: #232323;
+  font-weight: 600;
+}
+.day-name[aria-current] small {
+  background: #252525;
+  color: white;
+}
+.atria .weekly .week-event {
+  border: 0;
+  border-left: 3px solid #7398df;
+  box-shadow: 0 2px 4px #00000007;
+}
+.atria .weekly .hue1 {
+  border-color: #cf82aa;
+  color: #702d50;
+}
+.atria .weekly .hue2 {
+  border-color: #79a887;
+  color: #25563a;
+}
+.week-event b {
+  margin: 4px 0;
+}
+.week-event[aria-pressed="true"] {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+.host-line,
+.message-host {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+}
+.host-line img {
+  width: 32px;
+  height: 32px;
+  object-fit: cover;
+  border-radius: 50%;
+}
+.host-line small {
+  background: #f3f2ef;
+  padding: 4px 8px;
+  border-radius: 8px;
+}
+.atria .message-host {
+  background: #242424;
+  color: white;
+  padding: 12px 16px;
+  border-radius: 10px;
+  justify-content: center;
+}
+.weekly aside section:last-child {
+  max-height: 265px;
+  overflow: auto;
+}
+.atria .weekly aside section:last-child h3 {
+  margin-bottom: 2px;
+}
+.conference-mailbox {
+  display: grid;
+  grid-template-columns: minmax(230px, 28%) minmax(0, 1fr);
+  grid-template-rows: 100%;
+  height: clamp(510px, calc(100dvh - 165px), 850px);
+  margin-top: 24px;
+  background: white;
+  border-radius: 20px;
+  box-shadow: 0 6px 30px #3029180a;
+  border: 1px solid #e8e7e4;
+  overflow: hidden;
+  font-size: 14px;
+  position: relative;
+}
+.conference-mailbox.expanded {
+  grid-template-columns: minmax(230px, 28%) minmax(0, 1fr) minmax(180px, 21%);
+}
+.conference-mailbox nav,
+.conference-mailbox section,
+.conference-mailbox aside {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.conference-mailbox section {
+  border-inline: 1px solid #ececec;
+}
+.conference-mailbox .mail-head,
+.mail-list a,
+.conference-mail-search,
+.mail-tabs {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.conference-mailbox .mail-head {
+  height: 76px;
+  flex: none;
+  padding: 0 16px;
+  border-bottom: 1px solid #eee;
+  width: 100%;
+}
+.mail-head a {
+  margin-left: auto;
+}
+.mail-head svg,
+.mail-list a {
+  display: flex;
+}
+.conference-mailbox .mail-face {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #e5edf9;
+  display: grid;
+  place-items: center;
+}
+.conference-mailbox small,
+.conference-mailbox b {
+  display: block;
+  line-height: 1.55;
+}
+.conference-mailbox small {
+  font-size: 11px;
+  color: #74787e;
+}
+.conference-mailbox .conference-mail-search {
+  margin: 14px 12px 6px;
+  border-radius: 12px;
+  background: #f5f6f8;
+  padding: 0 11px;
+  color: #777;
+}
+.atria .conference-mail-search input {
+  background: none;
+  border: 0;
+  padding: 10px 0;
+  font-size: 13px;
+  min-width: 0;
+  margin: 0;
+}
+.mail-tabs {
+  padding: 6px 12px;
+}
+.atria .mail-tabs button,
+.atria .mail-head button {
+  display: flex;
+  padding: 7px 10px;
+  background: none;
+  box-shadow: none;
+  border: none;
+  font-size: 12px;
+}
+.atria .mail-tabs button[aria-pressed="true"] {
+  background: #242424;
+  color: white;
+}
+.mail-list {
+  overflow: auto;
+  padding: 6px;
+}
+.atria .mail-list a {
+  padding: 14px 9px;
+  border-radius: 12px;
+  font-size: 13px;
+}
+.mail-list a:hover,
+.conference-mailbox .mail-list a[aria-current] {
+  background: #edf4ff;
+}
+.mail-list a > div {
+  flex: 1;
+  min-width: 0;
+}
+.mail-list a > small {
+  align-self: flex-start;
+  font-size: 10px;
+}
+.mail-list small,
+.mail-list b {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.conference-mailbox .thread {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  flex: 1;
+  min-height: 0;
+}
+.conference-mailbox .bubbles {
+  max-height: none;
+  flex: 1;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  background: #f5f6f8;
+  padding: 22px;
+}
+.conference-mailbox .bubbles > small {
+  text-align: center;
+}
+.conference-mailbox .bubble {
+  background: white;
+  border-radius: 16px 16px 16px 4px;
+  padding: 13px 16px;
+  max-width: 82%;
+  box-shadow: 0 2px 4px #00000006;
+}
+.conference-mailbox .bubble p {
+  font-size: 14px;
+  line-height: 1.55;
+  color: inherit;
+  margin: 0;
+}
+.conference-mailbox .bubble.mine,
+.atria .conference-mailbox .write button {
+  background: #1976ee;
+  color: white;
+  border-radius: 16px 16px 4px;
+}
+.conference-mailbox .mine small {
+  color: white;
+}
+.atria .conference-mailbox form.write {
+  padding: 14px;
+  background: white;
+}
+.atria .conference-mailbox form.write input {
+  min-width: 0;
+  border-radius: 14px;
+  margin: 0;
+  background: #f6f7f8;
+  border: 0;
+  font-size: 14px;
+}
+.atria .conference-mailbox .write button {
+  padding: 12px;
+  border-radius: 14px;
+  display: flex;
+}
+.conference-mailbox aside {
+  align-items: center;
+  text-align: center;
+}
+.conference-mailbox aside .mail-face {
+  width: 78px;
+  height: 78px;
+  margin: 30px 0 12px;
+}
+.conference-mailbox aside hr {
+  width: 84%;
+  border: 0;
+  border-top: 1px solid #eee;
+  margin: 22px 0;
+}
+.conference-mailbox aside a {
+  padding: 10px;
+  font-size: 13px;
+}
+@media (max-width: 1190px) {
+  .conference-mailbox.expanded {
+    grid-template-columns: minmax(210px, 30%) minmax(0, 1fr);
+  }
+  .conference-mailbox aside {
+    position: absolute;
+    right: 0;
+    top: 76px;
+    background: white;
+    box-shadow: 0 8px 24px #0001;
+    width: 200px;
+    padding-bottom: 20px;
+    border-radius: 0 0 16px 16px;
+  }
+  .conference-mailbox aside .mail-head {
+    display: none;
+  }
+}
+@media (max-width: 720px) {
+  .conference-mailbox,
+  .conference-mailbox.expanded {
+    grid-template-columns: 100%;
+    grid-template-rows: 175px minmax(0, 1fr);
+    height: 80dvh;
+  }
+  .conference-mailbox nav .mail-head {
+    display: none;
+  }
+  .conference-mailbox .mail-list {
+    display: flex;
+    overflow-x: auto;
+  }
+  .mail-list a {
+    min-width: 175px;
+  }
+  .conference-mailbox aside {
+    top: 251px;
+  }
+  .conference-mailbox .bubbles {
+    padding: 12px;
+  }
+  .conference-mailbox .conference-mail-search {
+    margin-top: 6px;
+  }
+}
+.week-event b {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.week-event small {
+  font-size: 10px;
+}
+.atria .mail-tabs button {
+  min-height: 0;
+  border-radius: 9px;
+}
+.atria .weekly .week-event {
+  padding: 6px 4px;
+  overflow-wrap: normal;
+  font-size: 11px;
+}
+@media (max-width: 720px) {
+  .atria .conference-mailbox .mail-tabs button {
+    padding: 4px 9px;
+  }
+  .conference-mailbox .mail-list a {
+    padding: 5px;
+  }
+  .conference-mailbox .conference-mail-search input {
+    height: 32px;
+  }
+}
+.mobile-week {
+  display: none;
+}
+@media (max-width: 720px) {
+  .week-scroll {
+    display: none;
+  }
+  .mobile-week {
+    display: grid;
+    gap: 7px;
+    margin-top: 14px;
+  }
+  .atria .mobile-week button {
+    background: #f6f6f6;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    text-align: left;
+    padding: 10px;
+    font-size: 13px;
+    gap: 12px;
+  }
+  .atria .mobile-week button[aria-pressed="true"] {
+    background: #edf4ff;
+    border-color: #94b6e9;
+  }
+  .mobile-week strong {
+    text-align: center;
+    width: 34px;
+  }
+  .mobile-week small {
+    display: block;
+    margin-top: 4px;
+    font-size: 11px;
+  }
+  .mobile-week svg {
+    margin-left: auto;
+  }
+  .mail-list a > small {
+    display: none;
+  }
+}
+.atria .week-panel .week-nav h2 {
+  margin: 0 auto 0 0;
+  color: #202126;
+}
+.work-month {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin-top: 20px;
+  gap: 1px;
+  background: #e6e5e2;
+  border: 1px solid #e6e5e2;
+  border-radius: 14px;
+  overflow: hidden;
+}
+.work-month > strong {
+  background: #f7f7f6;
+  padding: 10px 0;
+  text-align: center;
+  font-size: 12px;
+}
+.work-month > div {
+  min-height: 98px;
+  background: white;
+  padding: 5px;
+  min-width: 0;
+}
+.work-month time {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  font-size: 12px;
+}
+.work-month time[aria-current] {
+  background: #202126;
+  color: white;
+  border-radius: 50%;
+}
+.atria .work-month button {
+  display: grid;
+  width: 100%;
+  min-height: 40px;
+  border-radius: 7px;
+  padding: 6px;
+  gap: 2px;
+  margin-top: 4px;
+  justify-content: stretch;
+  text-align: left;
+  background: #eeeafc;
+  color: #51447a;
+  font-size: 11px;
+}
+.work-month button b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.atria .work-month button[aria-pressed="true"] {
+  background: #282430;
+  color: white;
+}
+.atria .request-list {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.meeting-request {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  flex-wrap: wrap;
+  background: white;
+  padding: 22px;
+  border-radius: 18px;
+  box-shadow: 0 3px 12px #14141408;
+}
+.meeting-request time {
+  display: grid;
+  text-align: center;
+  padding: 10px 16px;
+  border-radius: 14px;
+  background: #f1edfc;
+  color: #524379;
+}
+.meeting-request time b {
+  font-size: 24px;
+}
+.meeting-request div {
+  flex: 1 1 210px;
+  overflow-wrap: anywhere;
+}
+.atria .meeting-request h2 {
+  font-size: 19px;
+  margin: 5px 0;
+}
+.meeting-request p {
+  color: #605e68;
+  font-size: 13px;
+}
+.meeting-request a {
+  background: #242428;
+  color: white;
+  padding: 12px 16px;
+  border-radius: 24px;
+}
+@media (max-width: 600px) {
+  .work-month > div {
+    padding: 2px;
+    min-height: 72px;
+  }
+  .atria .work-month button {
+    padding: 2px;
+    font-size: 10px;
+  }
+  .work-month button small {
+    white-space: normal;
+  }
+}

@@ -356,7 +356,7 @@
 .mp-calendar {
   padding-right: 3cqw;
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 5px 0;
   justify-items: center;
   align-items: center;
@@ -1085,4 +1085,62 @@
 .mp-session-details > a,
 .mp-session-details button {
   justify-self: start;
+}
+
+.atria .demo-match {
+  position: relative;
+  width: fit-content;
+}
+.atria .demo-match button,
+.atria .demo-match button:hover {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+.atria .demo-score-card {
+  position: relative;
+}
+.atria .demo-score-card .identity {
+  padding-right: 68px;
+}
+.atria .demo-match-card {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+}
+.atria .demo-demand {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 6px);
+  right: 0;
+  border-radius: 999px;
+  padding: 7px 10px;
+  background: #242126;
+  color: white;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.atria .mp a.mp-contest-action {
+  gap: 9px;
+  padding: 10px 14px;
+  border-radius: 13px;
+  background: #292438;
+  color: white;
+  text-align: left;
+  line-height: 1.2;
+}
+.atria .mp a.mp-contest-action:hover {
+  background: #433858;
+}
+.atria .mp-contest-action small {
+  display: block;
+  margin-top: 3px;
+  color: #eee5f6;
+  font-size: 11px;
+}
+.atria .demo-match .mp-score {
+  display: grid;
 }

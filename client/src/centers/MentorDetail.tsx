@@ -6,7 +6,7 @@ import { demoCompetitions, demoMentors, requestDemoMeeting } from "./demos";
 import { Timestamp } from "spacetimedb";
 import { useEffect, useState } from "react";
 import { useReducer, useTable } from "spacetimedb/react";
-import { Quote, Star } from "lucide-react";
+import { ArrowUpRight, Trophy, Quote, Star } from "lucide-react";
 import { reducers, tables } from "../module_bindings";
 import { useMember, useNow } from "../lib/live";
 import {
@@ -23,7 +23,7 @@ import { SlotPicker } from "./SlotPicker";
 import { Modal } from "../ui/Modal";
 import { latestRequest } from "./requestState";
 import { MatchRadar } from "./MatchRadar";
-import { MatchRing } from "./MatchRing";
+import { DemoMatchBadge, MatchRing } from "./MatchRing";
 import { Badges, Reviews, RatingStars, ReviewList } from "./Reviews";
 import { RequestActions } from "./RequestActions";
 import { Save } from "./Save";
@@ -307,7 +307,7 @@ export function SampleMentor({ sampleKey }: { sampleKey: SampleMentorKey }) {
   return (
     <MentorDetail
       key={sampleKey}
-      person={rankMentor(live, sampleMentor(sampleKey, now))}
+      person={rankMentor(live, sampleMentor(sampleKey, now), now)}
       people={[]}
       sample
     />
@@ -345,6 +345,7 @@ export function MentorDetail({
     : hosting
       ? "/centers/competitions?item=" + hosting.id
       : undefined;
+  const conversation = latestRequest(live, p.id);
   const [scheduling, setScheduling] = useState(false);
   const openCalendar = () => setScheduling(true);
   const [rows] = useTable(tables.mentorPortfolios);
@@ -491,8 +492,11 @@ export function MentorDetail({
             </div>
           </div>
           <div className="mp-cta">
-            {!contestHref && (sample || live.role === "Student") && (
-              <MatchRing score={p.total} showLabel />
+            {sample ? (
+              <DemoMatchBadge score={p.total} profile />
+            ) : (
+              !contestHref &&
+              live.role === "Student" && <MatchRing score={p.total} showLabel />
             )}
             <div className="mp-actions">
               {outreach ? (
@@ -502,8 +506,12 @@ export function MentorDetail({
                   </Go>
                 )
               ) : contest ? (
-                <a className="dark" href={contestHref}>
-                  Enter competition for a chance at mentorship
+                <a className="dark mp-contest-action" href={contestHref}>
+                  <Trophy aria-hidden="true" />{" "}
+                  <span>
+                    Enter competition<small>For a chance at mentorship</small>
+                  </span>{" "}
+                  <ArrowUpRight aria-hidden="true" />
                 </a>
               ) : sample ? (
                 <button className="dark" onClick={openCalendar}>
@@ -512,6 +520,18 @@ export function MentorDetail({
               ) : (
                 <RequestActions person={p} onSchedule={openCalendar} />
               )}
+              {!outreach &&
+                (sample || conversation?.status.tag === "Accepted") && (
+                  <a
+                    className="text-mentor"
+                    href={
+                      "/centers/conferences?tab=messages&" +
+                      (sample ? "sample=" + p.key : "with=" + conversation?.id)
+                    }
+                  >
+                    Send a text
+                  </a>
+                )}
               {!mine && !sample && <Save person={p} />}
             </div>
           </div>
@@ -730,8 +750,12 @@ export function MentorDetail({
                           sample
                         />
                       </div>
-                      <a className="dark" href={contestHref}>
-                        Enter competition for a chance at mentorship
+                      <a className="dark mp-contest-action" href={contestHref}>
+                        <Trophy aria-hidden="true" />{" "}
+                        <span>
+                          Enter competition
+                          <small>For a chance at mentorship</small>
+                        </span>
                       </a>
                     </div>
                   ) : (

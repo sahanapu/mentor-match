@@ -39,21 +39,37 @@ export function useCall(bookingId: bigint, isMentor: boolean) {
     call.current?.receive(signals.filter((s) => s.bookingId === bookingId));
   }, [signals, bookingId, isMentor]);
 
-  async function toggle(device: keyof Devices) {
-    const on = !mine[device];
+  const [sharing, setSharing] = useState(false);
+  async function toggle(device: keyof Devices, screen = false) {
+    const on = device === "camera" && screen !== sharing ? true : !mine[device];
     setProblem("");
     try {
       const kind = device === "camera" ? "video" : "audio";
-      const track = await call.current?.setDevice(kind, on);
+      const track = await call.current?.setDevice(kind, on, screen);
+      if (device === "camera") {
+        setSharing(screen && on);
+        if (screen && track)
+          track.onended = () => {
+            void call.current?.setDevice("video", false);
+            setSharing(false);
+            setPreview(undefined);
+            setMine((old) => ({ ...old, camera: false }));
+          };
+      }
       setMine((old) => ({ ...old, [device]: on }));
       if (device === "camera")
         setPreview(track ? new MediaStream([track]) : undefined);
     } catch {
+      if (device === "camera") {
+        setSharing(false);
+        setPreview(undefined);
+        await call.current?.setDevice("video", false);
+      }
       setMine((old) => ({ ...old, [device]: false }));
       setProblem(
         `Your ${device === "mic" ? "microphone" : "camera"} isn't available. Check the browser's permission. Chat still works.`,
       );
     }
   }
-  return { live, remote, theirs, mine, preview, problem, toggle };
+  return { live, remote, theirs, mine, preview, problem, toggle, sharing };
 }

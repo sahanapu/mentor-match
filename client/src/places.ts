@@ -32,7 +32,7 @@ export const centerActions: [string, string][][] = [
     ["Externships", "/centers/competitions?tab=externships"],
   ],
   [
-    ["Browse workshops", "/centers/conferences?tab=workshops"],
+    ["View meetings", "/centers/conferences?tab=meetings"],
     ["Book a session", "/centers/conferences?tab=schedule"],
     [
       "Get résumé feedback",

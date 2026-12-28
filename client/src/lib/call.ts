@@ -71,13 +71,15 @@ export class Call {
   }
 
   /** Turn the camera or microphone on or off. Returns the track to preview. */
-  async setDevice(kind: Kind, on: boolean) {
+  async setDevice(kind: Kind, on: boolean, screen = false) {
     this.tracks[kind]?.stop();
     delete this.tracks[kind];
     if (on) {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        [kind]: true,
-      });
+      const stream = screen
+        ? await navigator.mediaDevices.getDisplayMedia({ video: true })
+        : await navigator.mediaDevices.getUserMedia({
+            [kind]: true,
+          });
       const track = stream.getTracks()[0];
       // The person may have closed the call while the browser asked for permission.
       if (this.closed) {

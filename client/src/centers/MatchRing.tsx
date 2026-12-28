@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 
 export function MatchRing({
   score,
@@ -18,6 +18,29 @@ export function MatchRing({
         <strong>{score}%</strong>
         {showLabel && "Match"}
       </span>
+    </div>
+  );
+}
+
+export function DemoMatchBadge({
+  score,
+  profile = false,
+}: {
+  score: number;
+  profile?: boolean;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  return (
+    <div className={profile ? "demo-match" : "demo-match demo-match-card"}>
+      <button
+        type="button"
+        aria-label={`${score}% demo match. Show demand`}
+        aria-expanded={expanded}
+        onClick={() => setExpanded(!expanded)}
+      >
+        <MatchRing score={score} showLabel={profile} />
+      </button>
+      {expanded && <span className="demo-demand">Highly requested</span>}
     </div>
   );
 }

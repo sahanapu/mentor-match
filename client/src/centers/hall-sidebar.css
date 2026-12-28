@@ -212,3 +212,10 @@
     opacity: 1;
   }
 }
+.atria .hall-current > span {
+ display:flex;align-items:center;gap:10px;padding:11px 10px;border-radius:9px;font-size:13px;
+}
+.hall-sub {display:grid;margin:5px 0 8px 18px;border-left:1px solid #bbb;padding-left:10px;gap:3px}
+.hall-sub a {padding:8px 10px;font-size:13px;border-radius:8px}
+.atria .mp .mp-actions:has(.text-mentor){flex-direction:column;align-items:center}
+.atria .text-mentor{padding:10px 20px;border:1px solid #ccc;border-radius:12px}

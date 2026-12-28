@@ -14,6 +14,7 @@ shader(gl.VERTEX_SHADER,`
 uniform float t,aspect;
 uniform vec2 halfSize, pointer, push;
 uniform bool corner;
+uniform int shape;
 out vec3 pos,normal;
 out vec2 uv;
 vec3 surface(float u,float a){
@@ -29,6 +30,20 @@ vec3 surface(float u,float a){
   float progress=(u+1.8)/3.6;
   float sweep=1.-pow(1.-clamp(progress,0.,1.),1.65);
   float width=mix(.48,.23,smoothstep(.08,.94,progress));
+  // Competition covers share the glass surface, lighting and motion.
+  // Only the spine and taper change from one cover to the next.
+  if(shape>0){
+   float q=progress;
+   if(shape==1) sweep=.48+.26*sin(5.1*q-.9);
+   if(shape==2) sweep=.83-.66*q;
+   if(shape==3) sweep=.76-.51*sin(3.14*q);
+   if(shape==4) sweep=.48+.22*cos(9.*q);
+   if(shape==5) sweep=.18+.63*smoothstep(.32,.7,q);
+   if(shape==6) sweep=.2+.54*sin(3.14*q);
+   if(shape==7) sweep=.48+.30*sin(6.28*q+.4);
+   if(shape==8) sweep=.20+.61*q+.16*sin(10.*q);
+   width=.21+.07*cos(5.*q+float(shape));
+  }
   float crossSection=width*sin(fold);
   x=.10+1.07*sweep+crossSection+.035*h;
   y=-1.42+2.84*progress-.32*crossSection+.05*sin(t+u);
@@ -87,6 +102,8 @@ gl.clearColor(1,1,1,corner ? 0 : 1)
 gl.enable(gl.DEPTH_TEST)
 const uniform=name=>gl.getUniformLocation(program,name)
 gl.uniform1i(uniform('corner'),Number(corner))
+const shape=Number(new URLSearchParams(location.search).get('shape'))
+gl.uniform1i(uniform('shape'),shape>=1 && shape<=8 ? shape : 0)
 const aspect=uniform('aspect'),time=uniform('t'),pointer=uniform('pointer'),push=uniform('push')
 // Adjacent triangles share vertices, including their surface normal calculations.
 const indices=new Uint16Array(224*112*6)

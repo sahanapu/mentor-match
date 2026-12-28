@@ -68,7 +68,7 @@ export const demoMentors = Object.fromEntries(
       bio: `Bring a project or question about ${field.toLowerCase()}. We’ll work through it together and choose a next step you can try on your own.`,
       photo: `/demo-mentors/${photo}.jpg`,
       skills: skills.split(", "),
-      rating: 0,
+      rating: index < 7 ? [4.9, 4.8, 5][index % 3] : 0,
     },
   ]),
 );

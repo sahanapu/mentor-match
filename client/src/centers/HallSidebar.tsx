@@ -1,3 +1,5 @@
+import { Go, useQuery } from "../lib/query";
+import { useMember } from "../lib/live";
 import {
   ArrowLeft,
   BookOpen,
@@ -38,6 +40,31 @@ export function HallLayout({
 }
 
 function HallSidebar({ center }: { center: number }) {
+  const { role } = useMember();
+  const query = useQuery();
+  const tab = query.get("tab");
+  const sections =
+    center === 2
+      ? [
+          ["meetings", "Meetings"],
+          ["messages", "Messages"],
+          ["forum", "Group forum"],
+        ]
+      : center === 3
+        ? [
+            ...(role === "Student" ? [["messages", "Email"]] : []),
+            ["professors", "Professor directory"],
+          ]
+        : [];
+  const current =
+    center === 2
+      ? ["messages", "forum"].includes(tab)
+        ? tab
+        : "meetings"
+      : ["messages", "outbox", "review", "history"].includes(tab) ||
+          query.id("compose")
+        ? "messages"
+        : "professors";
   const campus = "/dashboard?fromHall=" + centerSlugs[center];
   const visit = useContext(VisitHall);
 
@@ -68,9 +95,24 @@ function HallSidebar({ center }: { center: number }) {
           const Icon = icons[index];
           const slug = centerSlugs[index];
           return index === center ? (
-            <span key={slug} aria-current="page">
-              <Icon aria-hidden="true" /> {name}
-            </span>
+            <div className="hall-current" key={slug}>
+              <span aria-current="page">
+                <Icon aria-hidden="true" /> {name}
+              </span>
+              {sections.length > 0 && (
+                <div className="hall-sub">
+                  {sections.map(([id, label]) => (
+                    <Go
+                      key={id}
+                      to={{ tab: id }}
+                      aria-current={current === id ? "page" : undefined}
+                    >
+                      {label}
+                    </Go>
+                  ))}
+                </div>
+              )}
+            </div>
           ) : (
             <a
               key={slug}

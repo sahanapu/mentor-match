@@ -50,7 +50,6 @@ export function Community() {
     { id: "professors", label: "Professors" },
     { id: "saved", label: "Saved" },
   ];
-  if (live.role === "Student") tabs.push({ id: "messages", label: "Messages" });
 
   const folders = [
     {
@@ -81,7 +80,7 @@ export function Community() {
   const folder =
     folders.find((folder) => folder.id === requestedFolder)?.id ?? "outbox";
   const tab =
-    live.role === "Student" && previousFolder
+    live.role === "Student" && (previousFolder || requestedTab === "messages")
       ? "messages"
       : (tabs.find((t) => t.id === requestedTab)?.id ?? "professors");
   const navigation = <Tabs tabs={tabs} current={tab} />;
@@ -90,7 +89,7 @@ export function Community() {
       <Heading title={places[3]} kind="Professor" />
       {tab === "messages" ? (
         <>
-          <div className="mentorship-tabs">{navigation}</div>
+          <h2>Email</h2>
           <div className="outreach-messages">
             <nav className="mail-folders" aria-label="Message folders">
               {folders.map(({ id, label, Icon, count }) => (

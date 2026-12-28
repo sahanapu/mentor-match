@@ -1,5 +1,7 @@
 import type { Live } from "./live";
 import type { Person } from "./people";
+import { demoCompetitions } from "../centers/demos";
+import { ms } from "./time";
 
 const families = [
   "software engineering technology coding programming developer typescript javascript react python frontend backend apis testing",
@@ -46,7 +48,17 @@ function evidence(known: Set<string>, target: string) {
   return related ? 35 : 0;
 }
 
-export function rankMentor(live: Live, p: Person): Person {
+function variation(key: string, range: number) {
+  let seed = 0;
+  for (const char of key) {
+    seed = Math.imul(seed ^ char.charCodeAt(0), 16777619);
+  }
+  seed = Math.imul(seed ^ (seed >>> 16), 0x7feb352d);
+  seed = Math.imul(seed ^ (seed >>> 15), 0x846ca68b);
+  return ((seed ^ (seed >>> 16)) >>> 0) % range;
+}
+
+export function rankMentor(live: Live, p: Person, now: number): Person {
   if (!live.me) return p;
   const resume = live.resume?.text.trim() ?? "";
   const affirmative = resume
@@ -58,9 +70,7 @@ export function rankMentor(live: Live, p: Person): Person {
         ),
     );
   const known = terms(affirmative.join(" "));
-  const interests = live.tagsOf(live.me.id, "Interest").join(" ");
   const goals = live.detail?.careerGoals ?? "";
-  const project = live.detail?.project ?? "";
   const targets = [p.field, ...p.skills].filter(Boolean);
   const best = (input: Set<string>) =>
     Math.max(0, ...targets.map((t) => evidence(input, t)));
@@ -80,40 +90,33 @@ export function rankMentor(live: Live, p: Person): Person {
       ? (45 * skillScore + 35 * background + 25 * applied) /
         (80 + (projects.length ? 25 : 0))
       : undefined;
-  const experience = terms(
-    [
-      live.profile?.field,
-      live.tagsOf(live.me.id, "Skill").join(" "),
-      interests,
-    ].join(" "),
-  );
-  const topics = terms(interests + " " + project);
+  // Demo bars stay stable across refreshes. Expertise belongs to the mentor.
+  const expertise = 60 + variation(p.key + ":expertise", 41);
+  const topic = 55 + variation(live.me.id + ":" + p.key + ":topic", 46);
   const career = terms(goals);
   const scores = [
     resumeFit,
-    experience.size
-      ? (best(experience) +
-          targets.reduce(
-            (sum, target) => sum + evidence(experience, target),
-            0,
-          ) /
-            Math.max(1, targets.length)) /
-        2
-      : undefined,
-    topics.size
-      ? Math.max(
-          evidence(topics, p.field),
-          ...p.topic.split(",").map((t) => evidence(topics, t)),
-        )
-      : undefined,
+    expertise,
+    topic,
     career.size && p.career
       ? Math.max(evidence(career, p.career), evidence(career, p.field))
       : undefined,
   ];
   const available = scores.filter((n): n is number => n !== undefined);
-  const total = Math.round(
+  const base = Math.round(
     available.reduce((a, b) => a + b, 0) / Math.max(1, available.length),
   );
+  const isHost =
+    p.id === 0n
+      ? demoCompetitions.some((contest) => contest.key === p.key)
+      : live.competitions.some(
+          (contest) =>
+            contest.hostId === p.id &&
+            contest.status.tag === "Open" &&
+            contest.spots > 0 &&
+            ms(contest.deadline) > now,
+        );
+  const total = Math.min(100, base + (isHost ? 5 : 0));
   const shared = p.skills.filter((skill) => evidence(known, skill) === 100);
   return {
     ...p,

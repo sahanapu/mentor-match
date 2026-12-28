@@ -40,6 +40,7 @@ export function SessionWindow({
     <Modal key={view.kind} close={close}>
       {view.kind === "call" ? (
         <Room
+          leave={close}
           booking={booking}
           finished={() => setView({ kind: "review", id: booking.id })}
         />

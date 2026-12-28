@@ -19,7 +19,7 @@ import { AtriaLogo } from "../ui/AtriaLogo";
 import { Avatar } from "../ui/Avatar";
 import { Heading } from "./Heading";
 import { HallLayout } from "./HallSidebar";
-import { MatchRing } from "./MatchRing";
+import { DemoMatchBadge, MatchRing } from "./MatchRing";
 import { MemberPage } from "./MemberPage";
 import {
   MentorDetail,
@@ -146,7 +146,7 @@ function Directory({
           ...members,
           ...sampleMentorKeys
             .filter((key) => !members.length || key.startsWith("demo-"))
-            .map((key) => rankMentor(live, sampleMentor(key, now))),
+            .map((key) => rankMentor(live, sampleMentor(key, now), now)),
         ]
       : members;
   const { people, tools, chips } = usePeople(
@@ -218,7 +218,9 @@ export function MentorCard({
   return (
     <div
       className={
-        "card mentor-directory-card" + (eventHref ? " hosting-card" : "")
+        "card mentor-directory-card" +
+        (eventHref ? " hosting-card" : "") +
+        (sample ? " demo-score-card" : "")
       }
     >
       <Go
@@ -243,13 +245,13 @@ export function MentorCard({
               </small>
             )}
           </div>
-          {!eventHref && hasMatch && <MatchRing score={p.total} />}
+          {!sample && !eventHref && hasMatch && <MatchRing score={p.total} />}
         </div>
-        {!outreach && !eventHref && (
+        {!outreach && (!eventHref || sample) && (
           <div className="availability">
             <span>
               <Clock3 aria-hidden="true" />
-              {availability(p.slots)[0]} · {p.mode}
+              {eventHref ? p.mode : availability(p.slots)[0] + " · " + p.mode}
             </span>
             {p.rating > 0 ? (
               <b>
@@ -309,6 +311,7 @@ export function MentorCard({
           )
         )}
       </Go>
+      {sample && <DemoMatchBadge score={p.total} />}
       {eventHref && (
         <a className="dark competition-link" href={eventHref}>
           View competition →

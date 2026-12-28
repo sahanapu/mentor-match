@@ -8,11 +8,13 @@ export function Avatar({
   photo?: string;
   className?: "portrait" | "face";
 }) {
-  const initials = name
+  const names = name
     .replace(/^(Dr|Prof)\.? /, "")
     .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
+    .filter(Boolean);
+  const initials = (
+    names.length > 1 ? [names[0], names[names.length - 1]] : names
+  )
     .map((word) => word[0].toUpperCase())
     .join("");
   return (

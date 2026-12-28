@@ -80,18 +80,27 @@ export function SlotPicker({
         </button>
       </div>
       <div className="month-grid">
-        {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((name) => (
+        {["Mon", "Tue", "Wed", "Thu", "Fri"].map((name) => (
           <small key={name}>{name}</small>
         ))}
-        {Array.from({ length: (month.getDay() + 6) % 7 }, (_, i) => (
-          <i key={i} />
-        ))}
+        {Array.from(
+          {
+            length:
+              month.getDay() >= 1 && month.getDay() <= 5
+                ? month.getDay() - 1
+                : 0,
+          },
+          (_, i) => (
+            <i key={i} />
+          ),
+        )}
         {Array.from(
           { length: new Date(end.getFullYear(), end.getMonth(), 0).getDate() },
           (_, i) => {
             const day = i + 1;
             const options = days.get(day);
             const date = new Date(month.getFullYear(), month.getMonth(), day);
+            if ([0, 6].includes(date.getDay())) return null;
             return (
               <button
                 type="button"
@@ -115,6 +124,28 @@ export function SlotPicker({
           },
         )}
       </div>
+      {Array.from(days).map(([day, openings]) => {
+        const date = new Date(month.getFullYear(), month.getMonth(), day);
+        if (![0, 6].includes(date.getDay())) return null;
+        return (
+          <button
+            type="button"
+            key={day}
+            aria-pressed={active === day}
+            onClick={() => {
+              select(openings[0].id);
+              reset?.();
+            }}
+          >
+            Weekend ·{" "}
+            {date.toLocaleDateString(undefined, {
+              weekday: "short",
+              month: "short",
+              day: "numeric",
+            })}
+          </button>
+        );
+      })}
       <div className="month-time">
         <label htmlFor={timeId}>Time</label>
         {times ? (
