@@ -27,6 +27,8 @@ function useRows() {
   const [requests] = useTable(tables.myRequests);
   const [settings] = useTable(tables.mentorSettings);
   const [slots] = useTable(tables.availabilitySlot);
+  const [proposals] = useTable(tables.myStudentProposals);
+  const studentSent = (id: bigint) => proposals.some(row => row.bookingId === id);
   const [bookings] = useTable(tables.myBookings);
   const [directChats] = useTable(tables.myDirectChats);
   const [judges] = useTable(tables.competitionJudge);
@@ -81,6 +83,7 @@ function useRows() {
     settings,
     slots,
     bookings,
+    studentSent,
     messages,
     directChats,
     judges,

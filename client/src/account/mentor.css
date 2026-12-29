@@ -260,3 +260,8 @@ body .panel .mentor-editor .mentor-suggestions button[aria-pressed="true"] {
     font-size: 23px;
   }
 }
+.job-editor { grid-column: 1/-1; min-width: 0; display: grid; gap: 10px; border: 1px solid #dedee7; border-radius: 14px; padding: 16px; margin: 0; }
+.job-editor legend { font-weight: 650; padding: 0 6px; }
+.job-editor .logo-upload { flex-wrap: wrap; }
+.job-preview { display: flex; align-items: center; gap: 10px; }
+.job-preview img { width: 36px; height: 36px; object-fit: contain; }

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { MentorCompetitions } from "./MentorCompetitions";
 import { useReducer } from "spacetimedb/react";
 import {
@@ -7,18 +7,14 @@ import {
   CalendarClock,
   Plus,
   Mail,
-  PanelLeft,
   Menu,
-  X,
   BarChart3,
-  UserRound,
   MessagesSquare,
   Users,
-  LogOut,
 } from "lucide-react";
 import { reducers } from "../module_bindings";
 import { useMember } from "../lib/live";
-import { Go, useQuery } from "../lib/query";
+import { Go, go, useQuery } from "../lib/query";
 import { resetIdentity } from "../lib/conn";
 import { useAction } from "../lib/action";
 import { ms, showTime } from "../lib/time";
@@ -41,7 +37,16 @@ import "./home.css";
 import { Availability } from "./WeeklySchedule";
 import { ActivityChart } from "./ActivityChart";
 import { RatingStars } from "../centers/Reviews";
-import { AtriaLogo } from "../ui/AtriaLogo";
+import { Rail } from "../campus/Rail";
+import "../rail.css";
+
+const mobileRail = () =>
+  matchMedia("(max-width: 940px), (max-aspect-ratio: 13/11)");
+function subscribeRail(update: () => void) {
+  const media = mobileRail();
+  media.addEventListener("change", update);
+  return () => media.removeEventListener("change", update);
+}
 
 const pages = [
   ["overview", "Overview", BarChart3],
@@ -54,7 +59,11 @@ const pages = [
 export default function MentorHome() {
   const { profile } = useMember(),
     query = useQuery();
-  const [collapsed, collapse] = useState(false);
+  const [collapsed, collapse] = useState(true);
+  const mobile = useSyncExternalStore(
+    subscribeRail,
+    () => mobileRail().matches,
+  );
   const [menu, toggle] = useState(false);
   const [simulation, simulate] = useState(true);
   const conferenceLink = location.pathname === "/centers/conferences";
@@ -88,86 +97,41 @@ export default function MentorHome() {
       >
         <Menu size={22} />
       </button>
-      {menu && (
+      {mobile && menu && (
         <button
           className="mh-shade"
           aria-label="Close menu"
           onClick={() => toggle(false)}
         />
       )}
-      <aside
-        className="mentor-rail"
-        onClick={(e) => {
-          if (e.target instanceof Element && e.target.closest("a"))
-            toggle(false);
+      <Rail
+        page={
+          tab === "profile"
+            ? pages.length
+            : pages.findIndex(([id]) => id === tab)
+        }
+        go={(index) => {
+          toggle(false);
+          if (index === pages.length + 1) {
+            void run(() => logout(), resetIdentity);
+          } else {
+            go({ tab: pages[index]?.[0] ?? "profile" });
+          }
         }}
-        onKeyDown={(e) => {
-          if (e.key === "Escape") toggle(false);
+        mobile={mobile}
+        menu={menu}
+        closeMenu={() => toggle(false)}
+        pinned={!collapsed}
+        setPinned={(pinned) => collapse(!pinned)}
+        person={profile}
+        counts={{}}
+        navigation={{
+          items: pages.map(([, label, icon]) => ({ label, icon })),
+          profile: pages.length,
+          logout: pages.length + 1,
+          busy,
         }}
-      >
-        <button
-          className="rail-size"
-          title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          onClick={() => collapse(!collapsed)}
-        >
-          <PanelLeft size={18} />
-        </button>
-        <button
-          className="rail-dismiss"
-          aria-label="Close navigation"
-          onClick={() => toggle(false)}
-        >
-          <X size={20} />
-        </button>
-        <Go className="mh-brand" to={{ tab: "overview" }} aria-label="Atria">
-          <AtriaLogo />
-          <span>Atria</span>
-        </Go>
-        <nav aria-label="Mentor navigation">
-          {pages.map(([id, name, Icon]) => (
-            <Go
-              key={id}
-              title={name}
-              aria-label={name}
-              to={{ tab: id }}
-              aria-current={id === tab ? "page" : undefined}
-            >
-              <Icon size={19} />
-              <span>{name}</span>
-            </Go>
-          ))}
-        </nav>
-        <div className="mh-foot">
-          <Go
-            to={{ tab: "profile" }}
-            aria-current={tab === "profile" ? "page" : undefined}
-            aria-label="My profile"
-          >
-            <UserRound size={18} />
-            <span>My profile</span>
-          </Go>
-          <button
-            aria-label="Log out"
-            disabled={busy}
-            onClick={() => void run(() => logout(), resetIdentity)}
-          >
-            <LogOut size={18} />
-            <span>Log out</span>
-          </button>
-          <Go
-            className="mh-user"
-            to={{ tab: "profile" }}
-            aria-label="Edit profile"
-          >
-            <Avatar name={profile.displayName} photo={profile.photoUrl} />
-            <span>
-              {profile.displayName}
-              <small>Mentor</small>
-            </span>
-          </Go>
-        </div>
-      </aside>
+      />
       <Problem text={error} />
       <div className="mh-title">
         <h1>
@@ -270,7 +234,14 @@ function Overview({
   const live = useMember(),
     id = live.me.id;
   const requests = live.requests.filter((r) => r.mentorId === id);
-  const pending = requests.filter((r) => r.status.tag === "Pending");
+  const meetingRequests = live.bookings.filter(
+    (b) => b.status.tag === "Proposed" && live.studentSent(b.id),
+  );
+  const pending = requests.filter(
+    (r) =>
+      r.status.tag === "Pending" &&
+      !meetingRequests.some((b) => b.requestId === r.id),
+  );
   const sessions = live.bookings.filter((b) => b.mentorId === id);
   const reviews = live.reviews.filter((r) => r.revieweeId === id);
   const upcoming = sessions
@@ -568,7 +539,18 @@ function Overview({
       {simulation && <h2>Live requests and sessions</h2>}
       <div className="mh-grid mh-followup">
         <section className="mh-card">
-          <h2>Pending requests · {pending.length}</h2>
+          <h2>Pending requests · {pending.length + meetingRequests.length}</h2>
+          {meetingRequests.map((b) => (
+            <article key={String(b.id)}>
+              <b>{live.nameOf(b.studentId)}</b>
+              <p>
+                {b.topic} · {showTime(b.startsAt)}
+              </p>
+              <Go className="mh-link" to={{ tab: "meetings", item: b.id }}>
+                Review meeting request
+              </Go>
+            </article>
+          ))}
           {pending.map((r) => (
             <article key={String(r.id)}>
               <b>{live.nameOf(r.studentId)}</b>
@@ -577,7 +559,9 @@ function Overview({
               <AnswerRequest request={r} />
             </article>
           ))}
-          {!pending.length && <p>You’re caught up.</p>}
+          {!pending.length && !meetingRequests.length && (
+            <p>You’re caught up.</p>
+          )}
         </section>
         <section className="mh-card">
           <h2>Upcoming sessions</h2>

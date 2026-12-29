@@ -124,12 +124,18 @@ export function notices(
     const other = nameOf(b.studentId === me.id ? b.mentorId : b.studentId);
     const when = showSoon(b.startsAt, now);
     const page = "/centers/conferences?item=" + b.id;
-    if (b.status.tag === "Proposed" && b.studentId === me.id)
+    if (
+      b.status.tag === "Proposed" &&
+      (live.studentSent(b.id) ? b.mentorId : b.studentId) === me.id
+    )
       add(
         true,
         "proposal" + b.id,
         ms(b.createdAt),
-        other + " proposed a time",
+        other +
+          (live.studentSent(b.id)
+            ? " requested a meeting"
+            : " proposed a time"),
         b.topic + " · " + when,
         page,
       );

@@ -473,10 +473,24 @@ pub fn save_mentor_portfolio(
     years_experience: u8,
 ) -> Result<(), String> {
     let mentor_id = require_role(ctx, &[Role::Mentor])?.id;
+    let mut text_length = 0;
+    for line in work_history.lines() {
+        let text = if let Some((entry, image)) = line.split_once(" | data:") {
+            check::small_jpeg(&format!("data:{image}"))?;
+            entry
+        } else {
+            line
+        };
+        check::text("Experience", text, 0, 2000)?;
+        text_length += text.chars().count();
+    }
+    if text_length > 2000 || work_history.len() > 300_000 {
+        return Err("Shorten your experience or remove a logo.".into());
+    }
     let row = MentorPortfolio {
         mentor_id,
         mentoring_style: check::text("Mentoring style", &mentoring_style, 0, 500)?,
-        work_history: check::text("Experience", &work_history, 0, 2000)?,
+        work_history,
         publications: if publications.trim().is_empty() {
             String::new()
         } else {

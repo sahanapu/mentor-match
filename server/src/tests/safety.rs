@@ -296,6 +296,12 @@ fn a_started_session_can_only_be_finished() {
     world
         .run("ana", |ctx| crate::requests::end_mentorship(ctx, request))
         .unwrap();
+    let world_id = world.see("ana", my_bookings)[0].mentor_id;
+    world
+        .run("ana", |ctx| {
+            crate::chat::send_direct(ctx, world_id, "Thanks".into())
+        })
+        .unwrap();
     // It counts as done, so Ana can still review it. The notes are closed.
     world
         .run("ana", |ctx| {

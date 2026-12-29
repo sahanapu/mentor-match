@@ -249,6 +249,16 @@ fn finish(ctx: &ReducerContext, mut request: MentorRequest, status: RequestStatu
 /// End everything one person has going, when they are suspended or change role. What they
 /// asked for is withdrawn, and what others asked of them is declined.
 pub fn finish_all(ctx: &ReducerContext, user_id: u64) {
+    use crate::chat::{direct_chat, DIRECT};
+    for chat in ctx
+        .db
+        .direct_chat()
+        .student_id()
+        .filter(user_id)
+        .chain(ctx.db.direct_chat().mentor_id().filter(user_id))
+    {
+        close_sessions(ctx, DIRECT | chat.id);
+    }
     let sent = ctx.db.mentor_request().student_id().filter(user_id);
     let received = ctx.db.mentor_request().mentor_id().filter(user_id);
     let live: Vec<_> = sent.chain(received).filter(|r| r.is_live()).collect();

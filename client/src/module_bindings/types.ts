@@ -741,6 +741,11 @@ export const SlotTime = __t.object("SlotTime", {
 });
 export type SlotTime = __Infer<typeof SlotTime>;
 
+export const StudentProposal = __t.object("StudentProposal", {
+  bookingId: __t.u64(),
+});
+export type StudentProposal = __Infer<typeof StudentProposal>;
+
 export const Submission = __t.object("Submission", {
   id: __t.u64(),
   competitionId: __t.u64(),

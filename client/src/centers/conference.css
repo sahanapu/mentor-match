@@ -777,8 +777,12 @@
   margin-top: 4px;
   justify-content: stretch;
   text-align: left;
-  background: #eeeafc;
-  color: #51447a;
+  background: var(--event-bg, #e0edff);
+  color: var(--event-ink, #113a72);
+  border: 0;
+  border-left: 3px solid var(--event-edge, #2563cb);
+  grid-template-columns: minmax(0, 1fr);
+  box-shadow: none;
   font-size: 11px;
 }
 .work-month button b {
@@ -787,8 +791,37 @@
   white-space: nowrap;
 }
 .atria .work-month button[aria-pressed="true"] {
-  background: #282430;
-  color: white;
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+.atria .work-month button :is(small, b) {
+  color: inherit;
+  opacity: 1;
+  font-size: inherit;
+}
+.work-month [data-tone="mint"],
+.work-month [data-tone="booked"] {
+  --event-bg: #cdf5e5;
+  --event-ink: #064937;
+  --event-edge: #008466;
+}
+.work-month [data-tone="rose"] {
+  --event-bg: #ffe1ec;
+  --event-ink: #771339;
+  --event-edge: #cf3571;
+}
+.work-month [data-tone="violet"] {
+  --event-bg: #ede5ff;
+  --event-ink: #45217d;
+  --event-edge: #814bd1;
+}
+.work-month [data-tone="pending"] {
+  --event-bg: #fff0ca;
+  --event-ink: #693700;
+  --event-edge: #b36405;
+}
+.atria .work-month button:hover {
+  box-shadow: inset 0 0 0 1px currentColor;
 }
 .atria .request-list {
   grid-template-columns: minmax(0, 1fr);

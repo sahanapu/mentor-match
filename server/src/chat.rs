@@ -110,21 +110,7 @@ pub fn send_direct(ctx: &ReducerContext, recipient_id: u64, body: String) -> Res
         return Err("This member is unavailable.".into());
     }
     let body = check::text("Message", &body, 1, 2000)?;
-    let existing = ctx
-        .db
-        .direct_chat()
-        .student_id()
-        .filter(student_id)
-        .find(|c| c.mentor_id == mentor_id);
-    let chat = match existing {
-        Some(row) => row,
-        None if me.role == Role::Student => ctx.db.direct_chat().insert(DirectChat {
-            id: 0,
-            student_id,
-            mentor_id,
-        }),
-        None => return Err("Students start direct conversations.".into()),
-    };
+    let chat = direct_thread(ctx, student_id, mentor_id, me.role == Role::Student)?;
     ctx.db.message().insert(Message {
         id: 0,
         request_id: DIRECT | chat.id,
@@ -133,4 +119,28 @@ pub fn send_direct(ctx: &ReducerContext, recipient_id: u64, body: String) -> Res
         sent_at: ctx.timestamp,
     });
     Ok(())
+}
+
+pub fn direct_thread(
+    ctx: &ReducerContext,
+    student_id: u64,
+    mentor_id: u64,
+    create: bool,
+) -> Result<DirectChat, String> {
+    let existing = ctx
+        .db
+        .direct_chat()
+        .student_id()
+        .filter(student_id)
+        .find(|c| c.mentor_id == mentor_id);
+    let chat = match existing {
+        Some(row) => row,
+        None if create => ctx.db.direct_chat().insert(DirectChat {
+            id: 0,
+            student_id,
+            mentor_id,
+        }),
+        None => return Err("Students start direct conversations.".into()),
+    };
+    Ok(chat)
 }

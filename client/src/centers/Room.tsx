@@ -32,6 +32,9 @@ export function Room({
   leave: () => void;
 }) {
   const now = useNow();
+  const { me } = useMember();
+  const recipientId =
+    booking.requestId >= 1n << 63n ? otherPerson(booking, me.id) : undefined;
   const complete = useReducer(reducers.completeBooking);
   const { busy, error, run } = useAction();
   const started = ms(booking.startsAt) <= now;
@@ -64,7 +67,7 @@ export function Room({
             <VideoCall booking={booking} end={end} />
           ) : (
             <>
-              <Thread requestId={booking.requestId} />
+              <Thread requestId={booking.requestId} recipientId={recipientId} />
               {end}
             </>
           )}
@@ -79,7 +82,7 @@ export function Room({
       {booking.mode.tag === "Video" && (
         <details>
           <summary>Session chat</summary>
-          <Thread requestId={booking.requestId} />
+          <Thread requestId={booking.requestId} recipientId={recipientId} />
         </details>
       )}
     </>

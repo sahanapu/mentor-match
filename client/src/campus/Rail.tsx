@@ -1,24 +1,25 @@
 /** The sidebar. It slides open on hover; the button at the top keeps it open. */
 import {
   Bell,
-  ChartNoAxesCombined,
+  BarChart3,
   House,
   LogOut,
-  MessageCircleMore,
+  MessagesSquare,
   PanelLeftClose,
   PanelLeftOpen,
   Settings,
   Shield,
-} from "../campus-icons";
+  type LucideIcon,
+} from "lucide-react";
 import { places } from "../places";
 import { AtriaLogo } from "../ui/AtriaLogo";
 import { Avatar } from "../ui/Avatar";
 import { P, titles } from "./pages";
 
-const icons: Record<number, typeof House> = {
+const icons: Record<number, LucideIcon> = {
   [P.campus]: House,
-  [P.progress]: ChartNoAxesCombined,
-  [P.messages]: MessageCircleMore,
+  [P.progress]: BarChart3,
+  [P.messages]: MessagesSquare,
   [P.notices]: Bell,
   [P.settings]: Settings,
   [P.logout]: LogOut,
@@ -34,6 +35,7 @@ export function Rail({
   setPinned,
   person,
   counts,
+  navigation,
 }: {
   page: number;
   go: (page: number) => void;
@@ -46,21 +48,32 @@ export function Rail({
   person?: { displayName: string; photoUrl: string; role: { tag: string } };
   /** How many new things wait on a page, by page number. */
   counts: Record<number, number>;
+  navigation?: {
+    items: { label: string; icon: LucideIcon }[];
+    profile: number;
+    logout: number;
+    busy?: boolean;
+  };
 }) {
   const navButton = (i: number) => {
-    const Icon = icons[i];
+    const Icon = navigation?.items[i]?.icon ?? (navigation ? LogOut : icons[i]);
+    const title = navigation
+      ? (navigation.items[i]?.label ?? "Log out")
+      : titles[i];
     const count = counts[i] ?? 0;
-    const label = count ? `${titles[i]}, ${count} new` : titles[i];
+    const label = count ? `${title}, ${count} new` : title;
     return (
       <button
         key={i}
         aria-label={label}
         title={label}
         className={page === i ? "active" : ""}
+        aria-current={page === i ? "page" : undefined}
+        disabled={navigation?.logout === i && navigation.busy}
         onClick={() => go(i)}
       >
         <Icon size={20} />
-        <span>{titles[i]}</span>
+        <span>{title}</span>
         {count > 0 && <i className="dot" aria-hidden />}
       </button>
     );
@@ -70,6 +83,9 @@ export function Rail({
       className={"rail " + (menu ? "show" : "")}
       data-pinned={pinned}
       aria-label="Sidebar"
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && menu) closeMenu();
+      }}
     >
       <button
         className="rail-toggle"
@@ -87,15 +103,17 @@ export function Rail({
       <button
         className="brand"
         aria-label="Atria campus"
-        onClick={() => go(P.campus)}
+        onClick={() => go(navigation ? 0 : P.campus)}
       >
         <AtriaLogo />
         <span>Atria</span>
       </button>
       <nav id="campus-menu" aria-label="Campus menu">
-        {(person
-          ? [P.campus, P.progress, P.messages, P.notices]
-          : [P.campus]
+        {(navigation
+          ? navigation.items.map((_, i) => i)
+          : person
+            ? [P.campus, P.progress, P.messages, P.notices]
+            : [P.campus]
         ).map(navButton)}
         {person?.role.tag === "Admin" && (
           <button
@@ -109,18 +127,32 @@ export function Rail({
         )}
       </nav>
       {mobile &&
+        !navigation &&
         places.map((v, i) => (
           <button key={i} onClick={() => go(i)}>
             {v}
           </button>
         ))}
       <footer>
-        {(person ? [P.settings, P.logout] : [P.settings]).map(navButton)}
+        {(navigation
+          ? [navigation.logout]
+          : person
+            ? [P.settings, P.logout]
+            : [P.settings]
+        ).map(navButton)}
         <button
-          className="rail-profile"
+          className={
+            "rail-profile" +
+            (page === (navigation?.profile ?? P.profile) ? " active" : "")
+          }
+          aria-current={
+            page === (navigation?.profile ?? P.profile) ? "page" : undefined
+          }
           aria-label={person ? "My Profile" : "Log in"}
           title={person ? "My Profile" : "Log in"}
-          onClick={() => go(person ? P.profile : P.auth)}
+          onClick={() =>
+            go(navigation?.profile ?? (person ? P.profile : P.auth))
+          }
         >
           <Avatar
             className="face"

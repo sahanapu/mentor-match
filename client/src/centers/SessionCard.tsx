@@ -114,7 +114,7 @@ export function AnswerProposal({ booking: b }: { booking: Booking }) {
     );
   return (
     <>
-      {b.mentorId === live.me.id ? (
+      {(live.studentSent(b.id) ? b.studentId : b.mentorId) === live.me.id ? (
         <button
           disabled={busy}
           onClick={() =>
@@ -129,7 +129,7 @@ export function AnswerProposal({ booking: b }: { booking: Booking }) {
       ) : (
         <div className="flex">
           <button className="dark" disabled={busy} onClick={() => answer(true)}>
-            Accept
+            Approve meeting
           </button>
           <button disabled={busy} onClick={() => answer(false)}>
             Decline
@@ -198,7 +198,10 @@ export function SessionCard({
         ) : (
           <button onClick={review}>Review session</button>
         ))}
-      <Go className="textLink" to={mentorDashboard ? { tab: "meetings", item: b.id } : { item: b.id }}>
+      <Go
+        className="textLink"
+        to={mentorDashboard ? { tab: "meetings", item: b.id } : { item: b.id }}
+      >
         Session details
       </Go>
       {status === "Scheduled" && <CancelSession booking={b} />}

@@ -218,9 +218,11 @@ fn reports_put_everything_in_the_week_it_happened() {
             send_request(ctx, max, "A drone".into(), NOTE.into())
         })
         .unwrap();
+    let request = world.see("ana", my_bookings)[0].request_id;
     for (name, stars) in [("ana", 5), ("max", 4)] {
         world
             .run(name, |ctx| {
+                crate::chat::send_message(ctx, request, "Thank you".into())?;
                 leave_review(ctx, booking, stars, "Good".into(), Visibility::Private)
             })
             .unwrap();

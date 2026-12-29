@@ -44,8 +44,11 @@ The [conceptual model](database.md) describes the relationships. PK denotes a pr
 | [resume](../../server/src/profiles.rs) | `user_id: u64` PK, `file_name: String`, `text: String`, `updated_at: Timestamp` |
 | [review](../../server/src/reviews.rs) | `id: u64` PK, `booking_id: u64`, `reviewer_id: u64`, `reviewee_id: u64`, `rating: u8`, `comment: String`, `visibility: Visibility`, `created_at: Timestamp` |
 | [saved_person](../../server/src/outreach.rs) | `id: u64` PK, `user_id: u64`, `kind: PersonKind`, `target_id: u64` |
+| [student_proposal](../../server/src/booking.rs) | `booking_id: u64` PK, identifies a student-initiated proposal |
 | [submission](../../server/src/competitions.rs) | `id: u64` PK, `competition_id: u64`, `student_id: u64`, `link: Option<String>`, `summary: String`, `score: Option<u8>`, `feedback: String`, `selected: bool`, `placement: Option<u8>`, `created_at: Timestamp` |
 | [track](../../server/src/curriculum.rs) | `id: u64` PK, `title: String`, `field: String`, `description: String`, `created_at: Timestamp` |
 | [track_module](../../server/src/curriculum.rs) | `id: u64` PK, `track_id: u64`, `position: u32`, `title: String`, `content: String`, `created_at: Timestamp`, `listed: bool` |
 | [user_account](../../server/src/auth.rs) | `id: u64` PK, `email: String` UK, `password_hash: Option<String>`, `role: Role`, `status: AccountStatus`, `failed_logins: u8`, `locked_until: Option<Timestamp>`, `created_at: Timestamp` |
 | [weekly_hours](../../server/src/booking.rs) | `mentor_id: u64` PK, `ranges: Vec<HoursRange>`, `duration: u16`, `weeks: u8`, `zone: String`, `slot_ids: Vec<u64>`, `revision: u64` |
+
+For standalone meetings, booking.request_id uses the direct chat ID with the high bit set. Other bookings reference an accepted mentorship request.

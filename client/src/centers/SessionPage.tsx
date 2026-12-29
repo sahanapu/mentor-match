@@ -37,6 +37,7 @@ export function SessionPage({
   const other = otherPerson(b, live.me.id);
   const name = live.nameOf(other);
   const status = b.status.tag;
+  const standalone = b.requestId >= 1n << 63n;
   const active = live.requests.some(
     (r) => r.id === b.requestId && r.status.tag === "Accepted",
   );
@@ -47,7 +48,7 @@ export function SessionPage({
         ? "This time has passed. Open the session to finish up."
         : "Booked · " + showSoon(b.startsAt, now),
     Proposed:
-      b.mentorId === live.me.id
+      (live.studentSent(b.id) ? b.studentId : b.mentorId) === live.me.id
         ? `Waiting for ${name} to accept this time`
         : `${name} proposed this time`,
     Completed: "Finished",
@@ -140,16 +141,18 @@ export function SessionPage({
           <a
             className="textLink"
             href={
-              mentorDashboard
-                ? "/dashboard?tab=messages&with=" + b.requestId
-                : "/centers/mentorship?with=" + b.requestId
+              standalone
+                ? "/centers/conferences?tab=messages&with=" + b.requestId
+                : mentorDashboard
+                  ? "/dashboard?tab=messages&with=" + b.requestId
+                  : "/centers/mentorship?with=" + b.requestId
             }
           >
-            Open your mentorship and chat
+            Open messages
           </a>
         </div>
         <div className="stack">
-          {active && status !== "Cancelled" ? (
+          {(active || standalone) && status !== "Cancelled" ? (
             <div className="pane">
               <Notes booking={b} />
             </div>

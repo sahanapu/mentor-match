@@ -1,0 +1,21 @@
+.atria .session-review {
+  display: grid;
+  gap: 12px;
+  max-width: 520px;
+  margin: auto;
+}
+.atria .session-review :is(h2,label) { margin: 0; }
+.atria .session-review small { color: #525567; }
+.session-review .review-stars { display: flex; gap: 4px; }
+.atria .review-stars button {
+  display: grid;
+  place-items: center;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 6px;
+  min-height: 44px;
+  min-width: 44px;
+}
+.atria .review-stars button:hover { background: #fff3d8; }
+.atria .session-review textarea { width: 100%; margin-top: 8px; resize: vertical; }

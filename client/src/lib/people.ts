@@ -1,4 +1,4 @@
-import { rankMentor } from "./mentorFit";
+import { createRanker } from "./mentorFit";
 /** Turns live rows into the people shown in Mentorship Hall and Outreach Hub. */
 import type { AvailabilitySlot } from "../module_bindings/types";
 import type { Live } from "./live";
@@ -17,24 +17,24 @@ export function universityLogo(org: string) {
 }
 
 export function matchPrompts(live: Live, person: Person) {
-  const mentor = person.kind === "Mentor";
+  const [resume, expertise, topic, career] = person.parts;
   return [
     !live.resume?.text.trim()
       ? "Upload résumé to get résumé match"
-      : !person.skills.length
-        ? "Skills unavailable"
-        : "",
-    "",
-    !mentor &&
-    !live.tagsOf(live.me!.id, "Interest").length &&
-    !live.detail?.project
-      ? "Add interests"
-      : "",
-    !live.detail?.careerGoals
+      : resume
+        ? ""
+        : "Add relevant résumé skills",
+    expertise ? "" : "Expertise unavailable",
+    topic
+      ? ""
+      : person.kind === "Mentor"
+        ? "Topic unavailable"
+        : "Add related interests",
+    !live.detail?.careerGoals?.trim()
       ? "Add career goals"
-      : !person.career
-        ? "Career unavailable"
-        : "",
+      : career
+        ? ""
+        : "Choose a related career path",
   ];
 }
 
@@ -125,7 +125,7 @@ export function isLocalMockMentor(id: bigint, name: string) {
 export function hallMentors(live: Live, now: number) {
   return mentors(live, now)
     .filter((p) => !isLocalMockMentor(p.id, p.name))
-    .map((p) => rankMentor(live, p, now));
+    .map(createRanker(live));
 }
 
 export function mentors(live: Live, now: number): Person[] {
@@ -154,29 +154,32 @@ export function mentors(live: Live, now: number): Person[] {
 
 export function professors(live: Live): Person[] {
   const sources = new Map(live.facultySources.map((s) => [s.professorId, s]));
-  return live.professors.map((p) => ({
-    key: "p" + p.id,
-    kind: "Professor",
-    id: p.id,
-    name: p.name,
-    headline: "",
-    field: p.field,
-    org: p.org,
-    career: p.career,
-    topic: p.topic,
-    skills: p.skills
-      .split(",")
-      .map((skill) => skill.trim())
-      .filter(Boolean),
-    bio: p.bio,
-    mode: formatLabel(p.format),
-    photo: sources.get(p.id)?.portrait ?? "",
-    website: sources.get(p.id)?.website,
-    email: p.email,
-    rating: 0,
-    slots: [],
-    ...scores(live, "Professor", p.id),
-  }));
+  const rank = createRanker(live);
+  return live.professors.map((p) =>
+    rank({
+      key: "p" + p.id,
+      kind: "Professor",
+      id: p.id,
+      name: p.name,
+      headline: "",
+      field: p.field,
+      org: p.org,
+      career: p.career,
+      topic: p.topic,
+      skills: p.skills
+        .split(",")
+        .map((skill) => skill.trim())
+        .filter(Boolean),
+      bio: p.bio,
+      mode: formatLabel(p.format),
+      photo: sources.get(p.id)?.portrait ?? "",
+      website: sources.get(p.id)?.website,
+      email: p.email,
+      rating: 0,
+      slots: [],
+      ...scores(live, "Professor", p.id),
+    }),
+  );
 }
 
 /**

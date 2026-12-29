@@ -151,6 +151,7 @@ import MyQuizAttemptsRow from "./my_quiz_attempts_table";
 import MyRequestsRow from "./my_requests_table";
 import MyResumeRow from "./my_resume_table";
 import MySavedRow from "./my_saved_table";
+import MyStudentProposalsRow from "./my_student_proposals_table";
 import MySubmissionsRow from "./my_submissions_table";
 import MyWeeklyHoursRow from "./my_weekly_hours_table";
 import PostsRow from "./posts_table";
@@ -501,6 +502,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, MySavedRow),
+  myStudentProposals: __table({
+    name: 'my_student_proposals',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyStudentProposalsRow),
   mySubmissions: __table({
     name: 'my_submissions',
     indexes: [
@@ -719,6 +727,8 @@ type __SchemaWithTableAccessorAliases = Omit<typeof tablesSchema.schemaType, "ta
     readonly "my_resume": Omit<typeof tablesSchema.schemaType.tables["myResume"], "accessorName"> & { readonly accessorName: "my_resume" };
     /** @deprecated Use `mySaved` instead. This alias will be removed in the next major version. */
     readonly "my_saved": Omit<typeof tablesSchema.schemaType.tables["mySaved"], "accessorName"> & { readonly accessorName: "my_saved" };
+    /** @deprecated Use `myStudentProposals` instead. This alias will be removed in the next major version. */
+    readonly "my_student_proposals": Omit<typeof tablesSchema.schemaType.tables["myStudentProposals"], "accessorName"> & { readonly accessorName: "my_student_proposals" };
     /** @deprecated Use `mySubmissions` instead. This alias will be removed in the next major version. */
     readonly "my_submissions": Omit<typeof tablesSchema.schemaType.tables["mySubmissions"], "accessorName"> & { readonly accessorName: "my_submissions" };
     /** @deprecated Use `myWeeklyHours` instead. This alias will be removed in the next major version. */
@@ -779,6 +789,7 @@ const tableAccessorAliases = {
   "my_requests": "myRequests",
   "my_resume": "myResume",
   "my_saved": "mySaved",
+  "my_student_proposals": "myStudentProposals",
   "my_submissions": "mySubmissions",
   "my_weekly_hours": "myWeeklyHours",
   "quiz_prompts": "quizPrompts",
@@ -870,6 +881,8 @@ export type Tables = __TablesBase & {
   readonly "my_resume": __TablesBase["myResume"];
   /** @deprecated Use `mySaved` instead. This alias will be removed in the next major version. */
   readonly "my_saved": __TablesBase["mySaved"];
+  /** @deprecated Use `myStudentProposals` instead. This alias will be removed in the next major version. */
+  readonly "my_student_proposals": __TablesBase["myStudentProposals"];
   /** @deprecated Use `mySubmissions` instead. This alias will be removed in the next major version. */
   readonly "my_submissions": __TablesBase["mySubmissions"];
   /** @deprecated Use `myWeeklyHours` instead. This alias will be removed in the next major version. */

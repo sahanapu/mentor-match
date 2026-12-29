@@ -54,6 +54,19 @@ function Editor({
   const { profile } = useMember();
   const form = useProfileDraft();
   const { draft, set } = form;
+  const [jobs, setJobs] = useState(() =>
+    initial.workHistory.split("\n").map((line) => {
+      const [entry, logo = ""] = line.split(" | ");
+      const [role, org = "", ...dates] = entry.split(" · ");
+      return { role, org, dates: dates.join(" · "), logo };
+    }),
+  );
+  function updateJob(index: number, changes: Partial<(typeof jobs)[number]>) {
+    mark(false);
+    setJobs((rows) =>
+      rows.map((job, i) => (i === index ? { ...job, ...changes } : job)),
+    );
+  }
   const [portfolio, edit] = useState(initial);
   const [step, go] = useState(0);
   const [saved, mark] = useState(false);
@@ -73,6 +86,15 @@ function Editor({
     if (!setup || step === 1)
       await savePortfolio({
         ...portfolio,
+        workHistory: jobs
+          .filter((job) => job.role.trim())
+          .map(
+            (job) =>
+              [job.role.trim(), job.org.trim(), job.dates.trim()]
+                .join(" · ")
+                .replace(/( · )+$/, "") + (job.logo ? " | " + job.logo : ""),
+          )
+          .join("\n"),
         publications: portfolio.publications.trim(),
         yearsExperience: Number(portfolio.yearsExperience),
       });
@@ -119,13 +141,20 @@ function Editor({
               </div>
             </>
           )}
-          {portfolio.workHistory && (
-            <>
-              <h3>Experience</h3>
-              {portfolio.workHistory.split("\n").map((line, i) => (
-                <p key={i}>{line.split(" | ")[0]}</p>
-              ))}
-            </>
+          {jobs.some((job) => job.role) && <h3>Experience</h3>}
+          {jobs.map(
+            (job, i) =>
+              job.role && (
+                <div className="job-preview" key={i}>
+                  {job.logo && <img src={job.logo} alt="" />}
+                  <p>
+                    {job.role}
+                    <small>
+                      {[job.org, job.dates].filter(Boolean).join(" · ")}
+                    </small>
+                  </p>
+                </div>
+              ),
           )}
         </div>
       </aside>
@@ -208,26 +237,78 @@ function Editor({
                 }
               />
             </label>
-            <label>
-              Work history
-              <textarea
-                rows={4}
-                maxLength={2000}
-                placeholder="Product designer · Studio North · 2021–present"
-                value={portfolio.workHistory}
-                onChange={(e) =>
-                  edit({ ...portfolio, workHistory: e.target.value })
-                }
-              />
-              <small>
-                One role per line. Add a logo with “ | https://…” after the
-                dates.
-              </small>
-            </label>
+            {jobs.map((job, i) => (
+              <fieldset key={i} className="job-editor">
+                <legend>Experience {i + 1}</legend>
+                {(["role", "org", "dates"] as const).map((key) => (
+                  <label key={key}>
+                    {{ role: "Role", org: "Organization", dates: "Dates" }[key]}
+                    <input
+                      value={job[key]}
+                      required={
+                        key === "role" && !!(job.org || job.dates || job.logo)
+                      }
+                      maxLength={100}
+                      pattern="[^·|]*"
+                      title="Use plain text without · or |"
+                      placeholder={key === "dates" ? "2022–present" : undefined}
+                      onChange={(e) => updateJob(i, { [key]: e.target.value })}
+                    />
+                  </label>
+                ))}
+                <div className="logo-upload">
+                  {job.logo && <img src={job.logo} alt="Experience logo" />}
+                  <label>
+                    {job.logo ? "Change logo" : "Upload logo"}
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      disabled={busy || uploading}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = "";
+                        if (file)
+                          void run(async () =>
+                            updateJob(i, { logo: await shrink(file, true) }),
+                          );
+                      }}
+                    />
+                  </label>
+                  {job.logo && (
+                    <button
+                      type="button"
+                      onClick={() => updateJob(i, { logo: "" })}
+                    >
+                      Remove logo
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => {
+                      mark(false);
+                      setJobs(jobs.filter((_, n) => n !== i));
+                    }}
+                  >
+                    Remove entry
+                  </button>
+                </div>
+              </fieldset>
+            ))}
+            <button
+              type="button"
+              disabled={busy || jobs.length >= 12}
+              onClick={() =>
+                setJobs([...jobs, { role: "", org: "", dates: "", logo: "" }])
+              }
+            >
+              + Add experience
+            </button>
             <label>
               Publications URL
               <input
-                type="url" data-moderate
+                type="url"
+                data-moderate
                 pattern="https://.+"
                 maxLength={500}
                 placeholder="https://"

@@ -40,7 +40,9 @@ erDiagram
   USER_ACCOUNT ||--o{ COMPETITION_JUDGE : "judges"
   COMPETITION ||--o{ COMPETITION_JUDGE : "assigns"
   USER_ACCOUNT ||--o{ MESSAGE : "sends"
-  MENTOR_REQUEST ||--o{ BOOKING : "leads to"
+  MENTOR_REQUEST |o--o{ BOOKING : "mentorship session"
+  DIRECT_CHAT |o--o{ BOOKING : "standalone session"
+  BOOKING ||--o| STUDENT_PROPOSAL : "requested by student"
   AVAILABILITY_SLOT ||--o{ BOOKING : "booked as (one active)"
   BOOKING ||--o{ CALL_SIGNAL : "connects a call with"
   BOOKING ||--o{ REVIEW : "reviewed in (max 2)"
@@ -213,6 +215,9 @@ erDiagram
     u64 id PK
     u64 student_id FK
     timestamp at
+  }
+  STUDENT_PROPOSAL {
+    u64 booking_id PK, FK
   }
   BOOKING {
     u64 id PK

@@ -53,12 +53,10 @@ export function AboutFields({ form, role }: Props) {
       )}
       {role !== "Company" &&
         text("org", student ? "School" : "Organization", 80, "", true)}
-      {text(
-        "field",
-        student ? "What you're studying" : "Field",
-        60,
-        "Healthcare, robotics, finance…",
-        !student,
+      {role === "Company" ? (
+        text("field", "Field", 60, "Industry", true)
+      ) : (
+        <StudyField form={form} />
       )}
       {role === "Mentor" && (
         <>
@@ -108,16 +106,64 @@ export function MeetingFormatField({
   );
 }
 
+const fields = [
+  "Computer science",
+  "Data science",
+  "Artificial intelligence",
+  "Cybersecurity",
+  "Engineering",
+  "Robotics",
+  "Mathematics",
+  "Physics",
+  "Biology",
+  "Chemistry",
+  "Environmental science",
+  "Medicine",
+  "Public health",
+  "Psychology",
+  "Business",
+  "Finance",
+  "Economics",
+  "Marketing",
+  "Design",
+  "Arts",
+  "Media",
+  "Education",
+  "Law",
+  "Public policy",
+  "Humanities",
+  "Exploring options",
+];
 export function StudyField({ form: { draft, set } }: { form: ProfileDraft }) {
+  const [custom, choose] = useState(
+    !!draft.field && !fields.includes(draft.field),
+  );
   return (
     <label>
-      Field you’re studying or exploring
-      <input
-        maxLength={60}
-        placeholder="Robotics, public health, design…"
-        value={draft.field}
-        onChange={(event) => set({ field: event.target.value })}
-      />
+      Field
+      <select
+        required
+        value={custom ? "Other" : draft.field}
+        onChange={(e) => {
+          choose(e.target.value === "Other");
+          set({ field: e.target.value === "Other" ? "" : e.target.value });
+        }}
+      >
+        <option value="">Choose a field</option>
+        {fields.map((field) => (
+          <option key={field}>{field}</option>
+        ))}
+        <option>Other</option>
+      </select>
+      {custom && (
+        <input
+          aria-label="Other field"
+          required
+          maxLength={60}
+          value={draft.field}
+          onChange={(e) => set({ field: e.target.value })}
+        />
+      )}
     </label>
   );
 }
@@ -310,14 +356,37 @@ export function GoalFields({ form: { draft, set } }: Props) {
   return (
     <>
       <label>
-        Career goals
-        <textarea
-          rows={2}
-          maxLength={500}
+        Career path
+        <select
+          required
           value={draft.careerGoals}
-          placeholder="I want to be a software engineer or a data scientist."
           onChange={(e) => set({ careerGoals: e.target.value })}
-        />
+        >
+          <option value="">Choose a career path</option>
+          {Array.from(
+            new Set(
+              [
+                "Software engineering",
+                "Data analytics",
+                "Machine learning",
+                "Cybersecurity",
+                "Robotics engineering",
+                "Product design",
+                "Medical practice",
+                "Scientific research",
+                "Business management",
+                "Finance",
+                "Education",
+                "Public policy",
+                "Creative arts",
+                "Exploring options",
+                draft.careerGoals,
+              ].filter(Boolean),
+            ),
+          ).map((goal) => (
+            <option key={goal}>{goal}</option>
+          ))}
+        </select>
       </label>
       <label>
         What are you working on?

@@ -153,6 +153,21 @@ pub fn compose(
         }
         EmailKind::BookingMade => {
             let booking = ctx.db.booking().id().find(ref_id)?;
+            use crate::booking::student_proposal;
+            if ctx
+                .db
+                .student_proposal()
+                .booking_id()
+                .find(ref_id)
+                .is_some()
+            {
+                let mentor = name(booking.mentor_id)?;
+                return Some((
+                    email(booking.student_id)?,
+                    format!("Meeting confirmed with {mentor}"),
+                    "Open Meetings in Atria for the time and session link.".into(),
+                ));
+            }
             let student = name(booking.student_id)?;
             Some((
                 email(booking.mentor_id)?,

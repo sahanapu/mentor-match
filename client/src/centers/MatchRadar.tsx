@@ -27,11 +27,7 @@ export function MatchRadar({
     <svg
       viewBox="0 -14 280 249"
       role="img"
-      aria-label={
-        available
-          ? "Match scores for available categories"
-          : "Match scores unavailable"
-      }
+      aria-label={available ? "Match breakdown" : "Match scores unavailable"}
     >
       {[21, 42, 63, 84].map((r) => (
         <polygon

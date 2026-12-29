@@ -60,6 +60,30 @@ pub fn leave_review(
     if booking.status != BookingStatus::Completed {
         return Err("You can review once the session is over.".into());
     }
+    use crate::chat::{direct_chat, message, DIRECT};
+    use crate::requests::mentor_request;
+    let sent = |id| {
+        ctx.db
+            .message()
+            .request_id()
+            .filter(id)
+            .any(|m| m.sender_id == me)
+    };
+    let texted = ctx
+        .db
+        .mentor_request()
+        .student_id()
+        .filter(booking.student_id)
+        .any(|r| r.mentor_id == booking.mentor_id && sent(r.id))
+        || ctx
+            .db
+            .direct_chat()
+            .student_id()
+            .filter(booking.student_id)
+            .any(|c| c.mentor_id == booking.mentor_id && sent(DIRECT | c.id));
+    if !texted {
+        return Err("Send a message to this person before reviewing.".into());
+    }
     if !(1..=5).contains(&rating) {
         return Err("Choose from 1 to 5 stars.".into());
     }

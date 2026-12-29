@@ -263,6 +263,24 @@ fn reviews_need_a_finished_session_and_set_the_average() {
         .run("ana", |ctx| complete_booking(ctx, booking))
         .unwrap();
     assert!(review("ana", 6, Visibility::Public).is_err());
+    assert!(review("ana", 4, Visibility::Public).is_err());
+    let request = world.see("ana", my_bookings)[0].request_id;
+    for name in ["ana", "max"] {
+        world
+            .run(name, |ctx| {
+                send_message(ctx, request, "Thanks for meeting".into())
+            })
+            .unwrap();
+    }
+    assert!(world
+        .run("ana", |ctx| leave_review(
+            ctx,
+            booking,
+            4,
+            "sh1t".into(),
+            Visibility::Public
+        ))
+        .is_err());
     review("ana", 4, Visibility::Public).unwrap();
     assert!(review("ana", 5, Visibility::Public).is_err());
     review("max", 5, Visibility::Private).unwrap();
@@ -307,6 +325,10 @@ fn either_person_can_end_a_mentorship() {
     let later = world.open_slot("max", max, 30);
     let proposed = world.open_slot("max", max, 50);
     book(&world, "ana", request, soon).unwrap();
+    let id = world.see("ana", my_bookings)[0].id;
+    world
+        .run("max", |ctx| respond_proposal(ctx, id, true))
+        .unwrap();
     book(&world, "ana", request, later).unwrap();
     book(&world, "max", request, proposed).unwrap();
     world
@@ -403,4 +425,31 @@ fn weekly_hours_preserve_booked_and_individual_times() {
         .id()
         .find(single)
         .is_some()));
+}
+
+#[test]
+fn student_can_request_an_open_time_before_matching() {
+    let world = World::new();
+    world.join("ana", Role::Student);
+    let max = world.join("max", Role::Mentor);
+    let slot = world.open_slot("max", max, 1);
+    book(&world, "ana", 0, slot).unwrap();
+    let booking = &world.see("max", my_bookings)[0];
+    assert_eq!(booking.status, BookingStatus::Proposed);
+    assert!(world
+        .run("ana", |ctx| respond_proposal(ctx, booking.id, true))
+        .is_err());
+    world
+        .run("max", |ctx| respond_proposal(ctx, booking.id, true))
+        .unwrap();
+    assert_eq!(
+        world.see("ana", my_bookings)[0].status,
+        BookingStatus::Scheduled
+    );
+    assert!(world.see("ana", my_requests).is_empty());
+    ask(&world, "ana", max).unwrap();
+    assert_eq!(
+        world.see("ana", my_requests)[0].status,
+        RequestStatus::Pending
+    );
 }

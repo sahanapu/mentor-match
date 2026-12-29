@@ -1,3 +1,8 @@
+import { useState } from "react";
+import { Star } from "lucide-react";
+import { inappropriate, moderationMessage } from "../lib/moderation";
+import { showTime } from "../lib/time";
+import "./review-form.css";
 import { useReducer } from "spacetimedb/react";
 import { reducers } from "../module_bindings";
 import type { Booking } from "../module_bindings/types";
@@ -15,6 +20,9 @@ export function ReviewForm({
   done: () => void;
 }) {
   const live = useMember();
+  const [rating, setRating] = useState(0);
+  const [comment, setComment] = useState("");
+  const flagged = inappropriate(comment);
   const review = useReducer(reducers.leaveReview);
   const { busy, error, run } = useAction();
   const name = live.nameOf(otherPerson(booking, live.me.id));
@@ -32,8 +40,44 @@ export function ReviewForm({
         </button>
       </>
     );
+  const threads = new Set([
+    ...live.requests
+      .filter(
+        (r) =>
+          r.studentId === booking.studentId && r.mentorId === booking.mentorId,
+      )
+      .map((r) => r.id),
+    ...live.directChats
+      .filter(
+        (c) =>
+          c.studentId === booking.studentId && c.mentorId === booking.mentorId,
+      )
+      .map((c) => (1n << 63n) | c.id),
+  ]);
+  if (
+    !live.messages.some(
+      (m) => m.senderId === live.me.id && threads.has(m.requestId),
+    )
+  )
+    return (
+      <>
+        <h2>Review {name}</h2>
+        <p>Send {name} a message before leaving a review.</p>
+        <a
+          className="dark"
+          href={
+            live.me.id === booking.studentId
+              ? "/centers/conferences?tab=messages&direct=" + booking.mentorId
+              : "/dashboard?tab=messages&with=" + booking.requestId
+          }
+        >
+          Open messages
+        </a>
+      </>
+    );
   return (
     <form
+      className="session-review"
       onSubmit={(e) => {
         e.preventDefault();
         const form = new FormData(e.currentTarget);
@@ -41,7 +85,7 @@ export function ReviewForm({
           () =>
             review({
               bookingId: booking.id,
-              rating: Number(form.get("stars")),
+              rating,
               comment: String(form.get("review")),
               visibility: {
                 tag: form.get("private") ? "Private" : "Public",
@@ -55,26 +99,48 @@ export function ReviewForm({
       }}
     >
       <h2>Review {name}</h2>
+      <small>
+        {booking.topic} · {showTime(booking.startsAt)}
+      </small>
+      <div className="review-stars" role="group" aria-label="Rating">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <button
+            key={n}
+            type="button"
+            aria-label={n + " stars"}
+            aria-pressed={rating === n}
+            onClick={() => setRating(n)}
+          >
+            <Star
+              size={30}
+              fill={rating >= n ? "#f6b638" : "none"}
+              stroke={rating >= n ? "#ae6904" : "#757789"}
+            />
+          </button>
+        ))}
+      </div>
       <label>
-        Rating
-        <select name="stars">
-          {[5, 4, 3, 2, 1].map((n) => (
-            <option key={n} value={n} aria-label={n + " stars"}>
-              {"★".repeat(n)}
-            </option>
-          ))}
-        </select>
+        How did your session go?
+        <textarea
+          name="review"
+          rows={4}
+          required
+          maxLength={1000}
+          value={comment}
+          onChange={(e) => setComment(e.target.value)}
+          placeholder="What helped you most? What could improve?"
+        />
       </label>
-      <label>
-        How did it go?
-        <textarea name="review" rows={4} required maxLength={1000} />
-      </label>
+      <small>{comment.length} / 1,000</small>
       <label className="check">
         <input type="checkbox" name="private" />
-        Only show this to {name}
+        Private feedback for {name}
       </label>
-      <Problem text={error} />
-      <button className="dark" disabled={busy}>
+      <Problem text={flagged ? moderationMessage : error} />
+      <button
+        className="dark"
+        disabled={busy || flagged || !rating || !comment.trim()}
+      >
         Post review
       </button>
     </form>

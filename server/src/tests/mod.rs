@@ -51,7 +51,12 @@ impl World {
         ));
         ctx.set_env("ADMIN_EMAIL", "admin@example.com").unwrap();
         static SETUP: std::sync::OnceLock<String> = std::sync::OnceLock::new();
-        let hash = SETUP.get_or_init(|| ctx.with_reducer_tx(person("setup"), |tx| crate::auth::hash_password(tx, PASSWORD)).unwrap());
+        let hash = SETUP.get_or_init(|| {
+            ctx.with_reducer_tx(person("setup"), |tx| {
+                crate::auth::hash_password(tx, PASSWORD)
+            })
+            .unwrap()
+        });
         ctx.set_env("ADMIN_SETUP_HASH", hash.as_str()).unwrap();
         World { ctx }
     }
@@ -131,7 +136,10 @@ impl World {
             book_session(ctx, request, slot, SessionMode::Video, "First chat".into())
         })
         .unwrap();
-        self.see("ana", my_bookings)[0].id
+        let id = self.see("ana", my_bookings)[0].id;
+        self.run("max", |ctx| crate::booking::respond_proposal(ctx, id, true))
+            .unwrap();
+        id
     }
 
     pub fn add_slot(

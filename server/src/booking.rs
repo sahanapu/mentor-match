@@ -18,8 +18,7 @@ pub enum SessionMode {
     Chat,
 }
 
-/// Where a booking stands. `Proposed` means the mentor picked the time and the student has
-/// not answered yet.
+/// Proposed sessions await the recipient’s answer.
 #[derive(SpacetimeType, Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BookingStatus {
     Scheduled,
@@ -202,10 +201,22 @@ pub fn remove_slot(ctx: &ReducerContext, slot_id: u64) -> Result<(), String> {
     Ok(())
 }
 
-/// Book a slot. The student's booking is final; the mentor's waits for the student.
-///
-/// Reducers run one at a time and commit all at once, so when two students want one slot the
-/// second always sees `booked == true`.
+// Older proposals were always sent by mentors. Only student requests need a marker.
+#[spacetimedb::table(accessor = student_proposal)]
+pub struct StudentProposal {
+    #[primary_key]
+    pub booking_id: u64,
+}
+
+#[spacetimedb::view(accessor = my_student_proposals, public)]
+pub fn my_student_proposals(ctx: &ViewContext) -> Vec<StudentProposal> {
+    my_bookings(ctx)
+        .into_iter()
+        .filter_map(|b| ctx.db.student_proposal().booking_id().find(b.id))
+        .collect()
+}
+
+/// Reserve the opening until the other participant answers.
 #[spacetimedb::reducer]
 pub fn book_session(
     ctx: &ReducerContext,
@@ -216,24 +227,58 @@ pub fn book_session(
 ) -> Result<(), String> {
     let me = require_role(ctx, &[Role::Student, Role::Mentor])?;
     let topic = check::text("Agenda", &topic, 1, 150)?;
-    let request = ctx
-        .db
-        .mentor_request()
-        .id()
-        .find(request_id)
-        .ok_or("Request not found.")?;
-    if !request.includes(me.id) || request.status != RequestStatus::Accepted {
-        return Err("You can only book during an accepted mentorship.".into());
-    }
     let mut slot = ctx
         .db
         .availability_slot()
         .id()
         .find(slot_id)
         .ok_or("That time is gone.")?;
-    if slot.mentor_id != request.mentor_id {
-        return Err("That time belongs to another mentor.".into());
-    }
+    let by_student = me.role == Role::Student;
+    // A standalone meeting uses the pair's private conversation. It grants no mentorship.
+    let (request_id, student_id) = if request_id == 0 && by_student {
+        use crate::auth::{require_ready, user_account, AccountStatus};
+        use crate::profiles::profile;
+        require_ready(ctx, &[Role::Student])?;
+        let mentor = slot.mentor_id;
+        if !ctx
+            .db
+            .user_account()
+            .id()
+            .find(mentor)
+            .is_some_and(|u| u.status == AccountStatus::Active && u.role == Role::Mentor)
+            || !ctx
+                .db
+                .profile()
+                .user_id()
+                .find(mentor)
+                .is_some_and(|p| p.onboarded)
+        {
+            return Err("This mentor is unavailable.".into());
+        }
+        let id = crate::chat::DIRECT | crate::chat::direct_thread(ctx, me.id, mentor, true)?.id;
+        if ctx.db.booking().student_id().filter(me.id).any(|b| {
+            b.mentor_id == mentor
+                && b.status == BookingStatus::Proposed
+                && b.starts_at > ctx.timestamp
+        }) {
+            return Err("A meeting request with this mentor is already pending.".into());
+        }
+        (id, me.id)
+    } else {
+        let request = ctx
+            .db
+            .mentor_request()
+            .id()
+            .find(request_id)
+            .ok_or("Request not found.")?;
+        if !request.includes(me.id)
+            || request.status != RequestStatus::Accepted
+            || request.mentor_id != slot.mentor_id
+        {
+            return Err("Choose an open time with your mentor.".into());
+        }
+        (request.id, request.student_id)
+    };
     if slot.booked {
         return Err("That time was just taken.".into());
     }
@@ -244,38 +289,34 @@ pub fn book_session(
         .db
         .booking()
         .student_id()
-        .filter(request.student_id)
+        .filter(student_id)
         .any(|other| {
             other.is_open() && other.starts_at < slot.ends_at && slot.starts_at < other.ends_at
         });
     if busy {
         return Err("The student already has a session at that time.".into());
     }
-    let by_student = me.id == request.student_id;
     let booking = ctx.db.booking().insert(Booking {
         id: 0,
         request_id,
         slot_id,
-        student_id: request.student_id,
-        mentor_id: request.mentor_id,
+        student_id,
+        mentor_id: slot.mentor_id,
         starts_at: slot.starts_at,
         ends_at: slot.ends_at,
         topic,
         mode,
         video_url: None,
         notes: String::new(),
-        status: if by_student {
-            BookingStatus::Scheduled
-        } else {
-            BookingStatus::Proposed
-        },
+        status: BookingStatus::Proposed,
         created_at: ctx.timestamp,
     });
     slot.booked = true;
     ctx.db.availability_slot().id().update(slot);
     if by_student {
-        let kind = EmailKind::BookingMade;
-        tell(ctx, kind, booking.id, me.id, booking.mentor_id);
+        ctx.db.student_proposal().insert(StudentProposal {
+            booking_id: booking.id,
+        });
     }
     Ok(())
 }
@@ -288,11 +329,22 @@ pub fn free_slot(ctx: &ReducerContext, slot_id: u64) {
     }
 }
 
-/// The student accepts or declines a time the mentor proposed.
+/// Only the recipient may answer a proposal.
 #[spacetimedb::reducer]
 pub fn respond_proposal(ctx: &ReducerContext, booking_id: u64, accept: bool) -> Result<(), String> {
     let (mut booking, me) = my_booking(ctx, booking_id)?;
-    if booking.status != BookingStatus::Proposed || booking.student_id != me {
+    let student_sent = ctx
+        .db
+        .student_proposal()
+        .booking_id()
+        .find(booking_id)
+        .is_some();
+    let recipient = if student_sent {
+        booking.mentor_id
+    } else {
+        booking.student_id
+    };
+    if booking.status != BookingStatus::Proposed || recipient != me {
         return Err("There is nothing to answer here.".into());
     }
     if accept && booking.starts_at <= ctx.timestamp {
@@ -305,7 +357,17 @@ pub fn respond_proposal(ctx: &ReducerContext, booking_id: u64, accept: bool) -> 
     };
     if accept {
         let kind = EmailKind::BookingMade;
-        tell(ctx, kind, booking_id, me, booking.mentor_id);
+        tell(
+            ctx,
+            kind,
+            booking_id,
+            me,
+            if student_sent {
+                booking.student_id
+            } else {
+                booking.mentor_id
+            },
+        );
     } else {
         free_slot(ctx, booking.slot_id);
     }
@@ -380,7 +442,9 @@ pub fn complete_booking(ctx: &ReducerContext, booking_id: u64) -> Result<(), Str
 pub fn save_notes(ctx: &ReducerContext, booking_id: u64, notes: String) -> Result<(), String> {
     let (mut booking, _) = my_booking(ctx, booking_id)?;
     let request = ctx.db.mentor_request().id().find(booking.request_id);
-    if !request.is_some_and(|request| request.status == RequestStatus::Accepted) {
+    if booking.request_id & crate::chat::DIRECT == 0
+        && !request.is_some_and(|request| request.status == RequestStatus::Accepted)
+    {
         return Err("This mentorship is over, so its notes can't change.".into());
     }
     booking.notes = check::text("Notes", &notes, 0, 4_000)?;

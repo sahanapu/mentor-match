@@ -52,7 +52,12 @@ function Router() {
       location.pathname,
     )
   )
-    return <MentorHome />;
+    return (
+      <>
+        <MentorHome />
+        <Activity />
+      </>
+    );
   return (
     <>
       <Screen />

@@ -88,14 +88,14 @@ function Calendar({
               <p role="status">
                 {sample
                   ? "Meeting requested. Pending mentor approval."
-                  : "Meeting scheduled."}
+                  : "Meeting requested. You’ll be notified when the mentor approves."}
               </p>
               <a
                 className="dark"
                 href={
                   sample
                     ? `/centers/conferences?tab=requests&day=${chosen.getTime()}`
-                    : "/centers/conferences"
+                    : "/centers/conferences?tab=requests"
                 }
               >
                 {sample ? "View meeting request" : "View sessions"}
@@ -103,7 +103,7 @@ function Calendar({
             </>
           ) : !slot ? (
             <p>This opening is no longer available.</p>
-          ) : sample || request?.status.tag === "Accepted" ? (
+          ) : sample || live.role === "Student" ? (
             <form
               onSubmit={(event) => {
                 event.preventDefault();
@@ -115,11 +115,12 @@ function Calendar({
                     startsAt: chosen.getTime(),
                   });
                   setConfirmed(true);
-                } else if (request) {
+                } else {
                   void run(
                     () =>
                       book({
-                        requestId: request.id,
+                        requestId:
+                          request?.status.tag === "Accepted" ? request.id : 0n,
                         slotId: slot.id,
                         topic: agenda,
                         mode: { tag: mode },
@@ -155,15 +156,11 @@ function Calendar({
               )}
               <Problem text={error} />
               <button className="dark" disabled={busy}>
-                {busy
-                  ? "Booking…"
-                  : sample
-                    ? "Request meeting"
-                    : "Schedule meeting"}
+                {busy ? "Booking…" : "Request meeting"}
               </button>
             </form>
           ) : (
-            <p>Booking opens once your mentorship request is accepted.</p>
+            <p>Student accounts can request this time.</p>
           )}
         </div>
       )}
@@ -189,7 +186,6 @@ function Match({ person: p }: { person: Person }) {
           <ProfileForm matching done={() => setEditing(false)} />
         </Modal>
       )}
-      {p.reason && <p>{p.reason}</p>}
       <div className="mp-graphs">
         <MatchRadar person={p} prompts={prompts} />
         <div className="mp-breakdown">
@@ -220,6 +216,7 @@ function Match({ person: p }: { person: Person }) {
           )}
         </div>
       </div>
+      <p className="match-reason">{p.reason}</p>
     </section>
   );
 }
@@ -335,20 +332,24 @@ export function MentorDetail({
     !outreach &&
     live.competitions.find(
       (c) =>
-        c.hostId === p.id &&
-        c.status.tag === "Open" &&
-        ms(c.deadline) > now,
+        c.hostId === p.id && c.status.tag === "Open" && ms(c.deadline) > now,
     );
   const contestHref = contest
     ? "/centers/competitions?demo=" + contest.key
     : hosting
       ? "/centers/competitions?item=" + hosting.id
       : undefined;
+  const canRequestTime =
+    live.role === "Student" &&
+    latestRequest(live, p.id)?.status.tag !== "Accepted";
   const [scheduling, setScheduling] = useState(false);
   const openCalendar = () => setScheduling(true);
   const [rows] = useTable(tables.mentorPortfolios);
-  const [logos]=useTable(tables.mentorLogos);
-  const companyLogo=(!sample&&!outreach?logos.find(row=>row.mentorId===p.id)?.image:undefined) || universityLogo(p.org);
+  const [logos] = useTable(tables.mentorLogos);
+  const companyLogo =
+    (!sample && !outreach
+      ? logos.find((row) => row.mentorId === p.id)?.image
+      : undefined) || universityLogo(p.org);
   const portfolio =
     sample && p.key === "alex"
       ? {
@@ -433,14 +434,14 @@ export function MentorDetail({
                 org: org ?? role,
                 role: org ? [role, ...rest].join(" · ") : "",
                 description: "",
-                logo: logo?.startsWith("https://")
-                  ? logo
-                  : universityLogo(org ?? role),
+                logo:
+                  logo?.startsWith("https://") ||
+                  logo?.startsWith("data:image/jpeg;base64,")
+                    ? logo
+                    : universityLogo(org ?? role),
               };
             }),
         ];
-  const save = useReducer(reducers.saveMentorPortfolio);
-  const { busy, error, run } = useAction();
   useEffect(() => {
     document.title = p.name + " · Atria";
   }, [p.name]);
@@ -463,11 +464,7 @@ export function MentorDetail({
             <p>{[p.career, p.field].filter(Boolean).join(" · ")}</p>
             <small>
               {companyLogo && (
-                <img
-                  className="school-mark"
-                  src={companyLogo}
-                  alt=""
-                />
+                <img className="school-mark" src={companyLogo} alt="" />
               )}
               {p.org}
               {p.key.startsWith("demo-") &&
@@ -510,7 +507,18 @@ export function MentorDetail({
                   Schedule a meeting
                 </button>
               ) : (
-                <RequestActions person={p} onSchedule={openCalendar} showCompetitions={false} />
+                <>
+                  {canRequestTime && (
+                    <button className="dark" onClick={openCalendar}>
+                      Request a meeting
+                    </button>
+                  )}
+                  <RequestActions
+                    person={p}
+                    onSchedule={openCalendar}
+                    showCompetitions={false}
+                  />
+                </>
               )}
               {!outreach && contestHref && (
                 <a className="mp-contest-action" href={contestHref}>
@@ -519,18 +527,17 @@ export function MentorDetail({
                   <ArrowUpRight aria-hidden="true" />
                 </a>
               )}
-              {!outreach &&
-                (sample || (live.role==="Student"&&!mine)) && (
-                  <a
-                    className="text-mentor"
-                    href={
-                      "/centers/conferences?tab=messages&" +
-                      (sample ? "sample=" + p.key : "direct=" + p.id)
-                    }
-                  >
-                    Send a text
-                  </a>
-                )}
+              {!outreach && (sample || (live.role === "Student" && !mine)) && (
+                <a
+                  className="text-mentor"
+                  href={
+                    "/centers/conferences?tab=messages&" +
+                    (sample ? "sample=" + p.key : "direct=" + p.id)
+                  }
+                >
+                  Send a text
+                </a>
+              )}
               {!mine && !sample && <Save person={p} />}
             </div>
           </div>
@@ -621,61 +628,6 @@ export function MentorDetail({
             </section>
             {mine && (
               <section>
-                <details>
-                  <summary>Edit portfolio</summary>
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      const f = new FormData(e.currentTarget);
-                      void run(() =>
-                        save({
-                          mentoringStyle: String(f.get("style")),
-                          workHistory: String(f.get("work")),
-                          publications: String(f.get("url")),
-                          yearsExperience: Number(f.get("years")),
-                        }),
-                      );
-                    }}
-                  >
-                    <label>
-                      Mentorship style
-                      <textarea
-                        name="style"
-                        maxLength={500}
-                        defaultValue={portfolio?.mentoringStyle}
-                      />
-                    </label>
-                    <label>
-                      Experience · Role · Organization · Dates | optional HTTPS
-                      logo URL
-                      <textarea
-                        name="work"
-                        maxLength={2000}
-                        defaultValue={portfolio?.workHistory}
-                      />
-                    </label>
-                    <label>
-                      Publications URL
-                      <input
-                        name="url"
-                        type="url" data-moderate
-                        defaultValue={portfolio?.publications}
-                      />
-                    </label>
-                    <label>
-                      Years of experience
-                      <input
-                        name="years"
-                        type="number"
-                        min="0"
-                        max="100"
-                        defaultValue={portfolio?.yearsExperience}
-                      />
-                    </label>
-                    <button disabled={busy}>Save portfolio</button>
-                    {error}
-                  </form>
-                </details>
                 <a href="/dashboard?panel=profile">Edit profile</a>
               </section>
             )}

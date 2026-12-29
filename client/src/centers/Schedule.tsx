@@ -124,7 +124,7 @@ export function Schedule({
       </div>
       <Problem text={error} />
       <button className="dark" disabled={busy || !slot}>
-        {busy ? "Booking…" : mentor ? "Propose this time" : "Schedule meeting"}
+        {busy ? "Booking…" : mentor ? "Propose this time" : "Request meeting"}
         {slot && " · " + showTime(slot.startsAt)}
       </button>
     </form>

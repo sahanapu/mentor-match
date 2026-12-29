@@ -190,7 +190,7 @@ fn remove_person(ctx: &ReducerContext, user_id: u64) {
         .filter(user_id)
         .chain(ctx.db.direct_chat().mentor_id().filter(user_id))
     {
-        ctx.db.message().request_id().delete(DIRECT | chat.id);
+        remove_mentorship(ctx, DIRECT | chat.id);
         ctx.db.direct_chat().id().delete(chat.id);
     }
     ctx.db.competition_judge().judge_id().delete(user_id);
@@ -227,6 +227,8 @@ fn remove_mentorship(ctx: &ReducerContext, request_id: u64) {
             update_rating(ctx, review.reviewee_id);
         }
         ctx.db.call_signal().booking_id().delete(session.id);
+        use crate::booking::student_proposal;
+        ctx.db.student_proposal().booking_id().delete(session.id);
         ctx.db.booking().id().delete(session.id);
     }
     ctx.db.message().request_id().delete(request_id);

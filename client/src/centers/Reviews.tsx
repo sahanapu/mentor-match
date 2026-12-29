@@ -1,3 +1,5 @@
+import { Modal } from "../ui/Modal";
+import { ReviewForm } from "./ReviewForm";
 import { useId, useState, type ReactNode } from "react";
 import { Star } from "lucide-react";
 /** Reviews and badges, as they appear on every profile. */
@@ -25,16 +27,40 @@ export function ReviewText({ review }: { review: Review }) {
 
 export function Reviews({ of }: { of: bigint }) {
   const live = useMember();
+  const [writing, setWriting] = useState(false);
+  const session = live.bookings
+    .filter(
+      (b) =>
+        b.status.tag === "Completed" &&
+        b.mentorId === of &&
+        b.studentId === live.me.id &&
+        !live.reviews.some(
+          (r) => r.bookingId === b.id && r.reviewerId === live.me.id,
+        ),
+    )
+    .sort((a, b) => ms(b.endsAt) - ms(a.endsAt))[0];
   const reviews = live.reviews
     .filter((r) => r.revieweeId === of)
     .sort((a, b) => ms(b.createdAt) - ms(a.createdAt));
   return (
-    <ReviewList
-      key={String(of)}
-      entries={reviews.map((review) => (
-        <ReviewText key={String(review.id)} review={review} />
-      ))}
-    />
+    <>
+      {session && (
+        <button className="dark" onClick={() => setWriting(true)}>
+          Write a review
+        </button>
+      )}
+      {writing && session && (
+        <Modal close={() => setWriting(false)}>
+          <ReviewForm booking={session} done={() => setWriting(false)} />
+        </Modal>
+      )}
+      <ReviewList
+        key={String(of)}
+        entries={reviews.map((review) => (
+          <ReviewText key={String(review.id)} review={review} />
+        ))}
+      />
+    </>
   );
 }
 

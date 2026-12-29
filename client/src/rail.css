@@ -1,4 +1,4 @@
-@scope (:root) to (.atria) {
+@scope (:root) to (.atria:not(.mentor-home)) {
 /* The desktop sidebar. Closed it is a 44px strip of icons. Hovering, tabbing into it, or
    pinning it slides it open. Icons never move: only the width and the labels animate. */
 @media (min-width: 940.02px) and (min-aspect-ratio: 13/11) {

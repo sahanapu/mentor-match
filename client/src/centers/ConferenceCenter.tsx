@@ -281,6 +281,15 @@ function Week({
                 .map((event) => (
                   <button
                     key={event.key}
+                    data-tone={
+                      event.booking
+                        ? "booked"
+                        : event.sample
+                          ? ["sky", "mint", "rose", "violet"][
+                              event.start.getDate() % 4
+                            ]
+                          : "pending"
+                    }
                     title={event.name + " · " + event.topic}
                     aria-pressed={event === selected}
                     onClick={() => pick(event.key)}
