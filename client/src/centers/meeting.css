@@ -1,0 +1,268 @@
+.atria.meeting-page {
+  position: fixed;
+  inset: 0;
+  min-height: 0;
+  padding: 0;
+  background: linear-gradient(145deg, #fff 18%, #f8faff 58%, #e9effa);
+  color: #1e293b;
+  font:
+    15px/1.45 Inter,
+    system-ui,
+    sans-serif;
+}
+.meeting-page::before {
+  display: none;
+}
+.meeting-shell {
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  padding: 0 clamp(10px, 2vw, 32px) 14px;
+  box-sizing: border-box;
+}
+.call-top,
+.call-heading,
+.call-dock,
+.exit-options,
+.call-body {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.call-top {
+  height: 62px;
+}
+.call-top time {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.call-top strong {
+  border-left: 1px solid #797f8f;
+  padding-left: 14px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.atria .call-top button:last-child {
+  margin-left: auto;
+}
+.call-body {
+  min-height: 0;
+  min-width: 0;
+  justify-content: center;
+  align-items: stretch;
+}
+.call-canvas {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  max-width: calc((100dvh - 154px) * 1.778);
+}
+.call-tile {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 24px;
+  border: 1px solid #d6e0ef;
+  background: radial-gradient(
+    ellipse at 45% 34%,
+    #fff,
+    #f6f8fc 68%,
+    #e7eef9
+  );
+  overflow: hidden;
+}
+.call-tile .portrait {
+  display: grid;
+  place-items: center;
+  width: clamp(84px, 12vmin, 158px);
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background-color: #dbe5ff;
+  color: #1e3357;
+  font-size: 32px;
+  font-weight: 600;
+}
+.call-tile video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #101216;
+}
+.call-tile video.self {
+  transform: scaleX(-1);
+}
+.call-name,
+.call-wait,
+.call-error {
+  position: absolute;
+  left: 16px;
+  bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: #101622a8;
+  color: white;
+  border-radius: 10px;
+  padding: 6px 10px;
+  overflow-wrap: anywhere;
+  max-width: 85%;
+}
+.call-wait {
+  top: 16px;
+  bottom: auto;
+  font-size: 13px;
+}
+.call-error {
+  top: 12px;
+  bottom: auto;
+  background: #862c37;
+}
+.call-inset {
+  inset: auto 16px 16px auto;
+  width: 23%;
+  aspect-ratio: 16/10;
+  border: 2px solid #ffffff8a;
+  box-shadow: 0 6px 20px #0004;
+  border-radius: 16px;
+}
+.call-inset .portrait {
+  width: 22%;
+  font-size: 15px;
+}
+.call-inset .call-name {
+  bottom: 4px;
+  left: 4px;
+  font-size: 12px;
+  padding: 3px 6px;
+}
+.call-dock {
+  justify-self: center;
+  position: relative;
+  gap: 8px;
+  padding: 9px;
+  margin-top: 12px;
+  border-radius: 32px;
+  background: #fff;
+  box-shadow: 0 5px 24px #24416b20;
+}
+.atria .meeting-shell :is(.call-top, .call-dock) button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: auto;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 12px;
+  background: #e8eef8;
+  border: 0;
+  border-radius: 24px;
+  color: #243651;
+  box-shadow: none;
+}
+.atria .call-dock button[aria-pressed="true"] {
+  background: #c6deff;
+  color: #132d52;
+}
+.atria .call-dock button:nth-child(-n + 2)[aria-pressed="false"] {
+  background: #ffdad7;
+  color: #721d20;
+}
+.atria .call-dock button.hang-up {
+  background: #bc2928;
+  color: white;
+  min-width: 68px;
+}
+.atria .meeting-shell button:hover {
+  filter: brightness(0.94);
+}
+.call-dock svg,
+.call-top svg {
+  width: 20px;
+  height: 20px;
+}
+.exit-options {
+  position: absolute;
+  bottom: 110%;
+  right: 0;
+  background: #fff;
+  box-shadow: 0 5px 24px #24416b20;
+  padding: 10px;
+  border-radius: 18px;
+  width: max-content;
+  max-width: 90vw;
+  flex-wrap: wrap;
+}
+.atria .call-panel {
+  width: min(350px, 38vw);
+  border-radius: 22px;
+  background: white;
+  color: #191e29;
+  overflow: auto;
+  padding: 18px;
+}
+.call-heading {
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.atria .call-heading h2 {
+  font-size: 20px;
+  margin: 0;
+}
+.call-panel [hidden],
+.call-tile [hidden],
+.call-panel[hidden] {
+  display: none;
+}
+.call-canvas > button {
+  position: absolute;
+  top: 55px;
+  left: 14px;
+}
+.atria.meeting-message {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 20px;
+  min-height: 100dvh;
+  padding: 20px;
+}
+@media (max-width: 740px) {
+  .call-panel {
+    position: absolute;
+    inset: 62px 10px 84px;
+    z-index: 2;
+  }
+  .atria .call-panel {
+    width: auto;
+  }
+  .call-inset {
+    width: 38%;
+    bottom: 54px;
+    right: 8px;
+  }
+  .call-dock {
+    gap: 4px;
+    padding: 6px;
+    max-width: 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .atria .call-dock button[aria-label] {
+    min-width: 36px;
+    padding: 0 8px;
+    height: 40px;
+  }
+  .call-top {
+    gap: 7px;
+    font-size: 13px;
+  }
+  .call-tile {
+    border-radius: 16px;
+  }
+}

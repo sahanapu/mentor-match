@@ -14,6 +14,7 @@ type Load = () => Promise<{ default: ComponentType }>;
 const campus: Load = () =>
   import("./Dashboard").then(({ App }) => ({ default: App }));
 const screens: [RegExp, Load][] = [
+  [/^\/meeting\/?$/, () => import("./centers/Meeting")],
   [/^\/(dashboard|campus|invite|reset)?\/?$/, campus],
   [
     /^\/centers\/[a-z]+\/?$/,

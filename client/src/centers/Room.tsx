@@ -1,4 +1,10 @@
 import {
+  Users,
+  MessageSquare,
+  NotebookPen,
+  Info,
+  Maximize,
+  X,
   Mic,
   MicOff,
   Video,
@@ -44,6 +50,21 @@ export function Room({
     if (over) finished();
   }, [over]);
   if (over) return null;
+  if (booking.mode.tag === "Video")
+    return (
+      <VideoCall
+        booking={booking}
+        leave={leave}
+        finish={
+          started
+            ? () =>
+                void run(() => complete({ bookingId: booking.id }), finished)
+            : undefined
+        }
+        ending={busy}
+        failure={error}
+      />
+    );
   const end = (
     <button
       className="end-call"
@@ -63,14 +84,8 @@ export function Room({
       <h2>{booking.topic}</h2>
       <div className="call-layout">
         <div>
-          {booking.mode.tag === "Video" ? (
-            <VideoCall booking={booking} end={end} />
-          ) : (
-            <>
-              <Thread requestId={booking.requestId} recipientId={recipientId} />
-              {end}
-            </>
-          )}
+          <Thread requestId={booking.requestId} recipientId={recipientId} />
+          {end}
           <Problem text={error} />
           {!started && <small>Starts {showSoon(booking.startsAt, now)}</small>}
         </div>
@@ -79,105 +94,239 @@ export function Room({
           <Notes booking={booking} />
         </section>
       </div>
-      {booking.mode.tag === "Video" && (
-        <details>
-          <summary>Session chat</summary>
-          <Thread requestId={booking.requestId} recipientId={recipientId} />
-        </details>
-      )}
     </>
   );
 }
 
 function VideoCall({
   booking,
-  end,
+  leave,
+  finish,
+  ending,
+  failure,
 }: {
   booking: Booking;
-  end: React.ReactNode;
+  leave: () => void;
+  finish?: () => void;
+  ending: boolean;
+  failure?: string;
 }) {
+  const [panel, show] = useState("");
+  const [confirm, ask] = useState(false);
+  const [clock, tick] = useState(new Date());
+  useEffect(() => {
+    const id = setInterval(() => tick(new Date()), 1000);
+    return () => clearInterval(id);
+  }, []);
   const live = useMember();
   const call = useCall(booking.id, booking.mentorId === live.me.id);
   const makeRoom = useProcedure(procedures.createVideoRoom);
   const { busy, error, run } = useAction();
   const other = otherPerson(booking, live.me.id);
   const name = live.nameOf(other);
-  return (
-    <>
-      <div className="stage">
-        {!call.theirs.camera && (
-          <Avatar name={name} photo={live.profileOf(other)?.photoUrl} />
+  const togglePanel = (title: string) => show(panel === title ? "" : title);
+  const tile = (mine: boolean) => {
+    const id = mine ? live.me.id : other;
+    const person = live.nameOf(id);
+    const devices = mine ? call.mine : call.theirs;
+    const stream = mine ? call.preview : call.remote.video;
+    return (
+      <div
+        key={String(id)}
+        className={"call-tile" + (mine && call.live ? " call-inset" : "")}
+      >
+        {(!devices.camera || !stream) && (
+          <Avatar name={person} photo={live.profileOf(id)?.photoUrl} />
         )}
         <Picture
-          stream={call.remote.video}
-          hidden={!call.theirs.camera}
-          label={name + "'s camera"}
+          stream={stream}
+          hidden={!devices.camera}
+          label={person + "'s video"}
+          mine={mine && !call.sharing}
         />
-        <Picture
-          stream={call.preview}
-          hidden={!call.mine.camera}
-          label="Your camera"
-          mine
-        />
-        <p role="status">
-          {call.live
-            ? name + (call.theirs.mic ? "" : " · Muted")
-            : `Waiting for ${name} to join`}
-        </p>
-        <div className="call-controls">
-          <button
-            aria-label="Microphone"
-            aria-pressed={call.mine.mic}
-            onClick={() => void call.toggle("mic")}
-          >
-            {call.mine.mic ? <Mic /> : <MicOff />}
-          </button>
-          <button
-            aria-label="Camera"
-            aria-pressed={call.mine.camera && !call.sharing}
-            onClick={() => void call.toggle("camera")}
-          >
-            {call.mine.camera && !call.sharing ? <Video /> : <VideoOff />}
-          </button>
-          {typeof navigator.mediaDevices?.getDisplayMedia === "function" && (
-            <button
-              aria-label="Share screen"
-              aria-pressed={call.sharing}
-              onClick={() => void call.toggle("camera", true)}
-            >
-              <MonitorUp />
-            </button>
-          )}
-          {end}
-        </div>
-        <Sound stream={call.remote.audio} />
+        <span className="call-name">
+          {!devices.mic && <MicOff size={15} />}
+          {person}
+          {mine ? " (you)" : ""}
+        </span>
       </div>
-      <Problem text={call.problem || error} />
-      {booking.videoUrl ? (
-        <a
-          className="textLink"
-          href={booking.videoUrl}
-          target="_blank"
-          rel="noreferrer"
-        >
-          Open the backup room ↗
-        </a>
-      ) : (
+    );
+  };
+  return (
+    <div className="meeting-shell">
+      <div className="call-top">
+        <time>
+          {clock.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
+        </time>
+        <strong>{booking.topic}</strong>
         <button
-          className="quiet"
-          disabled={busy}
-          onClick={() =>
-            void run(() =>
-              unwrap(makeRoom({ bookingId: booking.id, secret: randomCode() })),
-            )
-          }
+          title="Meeting details"
+          aria-label="Meeting details"
+          onClick={() => togglePanel("Meeting details")}
         >
-          {busy
-            ? "Making a room…"
-            : "Can't connect? Make a backup room for both of you"}
+          <Info />
         </button>
-      )}
-    </>
+        <button
+          title="Participants"
+          aria-label="Participants"
+          onClick={() => togglePanel("Participants")}
+        >
+          <Users />
+          {call.live ? 2 : 1}
+        </button>
+      </div>
+      <div className="call-body">
+        <div className="call-canvas">
+          {call.live && tile(false)}
+          {tile(true)}
+          {!call.live && (
+            <span className="call-wait" role="status">
+              Waiting for {name}
+            </span>
+          )}
+          <Sound stream={call.remote.audio} />
+          {(call.problem || error || failure) && (
+            <div className="call-error" role="alert">
+              {call.problem || error || failure}
+            </div>
+          )}
+        </div>
+        <aside hidden={!panel} className="call-panel">
+          <div className="call-heading">
+            <h2>{panel}</h2>
+            <button aria-label="Close panel" onClick={() => show("")}>
+              <X />
+            </button>
+          </div>
+          <div hidden={panel !== "Chat"}>
+            <Thread
+              requestId={booking.requestId}
+              recipientId={booking.requestId >= 1n << 63n ? other : undefined}
+            />
+          </div>
+          <div hidden={panel !== "Notes"}>
+            <Notes booking={booking} />
+          </div>
+          {panel === "Participants" &&
+            [live.me.id, other].map((id) => (
+              <p key={String(id)}>
+                {live.nameOf(id)} ·{" "}
+                {id === booking.mentorId ? "Mentor" : "Student"}{" "}
+                {id === other && !call.live ? "(waiting)" : ""}
+              </p>
+            ))}
+          {panel === "Meeting details" && (
+            <>
+              <h3>{booking.topic}</h3>
+              <p>{booking.startsAt.toDate().toLocaleString()}</p>
+              {booking.videoUrl ? (
+                <a
+                  className="textLink"
+                  href={booking.videoUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Open the backup room ↗
+                </a>
+              ) : (
+                <button
+                  className="quiet"
+                  disabled={busy}
+                  onClick={() =>
+                    void run(() =>
+                      unwrap(
+                        makeRoom({
+                          bookingId: booking.id,
+                          secret: randomCode(),
+                        }),
+                      ),
+                    )
+                  }
+                >
+                  {busy
+                    ? "Making a room…"
+                    : "Can't connect? Make a backup room for both of you"}
+                </button>
+              )}
+            </>
+          )}
+        </aside>
+      </div>
+      <div className="call-dock">
+        <button
+          title="Microphone"
+          aria-label="Microphone"
+          aria-pressed={call.mine.mic}
+          onClick={() => void call.toggle("mic")}
+        >
+          {call.mine.mic ? <Mic /> : <MicOff />}
+        </button>
+        <button
+          title="Camera"
+          aria-label="Camera"
+          aria-pressed={call.mine.camera && !call.sharing}
+          onClick={() => void call.toggle("camera")}
+        >
+          {call.mine.camera && !call.sharing ? <Video /> : <VideoOff />}
+        </button>
+        {typeof navigator.mediaDevices?.getDisplayMedia === "function" && (
+          <button
+            title="Share screen"
+            aria-label="Share screen"
+            aria-pressed={call.sharing}
+            onClick={() => void call.toggle("camera", true)}
+          >
+            <MonitorUp />
+          </button>
+        )}
+        <button
+          title="Chat"
+          aria-label="Chat"
+          aria-pressed={panel === "Chat"}
+          onClick={() => togglePanel("Chat")}
+        >
+          <MessageSquare />
+        </button>
+        <button
+          title="Notes"
+          aria-label="Notes"
+          aria-pressed={panel === "Notes"}
+          onClick={() => togglePanel("Notes")}
+        >
+          <NotebookPen />
+        </button>
+        {document.fullscreenEnabled && (
+          <button
+            title="Toggle fullscreen"
+            aria-label="Toggle fullscreen"
+            onClick={() =>
+              void (document.fullscreenElement
+                ? document.exitFullscreen()
+                : document.documentElement.requestFullscreen())
+            }
+          >
+            <Maximize />
+          </button>
+        )}
+        <button
+          className="hang-up"
+          title="Leave call"
+          aria-label="Leave call"
+          onClick={() => (finish ? ask(true) : leave())}
+        >
+          <PhoneOff />
+        </button>
+        {confirm && (
+          <div className="exit-options">
+            <button onClick={() => ask(false)}>Stay</button>
+            <button onClick={leave}>Leave call</button>
+            <button disabled={ending} onClick={finish}>
+              End for both
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
   );
 }
 

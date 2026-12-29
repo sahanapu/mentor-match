@@ -58,10 +58,20 @@ export function JoinButton({
   booking: Booking;
   join: () => void;
 }) {
-  const video = booking.mode.tag === "Video";
+  if (booking.mode.tag === "Video")
+    return (
+      <a
+        className="dark"
+        target="_blank"
+        rel="noopener"
+        href={"/meeting?item=" + booking.id}
+      >
+        Join call <Video />
+      </a>
+    );
   return (
     <button className="dark" onClick={join}>
-      {video ? "Join call" : "Open chat"} {video && <Video />}
+      Open chat
     </button>
   );
 }
