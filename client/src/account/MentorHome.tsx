@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { MentorCompetitions } from "./MentorCompetitions";
 import { useReducer } from "spacetimedb/react";
 import {
@@ -31,6 +31,9 @@ import { ConferenceMessages } from "../centers/ConferenceMessages";
 import { Problem } from "../ui/Problem";
 import { Discussions } from "../centers/Discussions";
 import { AnswerRequest } from "../centers/AnswerRequest";
+import { MentorshipPage, Mentorships } from "../centers/MentorshipPage";
+import { nextFromUrl } from "../campus/pages";
+import { AccountSettings } from "./AccountSettings";
 import { ProfileForm } from "./ProfileForm";
 import "../centers/conference.css";
 import "./home.css";
@@ -56,9 +59,22 @@ const pages = [
   ["messages", "Messages", MessagesSquare],
   ["forum", "Group forum", Users],
 ] as const;
+
+/** Pages with no button of their own in the sidebar. Other pages link to them. */
+const hidden = {
+  schedule: "Propose a time",
+  profile: "My profile",
+  settings: "Account settings",
+  active: "My students",
+};
 export default function MentorHome() {
-  const { profile } = useMember(),
+  const { profile, requests } = useMember(),
     query = useQuery();
+  // Logging in can start from a link to another page. Go there now.
+  useEffect(() => {
+    const next = nextFromUrl();
+    if (next) location.replace(next);
+  }, []);
   const [collapsed, collapse] = useState(true);
   const mobile = useSyncExternalStore(
     subscribeRail,
@@ -72,14 +88,16 @@ export default function MentorHome() {
     query.get("tab") ||
     query.get("panel") ||
     (conferenceLink ? "meetings" : competitionLink ? "competitions" : "");
+  const mentorship =
+    location.pathname === "/centers/mentorship"
+      ? requests.find((r) => r.id === query.id("with"))
+      : undefined;
   const [tab, title] =
-    destination === "schedule"
-      ? ["schedule", "Propose a time"]
-      : query.get("section") === "availability"
-        ? pages[1]
-        : query.get("tab") === "profile" || query.get("panel") === "profile"
-          ? ["profile", "My profile"]
-          : (pages.find(([id]) => id === destination) ?? pages[0]);
+    query.get("section") === "availability"
+      ? pages[1]
+      : Object.hasOwn(hidden, destination)
+        ? [destination, hidden[destination as keyof typeof hidden]]
+        : (pages.find(([id]) => id === destination) ?? pages[0]);
   const logout = useReducer(reducers.logout);
   const { run, busy, error } = useAction();
   return (
@@ -133,12 +151,22 @@ export default function MentorHome() {
         }}
       />
       <Problem text={error} />
-      <div className="mh-title">
-        <h1>
-          {tab === "overview" ? "Welcome, " + profile.displayName : title}
-        </h1>
-      </div>
-      {tab === "availability" ? (
+      {!mentorship && (
+        <div className="mh-title">
+          <h1>
+            {tab === "overview" ? "Welcome, " + profile.displayName : title}
+          </h1>
+        </div>
+      )}
+      {mentorship ? (
+        <MentorshipPage key={String(mentorship.id)} request={mentorship} />
+      ) : tab === "active" ? (
+        <Mentorships />
+      ) : tab === "settings" ? (
+        <div className="mh-edit panel">
+          <AccountSettings />
+        </div>
+      ) : tab === "availability" ? (
         <Availability />
       ) : tab === "meetings" ? (
         <MentorMeetings />
@@ -149,6 +177,9 @@ export default function MentorHome() {
       ) : tab === "profile" ? (
         <div className="mh-edit panel">
           <ProfileForm />
+          <Go className="mh-link" to={{ tab: "settings" }}>
+            Account settings →
+          </Go>
         </div>
       ) : tab === "forum" ? (
         <div className="group-forum">

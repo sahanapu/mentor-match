@@ -3,12 +3,7 @@ import { record, useRecord, objectives, destination } from "../lib/objectives";
 import { useEffect } from "react";
 import { useReducer } from "spacetimedb/react";
 import { reducers } from "../module_bindings";
-import {
-  DeleteAccount,
-  OtherDevices,
-  PasswordForm,
-  Providers,
-} from "../account/AccountSettings";
+import { AccountSettings } from "../account/AccountSettings";
 import { ProfileForm } from "../account/ProfileForm";
 import { PhotoPicker } from "../account/PhotoPicker";
 import { useAction } from "../lib/action";
@@ -123,13 +118,7 @@ export function SettingsPanel({
       {editProfile && (
         <>
           <button onClick={editProfile}>Edit profile</button>
-          <article>
-            <strong>Password</strong>
-            <PasswordForm />
-          </article>
-          <Providers />
-          <OtherDevices />
-          <DeleteAccount />
+          <AccountSettings />
         </>
       )}
     </>

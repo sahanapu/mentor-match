@@ -1,4 +1,4 @@
-/** Password and connected sign-ins, inside the campus Settings panel. */
+/** Password, connected sign-ins, other devices and deleting the account. */
 import { useEffect, useState } from "react";
 import { useReducer, useTable } from "spacetimedb/react";
 import { reducers, tables } from "../module_bindings";
@@ -17,7 +17,22 @@ import { Problem } from "../ui/Problem";
 import { PasswordInput } from "./PasswordInput";
 import { passwordProblem, passwordRule } from "./passwords";
 
-export function PasswordForm() {
+/** The campus shows these in its Settings panel. Mentors have them on a page of their own. */
+export function AccountSettings() {
+  return (
+    <>
+      <article>
+        <strong>Password</strong>
+        <PasswordForm />
+      </article>
+      <Providers />
+      <OtherDevices />
+      <DeleteAccount />
+    </>
+  );
+}
+
+function PasswordForm() {
   const { me } = useMember();
   const change = useReducer(reducers.changePassword);
   const { busy, error, run } = useAction();
@@ -68,7 +83,7 @@ export function PasswordForm() {
   );
 }
 
-export function OtherDevices() {
+function OtherDevices() {
   const logout = useReducer(reducers.logoutOthers);
   const { busy, error, run } = useAction();
   return (
@@ -93,7 +108,7 @@ export function OtherDevices() {
 }
 
 /** Closed at first, so nobody deletes anything by accident. */
-export function DeleteAccount() {
+function DeleteAccount() {
   const { me } = useMember();
   const remove = useReducer(reducers.deleteMyAccount);
   const { busy, error, run } = useAction();
@@ -135,7 +150,7 @@ export function DeleteAccount() {
   );
 }
 
-export function Providers() {
+function Providers() {
   const [connected] = useTable(tables.myProviders);
   useEffect(prepareApple, []);
   const begin = useReducer(reducers.beginProviderSignIn);

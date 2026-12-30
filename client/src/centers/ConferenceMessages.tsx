@@ -327,6 +327,13 @@ export function ConferenceMessages({ compact = false }: { compact?: boolean }) {
               </a>
             ))}
           {!mentor && <Go to={{ tab: "meetings" }}>Weekly calendar →</Go>}
+          {mentor &&
+            current.request &&
+            current.request.status.tag !== "Direct" && (
+              <a href={"/centers/mentorship?with=" + current.request.id}>
+                Mentorship details →
+              </a>
+            )}
         </aside>
       )}
     </div>

@@ -46,9 +46,12 @@ const Screen = lazy(load ?? missing);
 const MentorHome = lazy(() => import("./account/MentorHome"));
 function Router() {
   const { me, profile } = useLive();
+  // The new password form lives on the campus screen, so a mentor with a reset link goes there.
+  const resetting = location.pathname.startsWith("/reset") && !!location.hash;
   if (
     me?.role.tag === "Mentor" &&
     profile?.onboarded &&
+    !resetting &&
     /^\/(dashboard|campus|invite|reset|centers\/.*)?\/?$/.test(
       location.pathname,
     )
