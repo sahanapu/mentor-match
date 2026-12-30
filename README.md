@@ -8,7 +8,7 @@ Built on [SpacetimeDB](https://spacetimedb.com). The database and the server log
 
 ## Status
 
-A full working draft runs on the `feature/live-platform` branch: accounts, matching, requests, booking, video calls, chat, competitions, externships, workshops, discussions and the admin pages. AI wrote most of its code, so it can't merge until Sriyan (server) and Mustafa (client) have reviewed it, rewritten the feature logic and can explain it. `docs/AI-LOG.md` has the details, and `docs/product-roadmap.md` has the plan.
+A full working draft is on `main`: accounts, matching, requests, booking, video calls, chat, competitions, externships, discussions and the admin pages. AI wrote most of its code. Before the team submits it, Sriyan (server) and Mustafa (client) still have to review it, rewrite the feature logic and be able to explain it. `docs/AI-LOG.md` has the details, and `docs/product-roadmap.md` has the plan.
 
 ## Getting started
 
@@ -79,7 +79,7 @@ Configure `ADMIN_EMAIL` before opening registration. Use a verified provider at 
 
 Both buttons stay hidden until their client ids are set. The ids are public, and there is no secret to store.
 
-**Google:** in the Google Cloud console, open Google Auth Platform, fill in the app's name and contact email, and create a client of type "Web application". Add these authorized redirect URIs: `http://localhost:5173/auth/callback` and `https://<your site>/auth/callback`. Publish the app so anyone can sign in, not only test users.
+**Google:** in the Google Cloud console, open Google Auth Platform, fill in the app's name and contact email, and create a client of type "Web application". Add these authorized redirect URIs: `http://localhost:5173/auth/callback` and `https://<your site>/auth/callback`. On the Branding page, use `https://<your site>/` as the home page and `https://<your site>/privacy` as the privacy policy. Then publish the app so anyone can sign in, not only test users.
 
 **Apple:** needs a paid Apple Developer account and the live site, because Apple doesn't allow `localhost`. Create a Services ID with "Sign in with Apple" turned on, add the site's domain, and use `https://<your site>/auth/callback` as the return URL. The Services ID is the client id.
 
@@ -89,6 +89,7 @@ Both buttons stay hidden until their client ids are set. The ids are public, and
 |---|---|
 | `VITE_STDB_HOST`, `VITE_STDB_DB` | Which SpacetimeDB database the site and the AI draft use |
 | `VITE_GOOGLE_CLIENT_ID`, `VITE_APPLE_CLIENT_ID` | Show the Google and Apple buttons |
+| `VITE_BPA_CHAPTER`, `VITE_BPA_TEAM`, `VITE_BPA_SCHOOL`, `VITE_BPA_CITY`, `VITE_BPA_STATE` | The credits BPA requires on the live site. The About page says "Missing" for each one that isn't set |
 | `ANTHROPIC_API_KEY` | Secret. AI drafts of a request note |
 | `ALLOWED_ORIGIN` | The site's address, such as `https://example.org`. Only pages from there can ask for a draft |
 
