@@ -400,12 +400,12 @@ pub fn set_judge(
     if contest.host_id != me.id || contest.status != CompetitionStatus::Open {
         return Err("Only the host can manage judges on an open competition.".into());
     }
-    let judges = ctx
+    let mut judges = ctx
         .db
         .competition_judge()
         .competition_id()
         .filter(competition_id);
-    if let Some(row) = judges.filter(|r| r.judge_id == judge_id).next() {
+    if let Some(row) = judges.find(|r| r.judge_id == judge_id) {
         if !assigned {
             ctx.db.competition_judge().id().delete(row.id);
         }
