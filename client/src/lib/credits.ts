@@ -5,7 +5,7 @@
 export const credits = {
   Chapter: import.meta.env.VITE_BPA_CHAPTER || "",
   Team: import.meta.env.VITE_BPA_TEAM || "",
-  Theme: "MentorshipMatch — Student-to-Professional Mentorship Platform",
+  Theme: "MentorshipMatch: Student-to-Professional Mentorship Platform",
   School: import.meta.env.VITE_BPA_SCHOOL || "",
   City: import.meta.env.VITE_BPA_CITY || "",
   State: import.meta.env.VITE_BPA_STATE || "",

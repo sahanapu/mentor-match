@@ -6,7 +6,7 @@ import { contactEmail, credits } from "../lib/credits";
 import { places } from "../places";
 import { Frame } from "../ui/Frame";
 
-function Page({ title, children }: { title: string; children: ReactNode }) {
+export function Page({ title, children }: { title: string; children: ReactNode }) {
   useEffect(() => {
     document.title = title + " · Atria";
   }, [title]);

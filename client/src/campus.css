@@ -966,10 +966,21 @@ main.login-screen {
   inset: 0;
   display: grid;
   place-items: center;
+  align-content: safe center;
+  gap: 14px;
   overflow: auto;
   padding: 24px 16px;
   color: #111;
   background: white;
+}
+/* Below the card, not over it: on a phone the card is taller than the screen. */
+.login-screen > .fine {
+  position: relative;
+  right: auto;
+  bottom: auto;
+  width: auto;
+  max-width: 100%;
+  text-align: center;
 }
 .login-screen .ribbon {
   position: fixed;

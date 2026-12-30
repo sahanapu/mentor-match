@@ -33,6 +33,10 @@ const screens: [RegExp, Load][] = [
     () => import("./pages/Info").then((m) => ({ default: m.About })),
   ],
   [
+    /^\/privacy\/?$/,
+    () => import("./pages/Privacy").then((m) => ({ default: m.Privacy })),
+  ],
+  [
     /^\/works-cited\/?$/,
     () => import("./pages/Info").then((m) => ({ default: m.WorksCited })),
   ],

@@ -87,6 +87,7 @@ export function App() {
             </section>
           </div>
         )}
+        {live.ready && <Credits />}
       </main>
     );
   }
