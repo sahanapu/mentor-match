@@ -23,6 +23,7 @@ Citation format: "Prompt description" prompt. Tool, Version, Developer, Date, UR
 | 2026-12-25 | Claude Code (Claude Opus 5.6) | Anthropic | Build the screens students and mentors were still missing | **AI-drafted code** on the same branch: member profiles, the mentorship page and ending a mentorship, the session page, forgotten passwords, times grouped by day, similar mentors and confirmation messages (`server/src/recovery.rs`, `requests.rs`, `booking.rs`, `client/src/centers/`, `client/src/account/`), with tests and doc updates. Same rule as the row above: the owners review it, rewrite the logic and can explain it before it merges | _pending: Sriyan (server), Mustafa (client)_ |
 | 2026-12-25 | Claude Code (Claude Opus 5.6) | Anthropic | Finish sign-in | **AI-drafted code** on the same branch: log out other devices, show password, Google and Apple buttons with their logos, returning to the right page afterwards, and two account mix-ups fixed (`server/src/auth.rs`, `providers.rs`, `client/src/account/`, `client/src/lib/providers.ts`), with tests. Same rule as the rows above | _pending: Sriyan (server), Mustafa (client)_ |
 | 2026-12-25 | Claude Code (Claude Opus 5.6) | Anthropic | Keep going until everything in the PRD is built, then review it for mistakes | **AI-drafted code** on the same branch: admin reports with charts, adding and deleting people, editing workshops, deleting your own account, a credits line and contact section, a crash screen, a faster campus, security headers, and fixes for 19 problems that an AI code review found, such as guessable reset codes, dates that broke the page, and email flooding (`server/src/reports.rs`, `removal.rs`, `check.rs`, `notify.rs`, `client/src/admin/`, `client/src/ui/`, `vercel.json`), with tests and doc updates. Same rule as the rows above | _pending: Sriyan (server), Mustafa (client)_ |
+| 2026-12-29 | Claude Code (Claude Opus 5.6) | Anthropic | Test every feature as each role, fix the real bugs, compare the site with the BPA rubric and get it ready to go live | **AI-drafted code** on the branch `fix/bpa-walkthrough`: the fixes explained in "Fixes from Dec. 29" below, the privacy page (`client/src/pages/Privacy.tsx`), new tests for the text filter and the login redirect, and README updates. Same rule as the rows above | _pending: Sriyan (server), Mustafa (client)_ |
 
 MLA citations for the entries above:
 
@@ -37,6 +38,7 @@ MLA citations for the entries above:
 - "Draft the missing student and mentor screens: profiles, mentorships, sessions and password reset" prompt. Claude Code, Claude Opus 5.6, Anthropic, 25 Dec. 2026, claude.com/claude-code.
 - "Finish sign-in, including Google and Apple" prompt. Claude Code, Claude Opus 5.6, Anthropic, 25 Dec. 2026, claude.com/claude-code.
 - "Find and close every remaining gap: admin tools, reports, account deletion, speed, accessibility and security" prompt. Claude Code, Claude Opus 5.6, Anthropic, 25 Dec. 2026, claude.com/claude-code.
+- "Test every feature of Atria, fix the bugs, add a privacy page and check the BPA requirements" prompt. Claude Code, Claude Opus 5.6, Anthropic, 29 Dec. 2026, claude.com/claude-code.
 - "Full-page sign-in and Google authentication" prompt. Codex, GPT-6, OpenAI, 27 Dec. 2026. Used for the campus session gate and login styling. Review pending.
 - "Restyle login using a reference and sourced photo" prompt. Codex, GPT-6, OpenAI, 27 Dec. 2026. Login layout and email preference. Review pending.
 - "Keep authentication card stable and defer password hints" prompt. Codex, GPT-6, OpenAI, 27 Dec. 2026. Form styling and validation. Review pending.
@@ -54,3 +56,17 @@ MLA citations for the entries above:
 - 28 Dec. 2026. OpenAI Codex (GPT-6). Mentor dashboard, charts, review stars, sidebar, weekly hours editor, booking logic, schema updates and local tests. Team review and sign-off pending.
 
 - 28 Dec. 2026. OpenAI Codex (GPT-6). Mentor workflows, local database migration, inbox search, availability, meeting controls and competition prize previews. Team review and sign-off pending.
+
+## Fixes from Dec. 29
+
+What was wrong, and why each fix works. Whoever presents that part of the site should be able to explain it.
+
+- **Text filter** (`server/src/moderation.rs`, `shared/moderation.mts`). The filter reads digits as letters to catch spellings like "sh1t", so "4:55" was read as a swear word and blocked. It now skips a number that stands alone and still reads digits inside a word.
+- **Ribbon on the live site** (`vercel.json`). The ribbon is a small page shown inside our own pages. The security header `frame-ancestors 'none'` told browsers never to show our pages inside any page, even ours. `'self'` allows only our own site.
+- **Returning after login** (`client/src/campus/pages.ts`, `client/src/account/MentorHome.tsx`). The list of pages a person can return to left out `/meeting`, and the mentor screen never looked at the link. Both now work, and links to other sites are still ignored.
+- **Mentor settings** (`client/src/account/MentorHome.tsx`, `client/src/account/AccountSettings.tsx`). Password, other devices and account deletion were only in the campus panel, which mentors never see. The same block now also has a mentor page.
+- **Reset links for mentors** (`client/src/main.tsx`). A logged-in mentor who opened a reset link got the overview. The router now lets that link through to the password form.
+- **Ending a mentorship as a mentor** (`client/src/account/MentorHome.tsx`, `client/src/centers/ConferenceMessages.tsx`). The page with that button existed, but mentors couldn't open it. It now opens, and the contact details in Messages link to it.
+- **Work history check** (`client/src/account/MentorProfile.tsx`). Browsers now need `|` escaped inside brackets in a pattern. Without that they ignored the whole check.
+- **Call sound** (`client/src/centers/Room.tsx`). Browsers can hold sound back until a person clicks. Only the "Turn on sound" button started it. Now any click or key press does.
+- **Lint error** (`server/src/competitions.rs`). `filter(..).next()` became `find(..)`, which does the same thing in one step.

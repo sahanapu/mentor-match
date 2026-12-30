@@ -36,7 +36,7 @@ _Add the Google sign-in and Sign in with Apple services here once their client i
 _Credit the page where each image was posted, not the search engine. No more than five images by one artist without permission._
 - "Kloofendal 48d Partly Cloudy (Pure Sky)." *Poly Haven*, CC0, polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky.
 
-_Mustafa: add where these came from, or who made them: `campus.webp` and `campus-small.webp` (made smaller from your `campus.jpg`), `faces.jpg`, `mentor0.jpg` to `mentor5.jpg`, `trees.webp`, the building models, and the portfolio code in `client/src/portfolio.js`._
+_Mustafa: add where these came from, or who made them: the 20 photos in `client/public/demo-mentors/`, the logos in `client/public/tools/`, the drawings in `client/public/challenges/`, `mit.ico`, `cornell.ico`, `berkeley.ico`, `campus.webp` and `campus-small.webp` (made smaller from your `campus.jpg`), `faces.jpg`, `mentor0.jpg` to `mentor5.jpg`, `trees.webp`, the building models, and the portfolio code in `client/src/portfolio.js`._
 
 ## Generative AI
 Copied from `docs/AI-LOG.md`; keep both in sync.
@@ -53,6 +53,7 @@ Copied from `docs/AI-LOG.md`; keep both in sync.
 - "Draft the missing student and mentor screens: profiles, mentorships, sessions and password reset" prompt. Claude Code, Claude Opus 5.6, Anthropic, 25 Dec. 2026, claude.com/claude-code.
 - "Finish sign-in, including Google and Apple" prompt. Claude Code, Claude Opus 5.6, Anthropic, 25 Dec. 2026, claude.com/claude-code.
 - "Find and close every remaining gap: admin tools, reports, account deletion, speed, accessibility and security" prompt. Claude Code, Claude Opus 5.6, Anthropic, 25 Dec. 2026, claude.com/claude-code.
+- "Test every feature of Atria, fix the bugs, add a privacy page and check the BPA requirements" prompt. Claude Code, Claude Opus 5.6, Anthropic, 29 Dec. 2026, claude.com/claude-code.
 
 - Login photograph of students studying. Unsplash, https://images.unsplash.com/photo-1523240795612-9a054b0db644. Accessed 27 Dec. 2026.
 
