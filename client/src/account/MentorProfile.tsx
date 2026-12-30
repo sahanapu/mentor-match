@@ -249,7 +249,7 @@ function Editor({
                         key === "role" && !!(job.org || job.dates || job.logo)
                       }
                       maxLength={100}
-                      pattern="[^·|]*"
+                      pattern="[^·\|]*"
                       title="Use plain text without · or |"
                       placeholder={key === "dates" ? "2022–present" : undefined}
                       onChange={(e) => updateJob(i, { [key]: e.target.value })}
