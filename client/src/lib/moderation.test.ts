@@ -12,6 +12,9 @@ it.each([
   "sh\u200bit",
   "kill yourself",
   "my skill is bullshit",
+  "5hit",
+  "a55",
+  "@$$",
 ])("flags %s", (s) => expect(inappropriate(s)).toBe(true));
 test("leaves ordinary names and academic terms alone", () => {
   for (const s of [
@@ -25,3 +28,12 @@ test("leaves ordinary names and academic terms alone", () => {
   ])
     expect(inappropriate(s)).toBe(false);
 });
+it.each([
+  "Can we meet at 4:55 PM?",
+  "My GPA is 4.55",
+  "a 55 minute session",
+  "I teach this as 5 students listen",
+  "Room 455, with a $5 budget",
+])("leaves the number alone in %s", (s) =>
+  expect(inappropriate(s)).toBe(false),
+);

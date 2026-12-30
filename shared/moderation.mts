@@ -54,12 +54,20 @@ function blocked(text: string) {
   }
   return false;
 }
+/**
+ * Blanks out numbers that stand alone, such as "4:55" or "$5". Their digits aren't letters in
+ * disguise. A digit inside a word, as in "sh1t", stays.
+ */
+const withoutNumbers = (text: string) =>
+  text.replace(/[\p{L}\p{N}@$!|+*]+/gu, (run) =>
+    /^\$?\d+$/.test(run) ? " " : run,
+  );
 export function inappropriate(text: string) {
-  const normalized = text
-    .normalize("NFKD")
-    .toLowerCase()
-    .replace(/\p{M}/gu, "")
-    .replace(/[^a-z*]/gu, (c) => substitutes[c] ?? " ");
+  const plain = text.normalize("NFKD").toLowerCase().replace(/\p{M}/gu, "");
+  const normalized = withoutNumbers(plain).replace(
+    /[^a-z*]/gu,
+    (c) => substitutes[c] ?? " ",
+  );
   return (
     normalized.includes("***") ||
     blocked(normalized) ||
