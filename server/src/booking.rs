@@ -211,13 +211,15 @@ pub fn remove_slot(ctx: &ReducerContext, slot_id: u64) -> Result<(), String> {
     Ok(())
 }
 
-// Older proposals were always sent by mentors. Only student requests need a marker.
+/// Marks a proposed booking that the student asked for. A booking without a row was proposed by
+/// the mentor, so the server knows whose answer it is waiting for.
 #[spacetimedb::table(accessor = student_proposal)]
 pub struct StudentProposal {
     #[primary_key]
     pub booking_id: u64,
 }
 
+/// Which of the caller's own bookings were asked for by the student.
 #[spacetimedb::view(accessor = my_student_proposals, public)]
 pub fn my_student_proposals(ctx: &ViewContext) -> Vec<StudentProposal> {
     my_bookings(ctx)
@@ -534,6 +536,8 @@ pub struct HoursRange {
     pub end: u16,
 }
 
+/// A mentor's weekly hours as they last published them, and the openings made from them.
+/// `revision` goes up each time, so an old browser tab can't overwrite newer hours.
 #[spacetimedb::table(accessor = weekly_hours)]
 pub struct WeeklyHours {
     #[primary_key]
@@ -546,13 +550,16 @@ pub struct WeeklyHours {
     pub revision: u64,
 }
 
+/// The caller's own weekly hours. Students only see the openings made from them.
 #[spacetimedb::view(accessor = my_weekly_hours, public)]
 pub fn my_weekly_hours(ctx: &ViewContext) -> Option<WeeklyHours> {
     ctx.db.weekly_hours().mentor_id().find(viewer(ctx)?.id)
 }
 
-// The browser resolves wall times in the mentor's time zone. Replace only slots
-// from the previous publication, preserving individual openings and reservations.
+/// Turn a mentor's weekly hours into openings that students can book.
+///
+/// The browser works out the exact times in the mentor's time zone. This replaces only the
+/// openings from last time, and keeps booked times and the ones added one by one.
 #[spacetimedb::reducer]
 pub fn publish_hours(
     ctx: &ReducerContext,

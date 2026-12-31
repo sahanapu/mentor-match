@@ -114,9 +114,11 @@ pub fn my_messages(ctx: &ViewContext) -> Vec<Message> {
         .collect()
 }
 
-// Direct chats have their own participant list. The high bit separates their
-// message keys from auto-incremented mentorship request IDs.
+/// Direct chats share the message table with mentorships. This bit marks a message as belonging
+/// to a direct chat, so the two kinds of id never mix.
 pub const DIRECT: u64 = 1 << 63;
+
+/// A conversation between a student and a mentor who have no mentorship yet.
 #[spacetimedb::table(accessor = direct_chat)]
 pub struct DirectChat {
     #[primary_key]
@@ -128,6 +130,7 @@ pub struct DirectChat {
     pub mentor_id: u64,
 }
 
+/// The direct conversations the caller is part of.
 #[spacetimedb::view(accessor = my_direct_chats, public)]
 pub fn my_direct_chats(ctx: &ViewContext) -> Vec<DirectChat> {
     let Some(me) = viewer(ctx) else { return vec![] };
@@ -139,6 +142,7 @@ pub fn my_direct_chats(ctx: &ViewContext) -> Vec<DirectChat> {
         .collect()
 }
 
+/// Message someone without a mentorship. Only a student can start the conversation.
 #[spacetimedb::reducer]
 pub fn send_direct(ctx: &ReducerContext, recipient_id: u64, body: String) -> Result<(), String> {
     use crate::auth::{require_ready, user_account, AccountStatus};

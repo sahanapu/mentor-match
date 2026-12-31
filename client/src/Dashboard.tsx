@@ -32,11 +32,12 @@ import { counts, levelFor } from "./lib/progress";
 import { doneCount, useObjective } from "./lib/objectives";
 import { places } from "./places";
 
+/** Where each label goes on the flat picture, in percent. The 3D scene places its own. */
 const locations = [
-  [413, 190],
-  [221, 230],
-  [604, 230],
-  [421, 314],
+  [56.3, 22.9],
+  [31.7, 51.5],
+  [82.6, 47.6],
+  [58.5, 71.8],
 ];
 const STILL_KEY = "atria.still";
 
@@ -66,22 +67,26 @@ export function App() {
   if (!live.ready || auth || setup) {
     return (
       <main className="login-screen" aria-busy={!live.ready}>
-        <iframe
-          className="ribbon"
-          src="/iridescent-ribbon/index.html"
-          title="Iridescent ribbon"
-          aria-hidden="true"
-          tabIndex={-1}
-        />
+        {/* Nothing shows until the server says who this is. Someone already signed in goes
+            straight to their page, without starting the ribbon's 3D drawing first. */}
         {live.ready && (
-          <div className="login-card">
-            <div className="study-photo" />
-            <section className="panel">
-              {auth ? <AuthPanel /> : <Onboarding />}
-            </section>
-          </div>
+          <>
+            <iframe
+              className="ribbon"
+              src="/iridescent-ribbon/index.html"
+              title="Iridescent ribbon"
+              aria-hidden="true"
+              tabIndex={-1}
+            />
+            <div className="login-card">
+              <div className="study-photo" />
+              <section className="panel">
+                {auth ? <AuthPanel /> : <Onboarding />}
+              </section>
+            </div>
+            <Credits />
+          </>
         )}
-        {live.ready && <Credits />}
       </main>
     );
   }
@@ -284,8 +289,8 @@ function Campus({
               key={i}
               style={
                 {
-                  "--x": x / 7.5 + "%",
-                  "--y": y / 4.22 + "%",
+                  "--x": x + "%",
+                  "--y": y + "%",
                 } as CSSProperties
               }
             >

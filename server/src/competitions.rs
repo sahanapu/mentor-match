@@ -91,6 +91,7 @@ pub fn create_competition(ctx: &ReducerContext, input: CompetitionInput) -> Resu
     create_judged_competition(ctx, input, Vec::new())
 }
 
+/// Start a competition and name other mentors who can help score it.
 #[spacetimedb::reducer]
 pub fn create_judged_competition(
     ctx: &ReducerContext,
@@ -319,6 +320,7 @@ pub fn host_submissions(ctx: &ViewContext) -> Vec<Submission> {
         .collect()
 }
 
+/// A mentor who helps score a competition that someone else hosts.
 #[spacetimedb::table(accessor = competition_judge, public)]
 pub struct CompetitionJudge {
     #[primary_key]
@@ -330,6 +332,7 @@ pub struct CompetitionJudge {
     pub judge_id: u64,
 }
 
+/// Add or remove a judge. Only the host can, and only while the competition is open.
 #[spacetimedb::reducer]
 pub fn set_judge(
     ctx: &ReducerContext,

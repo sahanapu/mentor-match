@@ -11,7 +11,7 @@ export function Privacy() {
   return (
     <Page title="Privacy">
       <section className="pane">
-        <p>Last updated December 29, 2026.</p>
+        <p>Last updated December 31, 2026.</p>
         <p>
           Atria has no ads and no tracking tools, and it doesn't sell your
           information.

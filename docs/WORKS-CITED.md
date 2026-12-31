@@ -35,10 +35,9 @@ _Add the Google sign-in and Sign in with Apple services here once their client i
 ## Images
 _Credit the page where each image was posted, not the search engine. No more than five images by one artist without permission._
 - "Kloofendal 48d Partly Cloudy (Pure Sky)." *Poly Haven*, CC0, polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky.
+- *Atria campus, still picture* (`campus-flat.webp`). Our own picture of the site's 3D campus, which uses the sky above and the images listed below, 31 Dec. 2026.
 
-_Mustafa: add where these came from, or who made them: the 20 photos in `client/public/demo-mentors/`, the logos in `client/public/tools/`, the drawings in `client/public/challenges/`, `mit.ico`, `cornell.ico`, `berkeley.ico`, `campus.webp` and `campus-small.webp` (made smaller from your `campus.jpg`), `faces.jpg`, `mentor0.jpg` to `mentor5.jpg`, `trees.webp`, the building models, and the portfolio code in `client/src/portfolio.js`._
-
-_No page shows `mentor0.jpg` to `mentor5.jpg`, `mentorship-career.jpg`, `mentorship-pair.jpg`, `mentorship-portfolio.jpg`, `experience-html5.svg`, `experience-react.svg` or `campus-small.webp` anymore. Delete them, or credit them if you bring them back._
+_Mustafa: add where these came from, or who made them: the 20 photos in `client/public/demo-mentors/`, the logos in `client/public/tools/`, the drawings in `client/public/challenges/`, `mit.ico`, `cornell.ico`, `berkeley.ico`, `campus.webp` (made smaller from your `campus.jpg`), `faces.jpg`, `mentor0.jpg` to `mentor5.jpg` (the six sample mentors), `trees.webp`, the building models, and the portfolio code in `client/src/portfolio.js`._
 
 ## Generative AI
 Copied from `docs/AI-LOG.md`; keep both in sync.
@@ -77,3 +76,4 @@ Sample Experience technology marks.
 
 - “Review Atria against the V04 rubric, update the dashboard and filter user content” prompt. Codex, GPT-6, OpenAI, 27 Dec. 2026, https://openai.com/codex/.
 - "Make every part of Atria work and test each action" prompt. Claude Code, Claude Opus 5.6, Anthropic, 31 Dec. 2026, claude.com/claude-code.
+- "Finish everything until all requirements are met" prompt. Claude Code, Claude Opus 5.6, Anthropic, 31 Dec. 2026, claude.com/claude-code.

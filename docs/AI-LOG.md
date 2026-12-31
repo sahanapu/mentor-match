@@ -28,6 +28,7 @@ Citation format: "Prompt description" prompt. Tool, Version, Developer, Date, UR
 | 2026-12-30 | Claude Code (Claude Opus 5.6) | Anthropic | Make all messages and every other feature work for real, with SpacetimeDB | **AI-drafted code**: everything that only lived in the browser moved to the database, as explained in "Browser data moved to the database" below (`server/src/chat.rs`, `forum.rs`, `entries.rs`, `filters.rs`, `progress.rs`, `client/src/centers/`, `client/src/lib/`, `client/scripts/`), with tests and doc updates. Same rule as the rows above | _pending: Sriyan (server), Mustafa (client)_ |
 | 2026-12-30 | Claude Code (Claude Opus 5.6) | Anthropic | Test every remaining feature on SpacetimeDB, simplify the cluttered pages, and rewrite parts of the site that looked or read as generic | **AI-drafted code and text**: honest match scores, simpler pages, one color palette, 20 rewritten fictional mentor profiles, and the fixes explained in "Simpler pages and honest scores" below. Same rule as the rows above | _pending: Mustafa (client and design), Sriyan (server)_ |
 | 2026-12-31 | Claude Code (Claude Opus 5.6) | Anthropic | Make every remaining part of the site work, then test each action in a browser as each kind of user | **AI-drafted code and text**: résumé reviews, cancellation alerts, session reminders, the offline message, and the fixes explained in "Résumé reviews, cancellations and reminders" below. Same rule as the rows above | _pending: Mustafa (client and design), Sriyan (server)_ |
+| 2026-12-31 | Claude Code (Claude Opus 5.6) | Anthropic | Finish everything that is left and check it against the requirements | **AI-drafted code and text**: the fix for frozen pages and the server comments explained in "Frozen pages and server comments" below. Same rule as the rows above | _pending: Mustafa (client), Sriyan (server)_ |
 
 MLA citations for the entries above:
 
@@ -45,6 +46,7 @@ MLA citations for the entries above:
 - "Test every feature of Atria, fix the bugs, add a privacy page and check the BPA requirements" prompt. Claude Code, Claude Opus 5.6, Anthropic, 29 Dec. 2026, claude.com/claude-code.
 - "Test every button in Atria as each role and fix the broken ones" prompt. Claude Code, Claude Opus 5.6, Anthropic, 30 Dec. 2026, claude.com/claude-code.
 - "Make every part of Atria work and test each action" prompt. Claude Code, Claude Opus 5.6, Anthropic, 31 Dec. 2026, claude.com/claude-code.
+- "Finish everything until all requirements are met" prompt. Claude Code, Claude Opus 5.6, Anthropic, 31 Dec. 2026, claude.com/claude-code.
 - "Full-page sign-in and Google authentication" prompt. Codex, GPT-6, OpenAI, 27 Dec. 2026. Used for the campus session gate and login styling. Review pending.
 - "Restyle login using a reference and sourced photo" prompt. Codex, GPT-6, OpenAI, 27 Dec. 2026. Login layout and email preference. Review pending.
 - "Keep authentication card stable and defer password hints" prompt. Codex, GPT-6, OpenAI, 27 Dec. 2026. Form styling and validation. Review pending.
@@ -118,3 +120,10 @@ Sample chats, meetings, challenge entries and forum posts used to exist only in 
 - **Lost connection** (`client/src/ui/Offline.tsx`, `client/src/lib/action.ts`). Every page says when the connection drops. A button pressed while offline says that nothing was sent, and the form keeps its text.
 - **AI draft** (`client/src/centers/RequestForm.tsx`). The student can write and send while a draft is on its way. If they typed something in the meantime, the draft is offered beside their note and never replaces it.
 - **Keyboard and screen readers** (`client/src/ui/Modal.tsx`, `ui/Frame.tsx`, `centers/SlotPicker.tsx`). Closing a window puts the focus back on the button that opened it. Calendar days are read out in full, and gray text is darker so it is easier to read.
+
+## Frozen pages and server comments
+
+- **Frozen pages** (`client/src/Dashboard.tsx`, `client/public/iridescent-ribbon/start.js`). The login screen's moving ribbon started on every page load, even for people already logged in, because the page showed the login screen until the server answered. On a computer without a graphics chip, that froze the page for up to 37 seconds in our test. The ribbon now waits until the server says that nobody is logged in.
+- **Computers without a graphics chip** (`client/src/campus/Buildings.tsx`, `client/src/campus.css`). The browser can be asked for 3D drawing only if it would be fast (`failIfMajorPerformanceCaveat`). When the answer is no, the login screen shows still colors and the campus shows `campus-flat.webp`, a picture of our own 3D scene. The labels are placed in percent of that picture, so they stay on their buildings at any window size.
+- **Server comments** (`server/src/*.rs`). Every table, view, reducer and procedure now has a comment that says what it does and who may use it. 25 of the 192 had none. No server code changed.
+- **Unused pictures**. Six files that no page used and that had no source were removed from `client/public`: `mentorship-career.jpg`, `mentorship-pair.jpg`, `mentorship-portfolio.jpg`, `experience-html5.svg`, `experience-react.svg` and `campus-small.webp`.

@@ -73,6 +73,19 @@ canvas {
 .world {
   background: #f8f8f8;
 }
+/* Without a graphics chip, a picture of the scene takes its place. On wide screens it keeps its
+   shape and fills the window, so each label stays on its building. */
+.world:has(canvas[data-ready="fallback"]) {
+  background: #f8f8f8 url("/campus-flat.webp") center / cover;
+}
+@media (min-aspect-ratio: 13/11) {
+  .world:has(canvas[data-ready="fallback"]) {
+    inset: 50% auto auto 50%;
+    width: max(100vw, 177.78vh);
+    height: max(100vh, 56.25vw);
+    transform: translate(-50%, -50%);
+  }
+}
 .plot {
   position: absolute;
   left: 0;

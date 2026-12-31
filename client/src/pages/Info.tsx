@@ -48,7 +48,7 @@ export function About() {
           group discussions.
         </p>
         <p>
-          <b>{places[3]}</b> has discussions, and professors to write to about
+          <b>{places[3]}</b> lists professors, and helps you write to one about
           research.
         </p>
       </section>

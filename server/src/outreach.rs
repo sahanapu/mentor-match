@@ -79,6 +79,8 @@ pub struct OutreachReview {
     pub sent: bool,
 }
 
+/// What an admin decided about an email waiting for review. `reason` is why it was turned down,
+/// and is empty when it was approved. `sending` is true until the email service answers.
 #[spacetimedb::table(accessor = mail_decision)]
 pub struct MailDecision {
     #[primary_key]
@@ -90,6 +92,7 @@ pub struct MailDecision {
     pub updated: Timestamp,
 }
 
+/// The decisions on the caller's own emails.
 #[spacetimedb::view(accessor = my_mail_decisions, public)]
 pub fn my_mail_decisions(ctx: &ViewContext) -> Vec<MailDecision> {
     viewer(ctx)
@@ -146,6 +149,7 @@ pub fn save_draft(
     store_draft(ctx, professor_id, to_email, subject, body, false)
 }
 
+/// Save an email and ask an admin to review it. Atria sends it once an admin approves.
 #[spacetimedb::reducer]
 pub fn submit_outreach_review(
     ctx: &ReducerContext,
@@ -266,6 +270,7 @@ pub fn my_drafts(ctx: &ViewContext) -> Vec<OutreachDraft> {
     }
 }
 
+/// Which of the caller's emails went to review, and which were sent.
 #[spacetimedb::view(accessor = my_outreach_reviews, public)]
 pub fn my_outreach_reviews(ctx: &ViewContext) -> Vec<OutreachReview> {
     viewer(ctx)
@@ -279,6 +284,7 @@ pub fn my_outreach_reviews(ctx: &ViewContext) -> Vec<OutreachReview> {
         .unwrap_or_default()
 }
 
+/// Emails waiting for a decision. Empty for everyone but admins.
 #[spacetimedb::view(accessor = admin_outreach_queue, public)]
 pub fn admin_outreach_queue(ctx: &ViewContext) -> Vec<OutreachDraft> {
     if !viewer(ctx).is_some_and(|me| me.role == Role::Admin) {
@@ -299,6 +305,7 @@ pub fn admin_outreach_queue(ctx: &ViewContext) -> Vec<OutreachDraft> {
         .collect()
 }
 
+/// Take an email back out of review, as long as no admin has decided on it.
 #[spacetimedb::reducer]
 pub fn withdraw_outreach_review(ctx: &ReducerContext, draft_id: u64) -> Result<(), String> {
     my_draft(ctx, draft_id)?;
@@ -337,6 +344,7 @@ fn pending(ctx: &ReducerContext, id: u64) -> Result<OutreachDraft, String> {
         .ok_or("Message unavailable.".into())
 }
 
+/// Turn an email down and tell the student why. Admins only.
 #[spacetimedb::reducer]
 pub fn reject_outreach(ctx: &ReducerContext, draft_id: u64, reason: String) -> Result<(), String> {
     let draft = pending(ctx, draft_id)?;
@@ -350,6 +358,10 @@ pub fn reject_outreach(ctx: &ReducerContext, draft_id: u64, reason: String) -> R
     Ok(())
 }
 
+/// Approve an email and send it. Admins only.
+///
+/// The decision is saved before sending, so two admins can't send it twice. If the email service
+/// doesn't confirm, the decision is removed and the email goes back in the queue.
 #[spacetimedb::procedure]
 pub fn approve_outreach(
     ctx: &mut spacetimedb::ProcedureContext,

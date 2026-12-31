@@ -259,6 +259,7 @@ pub struct FacultySource {
     pub website: String,
 }
 
+/// The photo and website of each professor the caller can see.
 #[spacetimedb::view(accessor = faculty_sources, public)]
 pub fn faculty_sources(ctx: &ViewContext) -> Vec<FacultySource> {
     crate::outreach::professors(ctx)
