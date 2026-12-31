@@ -1,6 +1,7 @@
 //! How well each mentor and professor fits the caller. TASK-023.
 //!
-//! Mentors use word coverage. Faculty scores combine the best area with breadth of overlap.
+//! Every score is the share of their words that is also in yours. Professors list whole research
+//! areas, so theirs weighs the closest area with how many areas fit.
 //!
 //! | Score     | Their words        | Your words               |
 //! |-----------|--------------------|--------------------------|
@@ -38,7 +39,8 @@ pub struct Recommendation {
     pub expertise: u32,
     pub topic: u32,
     pub career: u32,
-    pub reason: String,
+    /// What the two have in common, strongest first. Empty when nothing matches.
+    pub reasons: Vec<String>,
     pub popular: bool,
     /// True when the mentor is not taking requests or has too many waiting.
     pub full: bool,
@@ -153,68 +155,69 @@ fn research_fit(known: &BTreeSet<String>, areas: &str, best_weight: u32) -> Opti
     Some(((weighted + 50 * count) / (100 * count), label.to_owned()))
 }
 
-/// A small, repeatable demo adjustment per professor and category.
-fn varied(points: u32, professor: u64, category: &str) -> u32 {
-    use std::hash::{DefaultHasher, Hash, Hasher};
-    if points == 0 || points == 100 {
-        return points;
-    }
-    let mut seed = DefaultHasher::new();
-    (professor, category).hash(&mut seed);
-    (points as i32 + (seed.finish() % 5) as i32 - 2).clamp(1, 99) as u32
+/// Résumé, expertise, topic and career, then the average of the ones that could be compared.
+fn averaged(scores: [Option<u32>; 4]) -> [u32; 5] {
+    let total: u32 = scores.iter().flatten().sum();
+    let compared = scores.iter().flatten().count() as u32;
+    let [resume, expertise, topic, career] = scores.map(|score| score.unwrap_or(0));
+    [resume, expertise, topic, career, total / compared.max(1)]
 }
 
-/// Demo proxy for documented expertise. No viewer data enters this score.
-fn faculty_expertise(professor: u64, guide: &Guide) -> u32 {
-    let areas = guide_topics(guide)
-        .split(';')
-        .map(str::trim)
-        .filter(|area| !area.is_empty())
-        .map(str::to_lowercase)
-        .collect::<BTreeSet<_>>();
-    if areas.is_empty() {
-        return 0;
-    }
-    let title = guide.career.to_lowercase();
-    let role = if title.contains("professor") {
-        10
-    } else if !title.is_empty() {
-        5
-    } else {
-        0
-    };
-    let breadth = 4 * areas.len().min(5) as u32;
-    varied(67 + role + breadth, professor, "expertise")
-}
-
-/// Score one person. Returns résumé, expertise, topic, career, and the total.
-pub fn score(seeker: &Seeker, guide: &Guide) -> [u32; 5] {
-    let resume = overlap(&seeker.resume, &guide.skills);
-    let expertise = overlap(
+fn expertise(seeker: &Seeker, guide: &Guide) -> Option<u32> {
+    overlap(
         &format!("{} {} {}", seeker.field, seeker.skills, seeker.interests),
         &format!("{} {}", guide.field, guide.skills),
-    );
-    let topic = overlap(
-        &format!("{} {}", seeker.interests, seeker.project),
-        guide_topics(guide),
-    );
-    let career = overlap(&seeker.goals, &guide.career);
-    let scores = [resume, expertise, topic, career];
-    let total = scores.iter().flatten().sum::<u32>();
-    let compared = scores.iter().flatten().count() as u32;
-    [
-        resume.unwrap_or(0),
-        expertise.unwrap_or(0),
-        topic.unwrap_or(0),
-        career.unwrap_or(0),
-        total / compared.max(1),
-    ]
+    )
 }
 
-/// The entries of a list such as "Python, Data science" that `yours` fully covers.
+/// Score one mentor. Returns résumé, expertise, topic, career, and the total.
+pub fn score(seeker: &Seeker, guide: &Guide) -> [u32; 5] {
+    averaged([
+        overlap(&seeker.resume, &guide.skills),
+        expertise(seeker, guide),
+        overlap(
+            &format!("{} {}", seeker.interests, seeker.project),
+            guide_topics(guide),
+        ),
+        overlap(&seeker.goals, &guide.career),
+    ])
+}
+
+/// The same scores for a professor, whose research areas are separated by semicolons.
+fn faculty_match(seeker: &Seeker, guide: &Guide) -> ([u32; 5], Vec<String>) {
+    let areas = guide_topics(guide);
+    let interests = research_words(&format!("{} {}", seeker.interests, seeker.project));
+    let resume = research_fit(&research_words(&seeker.resume), areas, 60);
+    let topic = research_fit(&interests, areas, 80);
+    let career = research_fit(
+        &research_words(&seeker.goals),
+        &format!("{};{areas}", guide.career),
+        70,
+    );
+    let mut why = reasons(seeker, guide);
+    if why.is_empty() {
+        let fits = [&topic, &resume, &career].into_iter().flatten();
+        why.extend(
+            fits.filter(|(points, _)| *points > 0)
+                .max_by_key(|(points, _)| *points)
+                .map(|(_, area)| format!("Related to your profile: {area}")),
+        );
+    }
+    let points = |fit: Option<(u32, String)>| fit.map(|(points, _)| points);
+    let scores = averaged([
+        points(resume),
+        expertise(seeker, guide),
+        points(topic),
+        points(career),
+    ]);
+    (scores, why)
+}
+
+/// The entries of a list such as "Python, Data science" that `yours` fully covers. Professors
+/// separate theirs with semicolons.
 fn shared(yours: &str, theirs: &str) -> String {
     let yours = words(yours);
-    let entries = theirs.split(',').map(str::trim);
+    let entries = theirs.split([',', ';']).map(str::trim);
     let both: Vec<&str> = entries
         .filter(|entry| !entry.is_empty() && words(entry).is_subset(&yours))
         .take(3)
@@ -222,30 +225,42 @@ fn shared(yours: &str, theirs: &str) -> String {
     both.join(", ")
 }
 
-/// One short line naming the strongest thing the two have in common.
-pub fn reason(seeker: &Seeker, guide: &Guide) -> String {
+/// Short lines naming what the two have in common, strongest first. Each kind appears once.
+pub fn reasons(seeker: &Seeker, guide: &Guide) -> Vec<String> {
+    let mut found = Vec::new();
     let interests = shared(&seeker.interests, &guide.interests);
     if !interests.is_empty() {
-        return format!("Shared interests: {interests}");
+        found.push(format!("Shared interests: {interests}"));
+    } else if coverage(&seeker.interests, &guide.interests) > 0 {
+        found.push(format!(
+            "Close to your interests: {}",
+            first(&guide.interests)
+        ));
     }
     let known = format!("{} {}", seeker.skills, seeker.resume);
     let skills = shared(&known, &guide.skills);
     if !skills.is_empty() {
-        return format!("Shared skills: {skills}");
+        found.push(format!("Shared skills: {skills}"));
     }
     if coverage(&seeker.goals, &guide.career) > 0 {
-        return format!("Close to the career you want: {}", guide.career);
+        found.push(format!("Close to the career you want: {}", guide.career));
     }
-    if coverage(&seeker.project, guide_topics(guide)) > 0 {
-        return format!("Can help with your project: {}", guide_topics(guide));
+    if interests.is_empty() && coverage(&seeker.project, guide_topics(guide)) > 0 {
+        found.push(format!(
+            "Can help with your project: {}",
+            first(guide_topics(guide))
+        ));
     }
-    if coverage(&seeker.interests, &guide.interests) > 0 {
-        return format!("Close to your interests: {}", guide.interests);
+    if found.is_empty() && coverage(&seeker.field, &guide.field) > 0 {
+        found.push(format!("Works in your field: {}", guide.field));
     }
-    if coverage(&seeker.field, &guide.field) > 0 {
-        return format!("Works in a field you’re exploring: {}", guide.field);
-    }
-    "Different from your usual areas".into()
+    found
+}
+
+/// The first three entries of a list, so a long one stays readable.
+fn first(list: &str) -> String {
+    let entries: Vec<&str> = list.split([',', ';']).map(str::trim).take(3).collect();
+    entries.join(", ")
 }
 
 /// One user's interests or skills as a list, such as "Python, Data science".
@@ -292,37 +307,12 @@ pub fn mentor_recommendations(ctx: &ViewContext) -> Vec<Recommendation> {
         goals,
         project,
     };
-    let resume_terms = research_words(&seeker.resume);
-    let interests = research_words(&format!("{} {}", seeker.interests, seeker.project));
-    let goals = research_words(&seeker.goals);
     let build = |kind: PersonKind, target_id: u64, guide: Guide| {
-        let ([resume, expertise, topic, career, total], reason) = if kind == PersonKind::Professor {
-            let areas = guide_topics(&guide);
-            let comparisons = [
-                research_fit(&resume_terms, areas, 60),
-                research_fit(&interests, areas, 80),
-                research_fit(&goals, &format!("{};{}", guide.career, areas), 70),
-            ];
-            let count = comparisons.iter().flatten().count() as u32;
-            let reason = comparisons
-                .iter()
-                .flatten()
-                .filter(|pair| pair.0 > 0)
-                .max_by_key(|pair| pair.0)
-                .map(|(_, area)| format!("Related to your profile: {area}"))
-                .unwrap_or_default();
-            let expertise = faculty_expertise(target_id, &guide);
-            let [resume, topic, career] = comparisons;
-            let adjusted = |fit: Option<(u32, String)>, category| {
-                fit.map_or(0, |(points, _)| varied(points, target_id, category))
-            };
-            let resume = adjusted(resume, "resume");
-            let topic = adjusted(topic, "topic");
-            let career = adjusted(career, "career");
-            let total = (resume + topic + career + expertise) / (count + 1);
-            ([resume, expertise, topic, career, total], reason)
+        let ([resume, expertise, topic, career, total], reasons) = if kind == PersonKind::Professor
+        {
+            faculty_match(&seeker, &guide)
         } else {
-            (score(&seeker, &guide), reason(&seeker, &guide))
+            (score(&seeker, &guide), reasons(&seeker, &guide))
         };
         Recommendation {
             kind,
@@ -332,7 +322,7 @@ pub fn mentor_recommendations(ctx: &ViewContext) -> Vec<Recommendation> {
             expertise,
             topic,
             career,
-            reason,
+            reasons,
             popular: false,
             full: false,
         }
@@ -379,7 +369,7 @@ mod faculty_tests {
     use super::*;
 
     #[test]
-    fn faculty_expertise_and_topic_use_independent_evidence() {
+    fn a_professor_scores_only_on_what_you_share() {
         let guide = Guide {
             field: "Robotics".into(),
             skills: "Robotics, Computer vision".into(),
@@ -387,16 +377,16 @@ mod faculty_tests {
             ..Guide::default()
         };
         let robotics = research_words("Robotics");
-        let expertise = faculty_expertise(42, &guide);
-        assert!((73..=77).contains(&expertise));
         assert_eq!(research_fit(&robotics, &guide.interests, 80).unwrap().0, 90);
-        assert_eq!(
-            research_fit(&research_words("poetry"), &guide.interests, 80)
-                .unwrap()
-                .0,
-            0
-        );
-        assert_eq!(faculty_expertise(42, &guide), expertise);
-        assert_eq!(varied(0, 42, "topic"), 0);
+        let you = |interests: &str| Seeker {
+            interests: interests.into(),
+            ..Seeker::default()
+        };
+        let (scores, why) = faculty_match(&you("Robotics"), &guide);
+        assert_eq!(scores[2], 90);
+        assert_eq!(why, ["Shared interests: Robotics"]);
+        let (scores, why) = faculty_match(&you("Poetry"), &guide);
+        assert_eq!(scores, [0; 5]);
+        assert!(why.is_empty());
     }
 }

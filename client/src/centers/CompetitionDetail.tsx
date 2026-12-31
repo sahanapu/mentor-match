@@ -1,20 +1,18 @@
-import { ProjectEntry } from "./ProjectEntry";
+/** One competition: the brief, the prizes, and the host's or the student's side of it. */
 import { useEffect } from "react";
-import { useReducer } from "spacetimedb/react";
-import { reducers } from "../module_bindings";
 import type { Competition } from "../module_bindings/types";
-import { useAction } from "../lib/action";
 import { useMember, useNow } from "../lib/live";
 import { Go } from "../lib/query";
 import { ms, showTime } from "../lib/time";
-import { say } from "../lib/toast";
 import { places } from "../places";
 import { PersonLink } from "../ui/PersonLink";
-import { Problem } from "../ui/Problem";
 import { Report } from "../ui/Report";
 import { prizeText } from "./CompetitionCenter";
+import { guideFor } from "./CompetitionGuides";
+import { EntryPanel } from "./EntryPanel";
+import { GuidedChallenge } from "./GuidedChallenge";
 import { HostPanel } from "./HostPanel";
-import { PrizePodium, readPrizes } from "./CompetitionPrizes";
+import { PrizeList, readPrizes } from "./CompetitionPrizes";
 import { Poster } from "./Poster";
 
 export function CompetitionDetail({ contest }: { contest: Competition }) {
@@ -26,6 +24,9 @@ export function CompetitionDetail({ contest }: { contest: Competition }) {
   useEffect(() => {
     document.title = contest.title + " · Atria";
   }, [contest.title]);
+  const guide = guideFor(contest, live);
+  if (guide)
+    return <GuidedChallenge contest={contest} guide={guide} open={open} />;
   return (
     <>
       <Go className="crumb" to={{}}>
@@ -60,7 +61,7 @@ export function CompetitionDetail({ contest }: { contest: Competition }) {
                 .map((j) => live.nameOf(j.judgeId)),
             ].join(", ")}
           </p>
-          <PrizePodium prizes={readPrizes(contest.prizeText)} />
+          <PrizeList prizes={readPrizes(contest.prizeText)} />
           {contest.spots > 0 && (
             <p>
               {host} will invite up to {contest.spots}{" "}
@@ -78,110 +79,21 @@ export function CompetitionDetail({ contest }: { contest: Competition }) {
           {mine ? (
             <HostPanel contest={contest} />
           ) : live.role === "Student" ? (
-            <EntryPanel contest={contest} open={open} />
+            <EntryPanel
+              contest={contest}
+              open={open}
+              brief={{
+                deliverable: contest.category + " project link",
+                example: contest.title,
+                questions: [],
+                criteria: [],
+              }}
+            />
           ) : (
             <p>{open ? "Open to students." : "Closed."}</p>
           )}
         </div>
       </div>
-    </>
-  );
-}
-
-function EntryPanel({
-  contest,
-  open,
-}: {
-  contest: Competition;
-  open: boolean;
-}) {
-  const live = useMember();
-  const register = useReducer(reducers.registerEntry);
-  const submit = useReducer(reducers.submitEntry);
-  const { busy, error, run } = useAction();
-  const competitionId = contest.id;
-  const entry = live.mySubmissions.find(
-    (s) => s.competitionId === competitionId,
-  );
-  if (entry?.link)
-    return (
-      <>
-        <b>Project submitted</b>
-        <p className="written">{entry.summary}</p>
-        <a
-          className="textLink"
-          href={entry.link}
-          target="_blank"
-          rel="noreferrer"
-        >
-          {entry.link}
-        </a>
-        {entry.score !== undefined && (
-          <p className="written">
-            {entry.score} out of 100 · {entry.feedback}
-          </p>
-        )}
-        {entry.placement && (
-          <p>
-            You placed {["1st", "2nd", "3rd"][entry.placement - 1]}. The badge
-            is on your profile.
-          </p>
-        )}
-        {entry.selected && (
-          <a className="dark" href="/centers/mentorship?tab=requests">
-            You were selected. Answer the invite
-          </a>
-        )}
-      </>
-    );
-  if (!open) return <p>This competition is closed.</p>;
-  if (!entry)
-    return (
-      <>
-        <button
-          className="dark"
-          disabled={busy}
-          onClick={() =>
-            void run(
-              () => register({ competitionId }),
-              () => say("You're registered."),
-            )
-          }
-        >
-          Register
-        </button>
-        <Problem text={error} />
-      </>
-    );
-  const storage = "atria-live-project-" + live.me.id + "-" + competitionId;
-  return (
-    <>
-      <ProjectEntry
-        key={storage}
-        storage={storage}
-        brief={{
-          deliverable: contest.category + " project link",
-          example: contest.title,
-          questions: [],
-          criteria: [],
-        }}
-        busy={busy}
-        submit={(p) =>
-          void run(
-            () =>
-              submit({
-                competitionId,
-                link: p.link,
-                summary: p.title + "\n\n" + p.summary,
-              }),
-            () => {
-              localStorage.removeItem(storage + "-draft");
-              say("Project submitted.");
-            },
-          )
-        }
-      />
-      <Problem text={error} />
     </>
   );
 }

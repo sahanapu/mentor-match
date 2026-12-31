@@ -38,6 +38,8 @@ _Credit the page where each image was posted, not the search engine. No more tha
 
 _Mustafa: add where these came from, or who made them: the 20 photos in `client/public/demo-mentors/`, the logos in `client/public/tools/`, the drawings in `client/public/challenges/`, `mit.ico`, `cornell.ico`, `berkeley.ico`, `campus.webp` and `campus-small.webp` (made smaller from your `campus.jpg`), `faces.jpg`, `mentor0.jpg` to `mentor5.jpg`, `trees.webp`, the building models, and the portfolio code in `client/src/portfolio.js`._
 
+_No page shows `mentor0.jpg` to `mentor5.jpg`, `mentorship-career.jpg`, `mentorship-pair.jpg`, `mentorship-portfolio.jpg`, `experience-html5.svg`, `experience-react.svg` or `campus-small.webp` anymore. Delete them, or credit them if you bring them back._
+
 ## Generative AI
 Copied from `docs/AI-LOG.md`; keep both in sync.
 - "Find and summarize the 2026-27 BPA V04 rules" prompt. Claude Code, Claude Opus 5.5, Anthropic, 20 Dec. 2026, claude.com/claude-code.
@@ -54,6 +56,9 @@ Copied from `docs/AI-LOG.md`; keep both in sync.
 - "Finish sign-in, including Google and Apple" prompt. Claude Code, Claude Opus 5.6, Anthropic, 25 Dec. 2026, claude.com/claude-code.
 - "Find and close every remaining gap: admin tools, reports, account deletion, speed, accessibility and security" prompt. Claude Code, Claude Opus 5.6, Anthropic, 25 Dec. 2026, claude.com/claude-code.
 - "Test every feature of Atria, fix the bugs, add a privacy page and check the BPA requirements" prompt. Claude Code, Claude Opus 5.6, Anthropic, 29 Dec. 2026, claude.com/claude-code.
+- "Test every button as each kind of user and fix the ones that did nothing" prompt. Claude Code, Claude Opus 5.6, Anthropic, 30 Dec. 2026, claude.com/claude-code.
+- "Make all messages and every other feature work with SpacetimeDB" prompt. Claude Code, Claude Opus 5.6, Anthropic, 30 Dec. 2026, claude.com/claude-code.
+- "Test every remaining feature and simplify the cluttered pages" prompt. Claude Code, Claude Opus 5.6, Anthropic, 30 Dec. 2026, claude.com/claude-code.
 
 - Login photograph of students studying. Unsplash, https://images.unsplash.com/photo-1523240795612-9a054b0db644. Accessed 27 Dec. 2026.
 

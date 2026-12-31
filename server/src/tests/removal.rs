@@ -4,11 +4,15 @@ use super::*;
 use crate::admin::{admin_audit, admin_users, TargetKind};
 use crate::auth::{try_login, user_account};
 use crate::booking::{availability_slot, booking, complete_booking, mentor_settings};
-use crate::chat::{message, send_message};
+use crate::chat::{chat_seen, mark_chat_seen, message, send_message};
+use crate::competitions::*;
 use crate::curriculum::*;
-use crate::forum::{create_post, create_reply, forum_post, forum_reply};
+use crate::entries::*;
+use crate::filters::{save_filter, saved_filter};
+use crate::forum::{create_post, create_reply, forum_post, forum_reply, like_reply, reply_like};
 use crate::outreach::{my_saved, set_saved, PersonKind};
 use crate::profiles::{profile, profile_detail, profile_interest, profiles, resume, save_resume};
+use crate::progress::{add_marks, progress_mark, MarkKind};
 use crate::removal::*;
 use crate::requests::mentor_request;
 use crate::reviews::{leave_review, review};
@@ -45,6 +49,22 @@ fn busy(world: &World) -> (u64, u64) {
     });
     let post = world.see("ana", crate::forum::posts)[0].id;
     run("max", &|ctx| create_reply(ctx, post, "A servo.".into()));
+    let reply = world.see("ana", crate::forum::replies)[0].id;
+    run("ana", &|ctx| like_reply(ctx, reply, true));
+    run("max", &|ctx| mark_chat_seen(ctx, request));
+    run("ana", &|ctx| {
+        add_marks(ctx, MarkKind::Objective, vec!["0-0".into()])
+    });
+    let deadline = world.later(24 * HOUR);
+    run("max", &|ctx| {
+        create_competition(ctx, super::programs::challenge(deadline, 1))
+    });
+    run("ana", &|ctx| save_competition(ctx, 1, true));
+    run("ana", &|ctx| save_filter(ctx, "Mine".into(), Vec::new()));
+    run("ana", &|ctx| register_entry(ctx, 1));
+    run("ana", &|ctx| {
+        save_entry_draft(ctx, 1, super::programs::project(""))
+    });
     run("ana", &|ctx| {
         save_resume(ctx, "me.txt".into(), "I build robot arms.".into())
     });
@@ -70,6 +90,13 @@ fn a_deleted_student_leaves_nothing_behind() {
             assert_eq!(ctx.db.review().iter().count(), 0);
             assert_eq!(ctx.db.forum_post().iter().count(), 0);
             assert_eq!(ctx.db.forum_reply().iter().count(), 0);
+            assert_eq!(ctx.db.reply_like().iter().count(), 0);
+            assert_eq!(ctx.db.chat_seen().iter().count(), 0);
+            assert_eq!(ctx.db.progress_mark().iter().count(), 0);
+            assert_eq!(ctx.db.saved_competition().iter().count(), 0);
+            assert_eq!(ctx.db.saved_filter().iter().count(), 0);
+            assert_eq!(ctx.db.submission().iter().count(), 0);
+            assert_eq!(ctx.db.entry_project().iter().count(), 0);
             assert_eq!(ctx.db.resume().iter().count(), 0);
             assert!(ctx.db.profile().user_id().find(ana).is_none());
             assert!(ctx.db.profile_detail().user_id().find(ana).is_none());

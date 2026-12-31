@@ -2,8 +2,8 @@
 .initials {
   display: grid;
   place-content: center;
-  background: #e3e9ef !important;
-  color: #2b3f57;
+  background: #e4e1d9 !important;
+  color: #3a3936;
   font-weight: 620;
   letter-spacing: -0.02em;
 }
@@ -18,7 +18,7 @@
 }
 .tagInput .tagList button {
   background: white;
-  border: 1px solid #213d591c;
+  border: 1px solid #e0ddd5;
   border-radius: 12px;
   min-height: 34px;
   padding: 4px 11px;
@@ -39,7 +39,7 @@ button.quiet {
   border: 0;
   background: none;
   font-size: 12px;
-  color: #56677a;
+  color: #5c5a55;
   text-decoration: underline;
 }
 button:disabled {
@@ -72,7 +72,7 @@ button:disabled {
   width: fit-content;
   padding: 9px 14px;
   border-radius: 16px;
-  background: #eef1f4;
+  background: #f1efe9;
   overflow-wrap: anywhere;
 }
 .bubble p {
@@ -84,7 +84,7 @@ button:disabled {
 }
 .bubble.mine {
   margin-left: auto;
-  background: #1e2a38;
+  background: #1a1a19;
   color: white;
 }
 .bubble.mine small {
@@ -110,8 +110,8 @@ button:disabled {
   width: max-content;
   max-width: 88vw;
   padding: 12px 20px;
-  border-radius: 20px;
-  background: #1a1a1a;
+  border-radius: 10px;
+  background: #1a1a19;
   color: white;
   font:
     15px/1.4 "Inter Variable",
@@ -155,6 +155,22 @@ main > .fine {
   font:
     500 11px/1.5 "Inter Variable",
     sans-serif;
+}
+/* "Report" waits until you point at the message. Touch screens always show it. */
+@media (hover: hover) {
+  .bubble:not(.mine) {
+    position: relative;
+  }
+  .bubble > button.quiet {
+    position: absolute;
+    left: calc(100% + 8px);
+    bottom: 2px;
+    opacity: 0;
+  }
+  .bubble:hover > button.quiet,
+  .bubble > button.quiet:focus-visible {
+    opacity: 1;
+  }
 }
 main > .fine a {
   color: inherit;

@@ -1,9 +1,9 @@
-/** Ask someone to be your mentor. An AI can write the first draft; the student edits it. */
+/** Ask someone to be your mentor. Where it is set up, an AI can write a first draft to edit. */
 import { useState } from "react";
 import { useReducer } from "spacetimedb/react";
 import { reducers } from "../module_bindings";
 import { useAction } from "../lib/action";
-import { draftRequest } from "../lib/draft";
+import { canDraftNotes, draftRequest } from "../lib/draft";
 import { useMember } from "../lib/live";
 import type { Person } from "../lib/people";
 import { go } from "../lib/query";
@@ -19,7 +19,7 @@ export function RequestForm({ person }: { person: Person }) {
   const drafting = useAction();
   const [project, setProject] = useState(live.detail?.project ?? "");
   const [note, setNote] = useState("");
-  const canDraft = project.trim().length >= MIN_PROJECT;
+  const enough = project.trim().length >= MIN_PROJECT;
   return (
     <form
       onSubmit={(e) => {
@@ -62,35 +62,39 @@ export function RequestForm({ person }: { person: Person }) {
           onChange={(e) => setNote(e.target.value)}
         />
       </label>
-      <button
-        type="button"
-        disabled={drafting.busy || !canDraft}
-        onClick={() =>
-          void drafting.run(async () =>
-            setNote(
-              await draftRequest({
-                mentorName: person.name,
-                mentorField: person.field,
-                mentorInterests: person.topic.split(", ").slice(0, 8),
-                studentInterests: live.tagsOf(live.me.id, "Interest"),
-                projectSummary: project.trim(),
-                goal: (live.detail?.careerGoals ?? "").slice(0, 300),
-              }),
-            ),
-          )
-        }
-      >
-        {drafting.busy
-          ? "Writing a draft…"
-          : note
-            ? "Replace with an AI draft"
-            : "Draft it with AI"}
-      </button>
-      <small>
-        {canDraft
-          ? "AI writes a first draft. Edit it so it sounds like you."
-          : `Write at least ${MIN_PROJECT} characters about your work to get an AI draft.`}
-      </small>
+      {canDraftNotes && (
+        <>
+          <button
+            type="button"
+            disabled={drafting.busy || !enough}
+            onClick={() =>
+              void drafting.run(async () =>
+                setNote(
+                  await draftRequest({
+                    mentorName: person.name,
+                    mentorField: person.field,
+                    mentorInterests: person.topic.split(", ").slice(0, 8),
+                    studentInterests: live.tagsOf(live.me.id, "Interest"),
+                    projectSummary: project.trim(),
+                    goal: (live.detail?.careerGoals ?? "").slice(0, 300),
+                  }),
+                ),
+              )
+            }
+          >
+            {drafting.busy
+              ? "Writing a draft…"
+              : note
+                ? "Replace with an AI draft"
+                : "Draft it with AI"}
+          </button>
+          <small>
+            {enough
+              ? "AI writes a first draft. Edit it so it sounds like you."
+              : `Write at least ${MIN_PROJECT} characters about your work to get an AI draft.`}
+          </small>
+        </>
+      )}
       <Problem text={drafting.error || sending.error} />
       <button className="dark" disabled={sending.busy || drafting.busy}>
         {sending.busy ? "Sending…" : "Send request"}

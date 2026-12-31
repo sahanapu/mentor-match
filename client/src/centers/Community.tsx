@@ -26,7 +26,7 @@ export function Community() {
   if (recipient && live.role === "Student")
     return (
       <HallLayout center={3}>
-        <Heading title={places[3]} kind="Professor" />
+        <Heading title={places[3]} />
         <Composer key={recipient.key} person={recipient} />
       </HallLayout>
     );
@@ -38,9 +38,8 @@ export function Community() {
           <a className="hall-brand" href="/dashboard?fromHall=community">
             <AtriaLogo /> Atria
           </a>
-          <Heading title={places[3]} kind="Professor" />
-          <Go className="back mentor-list-back" to={{ tab: "professors" }}>
-            <ArrowLeft aria-hidden="true" /> Back to professor list
+          <Go className="back" to={{ tab: "professors" }}>
+            <ArrowLeft aria-hidden="true" /> All professors
           </Go>
         </header>
         <MentorDetail key={selected.key} person={selected} people={people} />
@@ -86,7 +85,7 @@ export function Community() {
   const navigation = <Tabs tabs={tabs} current={tab} />;
   return (
     <HallLayout center={3}>
-      <Heading title={places[3]} kind="Professor" />
+      <Heading title={places[3]} matching={tab !== "messages"} />
       {tab === "messages" ? (
         <>
           <h2>Email</h2>

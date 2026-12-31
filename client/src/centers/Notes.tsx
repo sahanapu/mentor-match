@@ -45,7 +45,7 @@ export function Notes({ booking }: { booking: Booking }) {
           download("session-notes-" + booking.id + ".txt", "text/plain", text)
         }
       >
-        Export Notes ↗
+        Export Notes
       </button>
     </form>
   );

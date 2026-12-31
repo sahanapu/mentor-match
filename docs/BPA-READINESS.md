@@ -4,7 +4,7 @@ Based on the supplied MentorshipMatch rubric. This is an implementation review. 
 
 ## Demonstration and evidence
 
-Use separate registered student and mentor accounts. Sample contacts, demo meetings and local drafts do not prove persistence. Refresh each account after a change.
+Use separate registered student and mentor accounts. The fictional mentors are real accounts too, labeled "Fictional profile", so log in as one to answer. To prove persistence, open the student account in a second browser after a change.
 
 | Area | What to demonstrate | Evidence and limits |
 |---|---|---|

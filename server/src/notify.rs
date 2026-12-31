@@ -104,7 +104,9 @@ pub fn compose(
 ) -> Option<(String, String, String)> {
     let email = |user_id: u64| {
         let account = ctx.db.user_account().id().find(user_id)?;
-        (account.status == AccountStatus::Active).then_some(account.email)
+        // Sample people have made-up `.test` addresses, which no email can reach.
+        let real = !account.email.ends_with(".test");
+        (account.status == AccountStatus::Active && real).then_some(account.email)
     };
     let name = |user_id: u64| {
         ctx.db

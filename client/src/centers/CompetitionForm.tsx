@@ -1,7 +1,7 @@
 /** Start a competition. For mentors and companies. */
 import { useState } from "react";
 import "./competitions.css";
-import { PrizePodium, writePrizes } from "./CompetitionPrizes";
+import { PrizeList, writePrizes } from "./CompetitionPrizes";
 import { JudgePicker } from "./JudgePicker";
 import { useReducer } from "spacetimedb/react";
 import { reducers } from "../module_bindings";
@@ -244,7 +244,7 @@ export function CompetitionForm({ done }: { done: () => void }) {
             </div>
             <div>
               <h3>Student preview</h3>
-              <PrizePodium prizes={prizes} preview />
+              <PrizeList prizes={prizes} preview />
             </div>
           </div>
         </fieldset>

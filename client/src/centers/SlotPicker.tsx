@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { ChevronLeft, ChevronRight, Check } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { AvailabilitySlot } from "../module_bindings/types";
 import { ms, showClock } from "../lib/time";
 import "./slot-picker.css";
@@ -80,27 +80,18 @@ export function SlotPicker({
         </button>
       </div>
       <div className="month-grid">
-        {["Mon", "Tue", "Wed", "Thu", "Fri"].map((name) => (
+        {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((name) => (
           <small key={name}>{name}</small>
         ))}
-        {Array.from(
-          {
-            length:
-              month.getDay() >= 1 && month.getDay() <= 5
-                ? month.getDay() - 1
-                : 0,
-          },
-          (_, i) => (
-            <i key={i} />
-          ),
-        )}
+        {Array.from({ length: month.getDay() }, (_, i) => (
+          <i key={i} />
+        ))}
         {Array.from(
           { length: new Date(end.getFullYear(), end.getMonth(), 0).getDate() },
           (_, i) => {
             const day = i + 1;
             const options = days.get(day);
             const date = new Date(month.getFullYear(), month.getMonth(), day);
-            if ([0, 6].includes(date.getDay())) return null;
             return (
               <button
                 type="button"
@@ -124,28 +115,6 @@ export function SlotPicker({
           },
         )}
       </div>
-      {Array.from(days).map(([day, openings]) => {
-        const date = new Date(month.getFullYear(), month.getMonth(), day);
-        if (![0, 6].includes(date.getDay())) return null;
-        return (
-          <button
-            type="button"
-            key={day}
-            aria-pressed={active === day}
-            onClick={() => {
-              select(openings[0].id);
-              reset?.();
-            }}
-          >
-            Weekend ·{" "}
-            {date.toLocaleDateString(undefined, {
-              weekday: "short",
-              month: "short",
-              day: "numeric",
-            })}
-          </button>
-        );
-      })}
       <div className="month-time">
         <label htmlFor={timeId}>Time</label>
         {times ? (
@@ -160,7 +129,7 @@ export function SlotPicker({
           >
             {times.map((s) => (
               <option key={String(s.id)} value={String(s.id)}>
-                {showClock(s.startsAt)} – {showClock(s.endsAt)}
+                {showClock(s.startsAt)} to {showClock(s.endsAt)}
               </option>
             ))}
           </select>
@@ -171,16 +140,6 @@ export function SlotPicker({
         )}
       </div>
       <div className="month-footer">
-        <button
-          type="button"
-          onClick={() => {
-            move(monthStart(today));
-            select(undefined);
-            reset?.();
-          }}
-        >
-          Reset
-        </button>
         <small>
           {Intl.DateTimeFormat()
             .resolvedOptions()
@@ -188,11 +147,10 @@ export function SlotPicker({
         </small>
         <button
           type="button"
-          aria-label="Confirm date and time"
           disabled={!current}
           onClick={() => current && pick(current.id)}
         >
-          <Check />
+          Choose this time
         </button>
       </div>
     </div>

@@ -97,7 +97,7 @@ function HallSidebar({ center }: { center: number }) {
         <AtriaLogo /> Atria
       </a>
       <a className="hall-back" href={campus}>
-        <ArrowLeft aria-hidden="true" /> Go back to the campus
+        <ArrowLeft aria-hidden="true" /> Campus
       </a>
       <button
         className="hall-toggle"
@@ -113,9 +113,8 @@ function HallSidebar({ center }: { center: number }) {
           if ((event.target as Element).closest("a")) setOpen(false);
         }}
         className="hall-building-panel"
-        aria-label="Visit another building"
+        aria-label="Buildings"
       >
-        <h2>Visit another building</h2>
         {places.map((name, index) => {
           const Icon = icons[index];
           const slug = centerSlugs[index];

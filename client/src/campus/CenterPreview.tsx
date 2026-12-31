@@ -1,14 +1,9 @@
 import {
+  isDone,
   objectives,
-  useRecord,
   destination as objectiveLink,
 } from "../lib/objectives";
-import {
-  demoCompetitions,
-  sampleSessions,
-  demoMentors,
-  demoMeetings,
-} from "../centers/demos";
+import { guideFor } from "../centers/CompetitionGuides";
 /** A building's panel on the campus: what it is for, shortcuts, and what is happening there. */
 import {
   Trophy,
@@ -121,97 +116,46 @@ function useFeatured(center: number): Item[] {
         face: <Avatar className="face" name={m.name} photo={m.photo} />,
       }));
   if (center === 1) {
-    const contests: Item[] = live.competitions
+    return live.competitions
       .filter((c) => c.status.tag === "Open" && ms(c.deadline) > now)
       .sort((a, b) => ms(a.deadline) - ms(b.deadline))
       .slice(0, 3)
-      .map((c) => ({
-        id: c.id,
-        href: page + "?item=" + c.id,
-        title: c.title,
-        face: <Trophy className="face" />,
-        detail: c.field + " · " + showDeadline(c.deadline, now),
-      }));
-    const epoch = Number(localStorage.getItem("atria-demo-season")) || now;
-    const demo = demoCompetitions.flatMap((d, i) =>
-      epoch + (7 + i * 4) * 86400000 > now
-        ? [
-            {
-              id: d.key,
-              href: page + "?demo=" + d.key,
-              title: d.title,
-              detail: d.mentor.field + " · Demo",
-              face: (
-                <img
-                  className="face challenge-mini"
-                  alt=""
-                  src={"/challenges/" + d.key + ".svg"}
-                />
-              ),
-            },
-          ]
-        : [],
-    );
-    return [...contests, ...demo].slice(0, 3);
+      .map((c) => {
+        const cover = guideFor(c, live)?.cover;
+        return {
+          id: c.id,
+          href: page + "?item=" + c.id,
+          title: c.title,
+          face: cover ? (
+            <img className="face challenge-mini" alt="" src={cover} />
+          ) : (
+            <Trophy className="face" />
+          ),
+          detail: c.field + " · " + showDeadline(c.deadline, now),
+        };
+      });
   }
   if (center === 2) {
-    const meetings = live.bookings
+    return live.bookings
       .filter((b) => b.status.tag === "Scheduled" && ms(b.endsAt) > now)
-      .sort((a, b) => ms(a.startsAt) - ms(b.startsAt));
-    const actual = [
-      ...meetings.map((b) => ({
-        start: b.startsAt.toDate(),
-        end: b.endsAt.toDate(),
-      })),
-      ...demoMeetings(live.me!.id).map((m) => ({
-        start: new Date(m.startsAt),
-        end: new Date(m.startsAt + 1800000),
-      })),
-    ];
-    const demo = sampleSessions(now, actual)
-      .filter((e) => +e.end > now)
-      .map((e) => ({
-        id: e.key,
-        href: page + "?day=" + +e.start,
-        title: e.topic,
-        detail:
-          e.start.toLocaleString(undefined, {
-            weekday: "short",
-            month: "short",
-            day: "numeric",
-            hour: "numeric",
-            minute: "2-digit",
-          }) + " · Demo",
-        face: (
-          <Avatar
-            className="face"
-            name={e.name}
-            photo={demoMentors[e.sample].photo}
-          />
-        ),
-      }));
-    return [
-      ...meetings.map((b) => ({
-        id: b.id,
-        href: page + "?item=" + b.id,
-        title: b.topic,
-        face: (
-          <Avatar
-            className="face"
-            name={live.nameOf(
-              b.studentId === live.me?.id ? b.mentorId : b.studentId,
-            )}
-            photo={
-              live.profileOf(
-                b.studentId === live.me?.id ? b.mentorId : b.studentId,
-              )?.photoUrl
-            }
-          />
-        ),
-        detail: showSoon(b.startsAt, now),
-      })),
-      ...demo,
-    ].slice(0, 3);
+      .sort((a, b) => ms(a.startsAt) - ms(b.startsAt))
+      .slice(0, 3)
+      .map((b) => {
+        const other = b.studentId === live.me?.id ? b.mentorId : b.studentId;
+        return {
+          id: b.id,
+          href: page + "?item=" + b.id,
+          title: b.topic,
+          face: (
+            <Avatar
+              className="face"
+              name={live.nameOf(other)}
+              photo={live.profileOf(other)?.photoUrl}
+            />
+          ),
+          detail: showSoon(b.startsAt, now),
+        };
+      });
   }
   return sorted(professors(live), "Best match")
     .slice(0, 3)
@@ -237,10 +181,10 @@ export function CenterPreview({
   logIn?: () => void;
 }) {
   const items = useFeatured(center);
-  const completed = useRecord(useLive().me?.id, "objectives");
-  const next = objectives[center].findIndex(
-    (_, i) => !completed[center + "-" + i],
-  );
+  const live = useLive();
+  const { me } = live;
+  const role = me?.role.tag;
+  const next = objectives[center].findIndex((_, i) => !isDone(live, center, i));
   const name = places[center];
   const outreach = centerSlugs[center] === "community";
   const destination =
@@ -266,6 +210,8 @@ export function CenterPreview({
       {!logIn && centerActions[center].length > 0 && (
         <div className="center-quick">
           {centerActions[center].map(([label, href], i) => {
+            // Only students have a Requests tab.
+            if (label === "My requests" && role !== "Student") return null;
             const Icon = (
               center === 1
                 ? [Trophy, Code, Briefcase]
@@ -326,11 +272,11 @@ export function CenterPreview({
           </strong>
           <div>
             {objectives[center].map(([name], i) => (
-              <i key={name} data-complete={!!completed[center + "-" + i]} />
+              <i key={name} data-complete={isDone(live, center, i)} />
             ))}
           </div>
           {next >= 0 && (
-            <a href={objectiveLink(center, next)}>
+            <a href={objectiveLink(center, next, live)}>
               {objectives[center][next][0]} <ArrowRight size={16} />
             </a>
           )}

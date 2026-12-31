@@ -33,10 +33,14 @@ function useRows() {
   const [directChats] = useTable(tables.myDirectChats);
   const [judges] = useTable(tables.competitionJudge);
   const [messages] = useTable(tables.myMessages);
+  const [chatsSeen] = useTable(tables.myChatsSeen);
+  const [marks, marksReady] = useTable(tables.myMarks);
   const [reviews] = useTable(tables.visibleReviews);
   const [competitions] = useTable(tables.competition);
   const [mySubmissions] = useTable(tables.mySubmissions);
   const [hostSubmissions] = useTable(tables.hostSubmissions);
+  const [projects, projectsReady] = useTable(tables.entryProjects);
+  const [savedCompetitions] = useTable(tables.mySavedCompetitions);
   const [externships] = useTable(tables.externship);
   const [myApplications] = useTable(tables.myApplications);
   const [companyApplications] = useTable(tables.companyApplications);
@@ -48,6 +52,7 @@ function useRows() {
   const [badges] = useTable(tables.badge);
   const [posts] = useTable(tables.posts);
   const [replies] = useTable(tables.replies);
+  const [likes] = useTable(tables.replyLikes);
 
   const me = accounts[0];
   const profileOf = (id: bigint) => profiles.find((p) => p.userId === id);
@@ -85,12 +90,20 @@ function useRows() {
     bookings,
     studentSent,
     messages,
+    chatsSeen,
+    marks,
+    /** True once finished objectives and read alerts are here, so none is counted twice. */
+    marksReady,
     directChats,
     judges,
     reviews,
     competitions,
     mySubmissions,
     hostSubmissions,
+    projects,
+    /** True once saved projects are here. A form that opened early would start empty. */
+    projectsReady,
+    savedCompetitions,
     externships,
     myApplications,
     companyApplications,
@@ -102,6 +115,7 @@ function useRows() {
     badges,
     posts,
     replies,
+    likes,
     profileOf,
     nameOf: (id: bigint) => profileOf(id)?.displayName ?? "Former member",
     tagsOf: (id: bigint, kind: "Interest" | "Skill") =>

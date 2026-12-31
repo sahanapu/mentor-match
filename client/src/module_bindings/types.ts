@@ -148,6 +148,14 @@ export const CallSignal = __t.object("CallSignal", {
 });
 export type CallSignal = __Infer<typeof CallSignal>;
 
+export const ChatSeen = __t.object("ChatSeen", {
+  id: __t.u64(),
+  userId: __t.u64(),
+  chatId: __t.u64(),
+  seenAt: __t.timestamp(),
+});
+export type ChatSeen = __Infer<typeof ChatSeen>;
+
 export const Competition = __t.object("Competition", {
   id: __t.u64(),
   hostId: __t.u64(),
@@ -251,6 +259,26 @@ export const EmailSent = __t.object("EmailSent", {
 });
 export type EmailSent = __Infer<typeof EmailSent>;
 
+export const EntryAnswer = __t.object("EntryAnswer", {
+  question: __t.string(),
+  answer: __t.string(),
+});
+export type EntryAnswer = __Infer<typeof EntryAnswer>;
+
+export const EntryProject = __t.object("EntryProject", {
+  submissionId: __t.u64(),
+  studentId: __t.u64(),
+  title: __t.string(),
+  link: __t.string(),
+  summary: __t.string(),
+  evidence: __t.string(),
+  get answers() {
+    return __t.array(EntryAnswer);
+  },
+  savedAt: __t.timestamp(),
+});
+export type EntryProject = __Infer<typeof EntryProject>;
+
 export const Externship = __t.object("Externship", {
   id: __t.u64(),
   companyId: __t.u64(),
@@ -280,6 +308,12 @@ export const FacultySource = __t.object("FacultySource", {
   website: __t.string(),
 });
 export type FacultySource = __Infer<typeof FacultySource>;
+
+export const FilterGroup = __t.object("FilterGroup", {
+  name: __t.string(),
+  picks: __t.array(__t.string()),
+});
+export type FilterGroup = __Infer<typeof FilterGroup>;
 
 export const Flag = __t.object("Flag", {
   id: __t.u64(),
@@ -365,6 +399,13 @@ export const MailDecision = __t.object("MailDecision", {
   updated: __t.timestamp(),
 });
 export type MailDecision = __Infer<typeof MailDecision>;
+
+// The tagged union or sum type for the algebraic type `MarkKind`.
+export const MarkKind = __t.enum("MarkKind", {
+  Objective: __t.unit(),
+  AlertRead: __t.unit(),
+});
+export type MarkKind = __Infer<typeof MarkKind>;
 
 // The tagged union or sum type for the algebraic type `MeetingFormat`.
 export const MeetingFormat = __t.enum("MeetingFormat", {
@@ -455,6 +496,7 @@ export const MyAccount = __t.object("MyAccount", {
     return AccountStatus;
   },
   hasPassword: __t.bool(),
+  createdAt: __t.timestamp(),
 });
 export type MyAccount = __Infer<typeof MyAccount>;
 
@@ -599,6 +641,28 @@ export const ProfileInterest = __t.object("ProfileInterest", {
 });
 export type ProfileInterest = __Infer<typeof ProfileInterest>;
 
+export const ProgressMark = __t.object("ProgressMark", {
+  id: __t.u64(),
+  userId: __t.u64(),
+  get kind() {
+    return MarkKind;
+  },
+  key: __t.string(),
+  at: __t.timestamp(),
+});
+export type ProgressMark = __Infer<typeof ProgressMark>;
+
+export const ProjectInput = __t.object("ProjectInput", {
+  title: __t.string(),
+  link: __t.string(),
+  summary: __t.string(),
+  evidence: __t.string(),
+  get answers() {
+    return __t.array(EntryAnswer);
+  },
+});
+export type ProjectInput = __Infer<typeof ProjectInput>;
+
 // The tagged union or sum type for the algebraic type `Provider`.
 export const Provider = __t.enum("Provider", {
   Google: __t.unit(),
@@ -661,11 +725,25 @@ export const Recommendation = __t.object("Recommendation", {
   expertise: __t.u32(),
   topic: __t.u32(),
   career: __t.u32(),
-  reason: __t.string(),
+  reasons: __t.array(__t.string()),
   popular: __t.bool(),
   full: __t.bool(),
 });
 export type Recommendation = __Infer<typeof Recommendation>;
+
+export const ReplyLike = __t.object("ReplyLike", {
+  id: __t.u64(),
+  replyId: __t.u64(),
+  userId: __t.u64(),
+});
+export type ReplyLike = __Infer<typeof ReplyLike>;
+
+export const ReplyLikes = __t.object("ReplyLikes", {
+  replyId: __t.u64(),
+  count: __t.u32(),
+  mine: __t.bool(),
+});
+export type ReplyLikes = __Infer<typeof ReplyLikes>;
 
 // The tagged union or sum type for the algebraic type `RequestStatus`.
 export const RequestStatus = __t.enum("RequestStatus", {
@@ -708,6 +786,23 @@ export const Role = __t.enum("Role", {
   Admin: __t.unit(),
 });
 export type Role = __Infer<typeof Role>;
+
+export const SavedCompetition = __t.object("SavedCompetition", {
+  id: __t.u64(),
+  userId: __t.u64(),
+  competitionId: __t.u64(),
+});
+export type SavedCompetition = __Infer<typeof SavedCompetition>;
+
+export const SavedFilter = __t.object("SavedFilter", {
+  id: __t.u64(),
+  userId: __t.u64(),
+  name: __t.string(),
+  get groups() {
+    return __t.array(FilterGroup);
+  },
+});
+export type SavedFilter = __Infer<typeof SavedFilter>;
 
 export const SavedPerson = __t.object("SavedPerson", {
   id: __t.u64(),

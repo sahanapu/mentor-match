@@ -1,20 +1,15 @@
-import {
-  Keyboard,
-  BookOpen,
-  ChartSpline,
-  Waves,
-  Bot,
-  Landmark,
-  Gamepad2,
-  Trophy,
-} from "lucide-react";
-import { demoMentors } from "./demos";
-import { briefs } from "./ProjectEntry";
+import type { Competition } from "../module_bindings/types";
+import { useMember, type Live } from "../lib/live";
+import { isSample } from "../lib/people";
+import { Avatar } from "../ui/Avatar";
+import { PersonLink } from "../ui/PersonLink";
+import { briefs } from "./briefs";
+import { PrizeList } from "./CompetitionPrizes";
 
+/** Longer briefs for the sample challenges. The rest of each challenge is a row on the server. */
 export const guides = {
   "demo-1": {
-    icon: Keyboard,
-    color: "#463bb3",
+    title: "Accessible Checkout Challenge",
     team: 3,
     judges: [1, 11, 8],
     session: "Checkout accessibility audit",
@@ -43,8 +38,7 @@ export const guides = {
     ],
   },
   "demo-2": {
-    icon: BookOpen,
-    color: "#a03e52",
+    title: "Community Brand Brief",
     team: 2,
     judges: [2, 17, 19],
     session: "In-person studio critique",
@@ -73,8 +67,7 @@ export const guides = {
     ],
   },
   "demo-3": {
-    icon: ChartSpline,
-    color: "#1656a1",
+    title: "Data Story Challenge",
     team: 3,
     judges: [3, 10, 13],
     session: "Data storytelling mentorship",
@@ -103,8 +96,7 @@ export const guides = {
     ],
   },
   "demo-4": {
-    icon: Waves,
-    color: "#086d72",
+    title: "Watershed Mapping Challenge",
     team: 4,
     judges: [4, 17, 3],
     session: "Field mapping session",
@@ -133,8 +125,7 @@ export const guides = {
     ],
   },
   "demo-5": {
-    icon: Bot,
-    color: "#98451b",
+    title: "Assistive Robotics Sprint",
     team: 4,
     judges: [5, 15, 11],
     session: "Robotics lab visit",
@@ -163,8 +154,7 @@ export const guides = {
     ],
   },
   "demo-6": {
-    icon: Landmark,
-    color: "#60518d",
+    title: "Policy Memo Challenge",
     team: 2,
     judges: [6, 10, 13],
     session: "Policy mentorship",
@@ -193,8 +183,7 @@ export const guides = {
     ],
   },
   "demo-7": {
-    icon: Gamepad2,
-    color: "#83408a",
+    title: "One-Level Game Jam",
     team: 4,
     judges: [7, 1, 11],
     session: "Guided playtest",
@@ -223,12 +212,36 @@ export const guides = {
     ],
   },
 };
-export function guideFor(key: string) {
-  return guides[key as keyof typeof guides];
+export type GuideKey = keyof typeof guides;
+
+/** The longer brief for a competition, when it is one of the sample challenges. */
+export function guideFor(contest: Competition, live: Live) {
+  if (!isSample(live.profileOf(contest.hostId))) return undefined;
+  const keys = Object.keys(guides) as GuideKey[];
+  const key = keys.find((k) => guides[k].title === contest.title);
+  return (
+    key && {
+      ...guides[key],
+      cover: "/challenges/" + key + ".svg",
+      brief: { ...briefs[key], extra: guides[key].extra },
+    }
+  );
 }
-export function Guide({ id }: { id: string }) {
-  const g = guideFor(id),
-    brief = briefs[id];
+
+export function Guide({
+  guide: g,
+  contest,
+}: {
+  guide: NonNullable<ReturnType<typeof guideFor>>;
+  contest: Competition;
+}) {
+  const live = useMember();
+  const judges = [
+    contest.hostId,
+    ...live.judges
+      .filter((j) => j.competitionId === contest.id)
+      .map((j) => j.judgeId),
+  ];
   return (
     <div className="guide">
       <h2 id="overview">Overview</h2>
@@ -245,12 +258,12 @@ export function Guide({ id }: { id: string }) {
       </ol>
       <h2 id="requirements">What to submit</h2>
       <ul>
-        <li>{brief.deliverable} (HTTPS link)</li>
+        <li>{g.brief.deliverable} (HTTPS link)</li>
         <li>{g.extra} (HTTPS link)</li>
         <li>Project title, short summary and answers to these questions</li>
       </ul>
       <blockquote>
-        {brief.questions.map((t) => (
+        {g.brief.questions.map((t) => (
           <p key={t}>{t}</p>
         ))}
       </blockquote>
@@ -267,41 +280,29 @@ export function Guide({ id }: { id: string }) {
         </p>
       </details>
       <h2 id="awards">Mentorship awards</h2>
-      <p>Sample experiences for this demo. No meetings are booked.</p>
-      <div className="award-podium">
-        {g.awards.map((a, i) => (
-          <div className="award" key={a}>
-            <span className="award-medal">
-              <Trophy size={21} aria-hidden="true" />
-            </span>
-            <div>
-              <b>{["First", "Second", "Third"][i]} place</b>
-              <small>{a}</small>
-            </div>
-          </div>
-        ))}
-      </div>
+      <p>Sample experiences from a fictional host. No meetings are booked.</p>
+      <PrizeList prizes={g.awards} />
       <h2 id="judges">Judges</h2>
       <div className="jury">
-        {g.judges.map((n) => {
-          const p = demoMentors["demo-" + n];
-          return (
-            <a key={n} href={"/centers/mentorship?sample=demo-" + n}>
-              <img src={p.photo} alt="" />
-              <div>
-                {p.name}
-                <small>{p.field}</small>
-              </div>
-            </a>
-          );
-        })}
+        {judges.map((id) => (
+          <PersonLink key={String(id)} id={id}>
+            <Avatar
+              name={live.nameOf(id)}
+              photo={live.profileOf(id)?.photoUrl}
+            />
+            <div>
+              {live.nameOf(id)}
+              <small>{live.profileOf(id)?.field}</small>
+            </div>
+          </PersonLink>
+        ))}
       </div>
       <h2>Judging criteria</h2>
-      {brief.criteria.map((c, i) => (
+      {g.brief.criteria.map((c, i) => (
         <div key={c}>
           <div className="rubric">
             <b>{c}</b>
-            <strong>{brief.weights?.[i]}%</strong>
+            <strong>{g.brief.weights?.[i]}%</strong>
           </div>
           <p>{g.checks[i]}</p>
         </div>

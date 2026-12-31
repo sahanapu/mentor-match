@@ -5,7 +5,6 @@ import { go } from "../lib/query";
 import {
   facets,
   fits,
-  metrics,
   search,
   sorted,
   type Filters,
@@ -93,11 +92,9 @@ export function usePeople(
         value={sort}
         onChange={(e) => setSort(e.target.value)}
       >
-        {["Best match", ...metrics, "Name", ...(rated ? ["Rating"] : [])].map(
-          (name) => (
-            <option key={name}>{name}</option>
-          ),
-        )}
+        {["Best match", "Name", ...(rated ? ["Rating"] : [])].map((name) => (
+          <option key={name}>{name}</option>
+        ))}
       </select>
       {open && (
         <Modal close={() => setOpen(false)}>

@@ -10,8 +10,13 @@ import {
   type Infer as __Infer,
 } from "spacetimedb";
 
+import {
+  ProjectInput,
+} from "./types";
+
 export default {
   competitionId: __t.u64(),
-  link: __t.string(),
-  summary: __t.string(),
+  get input() {
+    return ProjectInput;
+  },
 };

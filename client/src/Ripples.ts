@@ -84,14 +84,19 @@ export function ripples(
   scene.add(quad);
   const size = new T.Vector2();
   let frame = 0,
-    last = 0;
+    last = 0,
+    before = 0,
+    slow = 0; // Milliseconds of slow frames in a row.
   function animate(now: number) {
+    if (before) slow = now - before > 100 ? slow + now - before : 0;
+    before = now;
     if (now - last >= 1000 / 30 - 1) {
       material.uniforms.seconds.value = now * 0.001;
       renderer.render(scene, camera);
       last = now;
     }
-    frame = requestAnimationFrame(animate);
+    // A computer that can't keep up gets still water, so buttons still answer quickly.
+    if (slow < 1500) frame = requestAnimationFrame(animate);
   }
   function stop() {
     cancelAnimationFrame(frame);
@@ -112,6 +117,7 @@ export function ripples(
     }
     renderer.copyFramebufferToTexture(texture.value);
     last = -Infinity;
+    before = 0;
     animate(now);
   }
   return {

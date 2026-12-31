@@ -4,7 +4,7 @@ import { useReducer } from "spacetimedb/react";
 import { reducers } from "../module_bindings";
 import { useAction } from "../lib/action";
 import { useMember, useNow } from "../lib/live";
-import { markSeen } from "../lib/seen";
+import { seenAt } from "../lib/chats";
 import { ms, showSoon } from "../lib/time";
 import { Problem } from "./Problem";
 import { Report } from "./Report";
@@ -19,7 +19,9 @@ export function Thread({
   /** The mentorship ended: old messages stay, new ones can't be sent. */
   closed?: boolean;
 }) {
-  const { me, messages, nameOf } = useMember();
+  const live = useMember();
+  const { me, messages, nameOf } = live;
+  const markSeen = useReducer(reducers.markChatSeen);
   const now = useNow();
   const direct = useReducer(reducers.sendDirect);
   const send = useReducer(reducers.sendMessage);
@@ -31,8 +33,13 @@ export function Thread({
     .sort((a, b) => ms(a.sentAt) - ms(b.sentAt) || Number(a.id - b.id));
   const last = chat.at(-1);
   const lastAt = last ? ms(last.sentAt) : 0;
+  const unread =
+    !!last && last.senderId !== me.id && lastAt > seenAt(live, requestId);
   useEffect(() => {
-    markSeen(requestId, lastAt);
+    // If this fails, the dot stays and the next message tries again.
+    if (unread) markSeen({ chatId: requestId }).catch(() => {});
+  }, [unread, lastAt, requestId, markSeen]);
+  useEffect(() => {
     list.current?.scrollTo({ top: list.current.scrollHeight });
   }, [requestId, lastAt]);
   return (
@@ -57,11 +64,11 @@ export function Thread({
           );
         })}
       </div>
-      {!closed && me.role.tag === "Student" && (
+      {!closed && !chat.length && me.role.tag === "Student" && (
         <button
-          className="textLink"
+          className="quiet"
           type="button"
-          style={{ alignSelf: "flex-start", margin: "8px 12px" }}
+          style={{ alignSelf: "flex-start", margin: "8px 16px" }}
           onClick={() => {
             const input = composer.current;
             if (!input) return;
@@ -75,7 +82,7 @@ export function Thread({
             input.focus();
           }}
         >
-          Draft a résumé review request
+          Ask for a résumé review
         </button>
       )}
       {!closed && (

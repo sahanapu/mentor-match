@@ -135,7 +135,7 @@ export function SlotEditor({ showPlan = true }: { showPlan?: boolean }) {
             <p aria-live="polite">
               {valid
                 ? showTime(fromInput(time)) +
-                  " – " +
+                  " to " +
                   showClock(
                     Timestamp.fromDate(
                       new Date(+new Date(time) + length * MINUTE),

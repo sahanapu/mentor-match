@@ -1,4 +1,49 @@
-import { demoMentors } from "./demos";
+/**
+ * Fictional people, challenges and discussions for `npm run seed:demo`. They become normal rows,
+ * so a student can really message them and someone can log in as them to answer.
+ * None of this ships in the site. The portraits are stock photos.
+ */
+import { demoMentors, emailFor } from "./demoMentors";
+
+/** Title and brief, in the same order as the first seven mentors. */
+const challenges = [
+  [
+    "Accessible Checkout Challenge",
+    "Prototype a checkout flow that works with a keyboard and screen reader.",
+  ],
+  [
+    "Community Brand Brief",
+    "Design a visual identity for a fictional neighborhood library.",
+  ],
+  [
+    "Data Story Challenge",
+    "Use a public dataset to tell a story with three clear charts.",
+  ],
+  [
+    "Watershed Mapping Challenge",
+    "Map a local watershed and explain one way to monitor water quality.",
+  ],
+  [
+    "Assistive Robotics Sprint",
+    "Sketch and prototype a device that makes a daily task easier.",
+  ],
+  [
+    "Policy Memo Challenge",
+    "Write a two-page policy memo about an issue in your community.",
+  ],
+  [
+    "One-Level Game Jam",
+    "Build a playable level that teaches one mechanic without a tutorial.",
+  ],
+] as const;
+
+export const demoChallenges = challenges.map(([title, prompt], index) => ({
+  key: "demo-" + (index + 1),
+  title,
+  prompt,
+  field: demoMentors[index].field,
+  category: [0, 4, 6].includes(index) ? "Hackathon" : "Challenge",
+}));
 
 const students = [
   ["Mina Patel", "High school junior"],
@@ -13,17 +58,18 @@ const students = [
   ["Ella Green", "College sophomore"],
 ] as const;
 
-export function sampleAuthor(index: number) {
-  if (index >= 0)
-    return { name: students[index][0], role: students[index][1], photo: "" };
-  const mentor = demoMentors["demo-" + Math.abs(index)];
-  return {
-    name: mentor.name,
-    role: "Mentor · " + mentor.field,
-    photo: mentor.photo,
-  };
-}
+export const demoStudents = students.map(([name, year]) => ({
+  name,
+  year,
+  email: emailFor(name),
+  level: {
+    tag: year.startsWith("High")
+      ? ("HighSchool" as const)
+      : ("College" as const),
+  },
+}));
 
+/** Field, title, question, then replies. A reply names a student from 0, or mentor 1 as -1. */
 type Conversation = [string, string, string, ...[number, string][]];
 const topics: Conversation[] = [
   [
@@ -83,7 +129,7 @@ const topics: Conversation[] = [
     "Our field class has one afternoon to map litter along the creek. How do we make sure the four teams count things the same way?",
     [
       -4,
-      "Walk the first ten metres together and compare notes. Decide how to count fragments before splitting up.",
+      "Walk the first ten meters together and compare notes. Decide how to count fragments before splitting up.",
     ],
     [
       8,
@@ -97,7 +143,7 @@ const topics: Conversation[] = [
   [
     "Robotics",
     "Our robot keeps drifting left on the gym floor",
-    "The wheels spin at the same speed on the bench. On the floor it veers left after about two metres. Does anyone have a quick diagnostic?",
+    "The wheels spin at the same speed on the bench. On the floor it veers left after about two meters. Does anyone have a quick diagnostic?",
     [
       -5,
       "Swap the wheels and repeat the run. If the drift switches sides, check wheel diameter and grip.",
@@ -178,16 +224,49 @@ const topics: Conversation[] = [
   ],
 ];
 
-export const examples = topics.map(
-  ([field, title, body, ...answers], index) => ({
-    key: String(index + 1),
-    field,
-    title,
-    body,
-    author: sampleAuthor(index),
-    replies: answers.map(([who, body]) => ({
-      author: sampleAuthor(who),
-      body,
-    })),
-  }),
-);
+const nameOf = (who: number) =>
+  who < 0 ? demoMentors[-who - 1].name : students[who][0];
+
+export const demoPosts = topics.map(([field, title, body, ...answers], i) => ({
+  author: students[i][0] as string,
+  field,
+  title,
+  body,
+  replies: answers.map(([who, text], at) => ({
+    author: nameOf(who) as string,
+    // Someone answering in their own discussion replies to whoever wrote before them.
+    body: who === i && at > 0 ? `@${nameOf(answers[at - 1][0])} ${text}` : text,
+  })),
+}));
+
+/** Conversations for the sample student. A student always writes first. */
+export const demoChats: [mentor: string, ...lines: string[]][] = [
+  [
+    "Nina Brooks",
+    "Hi Nina! I’m picking projects for my portfolio and could use a second opinion.",
+    "How’s the portfolio coming along?",
+    "I’ve narrowed it down to two projects. Should I include the early sketches?",
+    "Yes, especially the checkout flow. Show me what changed after your first usability test.",
+  ],
+  [
+    "Asha Chen",
+    "Hi Asha! I’m charting a school survey and I’m not sure about the outliers.",
+    "Did you finish cleaning the survey data?",
+    "Yes! There are a few outliers in the last group.",
+    "Keep them in for now. Bring both charts so we can compare the scales.",
+  ],
+  [
+    "Leila Flores",
+    "Hi Leila! I’m planning my first user interviews.",
+    "Have you drafted the interview guide?",
+    "I have six questions so far.",
+    "Let’s start with the last time someone used the product. That usually gets a good story.",
+  ],
+];
+
+/** Meetings the sample student asks for. The mentor says yes to all but the last. */
+export const demoMeetings = [
+  ["Leila Flores", "User interviews"],
+  ["Noah Ellis", "Testing my first API"],
+  ["Zoe Kim", "CAD model review"],
+] as const;

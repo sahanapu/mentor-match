@@ -6,7 +6,13 @@ import { contactEmail, credits } from "../lib/credits";
 import { places } from "../places";
 import { Frame } from "../ui/Frame";
 
-export function Page({ title, children }: { title: string; children: ReactNode }) {
+export function Page({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
   useEffect(() => {
     document.title = title + " · Atria";
   }, [title]);
@@ -30,8 +36,8 @@ export function About() {
           Each building on the campus does one job.
         </p>
         <p>
-          <b>{places[0]}</b> ranks mentors by shared interests, skills,
-          availability and format, and shows why each one fits.
+          <b>{places[0]}</b> ranks mentors by how much their skills, interests
+          and job have in common with your profile, and lists what you share.
         </p>
         <p>
           <b>{places[1]}</b> has challenges and externships. Mentors can give

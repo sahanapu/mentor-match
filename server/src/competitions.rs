@@ -135,7 +135,7 @@ pub fn create_judged_competition(
 }
 
 /// Load a competition students can still enter.
-fn open_competition(ctx: &ReducerContext, id: u64) -> Result<Competition, String> {
+pub fn open_competition(ctx: &ReducerContext, id: u64) -> Result<Competition, String> {
     let competition = ctx
         .db
         .competition()
@@ -146,57 +146,6 @@ fn open_competition(ctx: &ReducerContext, id: u64) -> Result<Competition, String
         return Err("This competition is closed.".into());
     }
     Ok(competition)
-}
-
-/// The caller's entry in a competition, if they registered.
-fn entry_of(ctx: &ReducerContext, competition_id: u64, student_id: u64) -> Option<Submission> {
-    let entries = ctx.db.submission().competition_id().filter(competition_id);
-    entries
-        .into_iter()
-        .find(|entry| entry.student_id == student_id)
-}
-
-/// Sign up for a competition before the deadline.
-#[spacetimedb::reducer]
-pub fn register_entry(ctx: &ReducerContext, competition_id: u64) -> Result<(), String> {
-    let me = require_ready(ctx, &[Role::Student])?;
-    open_competition(ctx, competition_id)?;
-    if entry_of(ctx, competition_id, me.id).is_some() {
-        return Err("You already registered.".into());
-    }
-    ctx.db.submission().insert(Submission {
-        id: 0,
-        competition_id,
-        student_id: me.id,
-        link: None,
-        summary: String::new(),
-        score: None,
-        feedback: String::new(),
-        selected: false,
-        placement: None,
-        created_at: ctx.timestamp,
-    });
-    Ok(())
-}
-
-/// Hand in a project. One entry per student, and it can't be changed after.
-#[spacetimedb::reducer]
-pub fn submit_entry(
-    ctx: &ReducerContext,
-    competition_id: u64,
-    link: String,
-    summary: String,
-) -> Result<(), String> {
-    let me = require_role(ctx, &[Role::Student])?;
-    open_competition(ctx, competition_id)?;
-    let mut entry = entry_of(ctx, competition_id, me.id).ok_or("Register first.")?;
-    if entry.link.is_some() {
-        return Err("You already submitted a project.".into());
-    }
-    entry.link = Some(check::https_link("Project link", &link)?);
-    entry.summary = check::text("Description", &summary, 10, 1_000)?;
-    ctx.db.submission().id().update(entry);
-    Ok(())
 }
 
 /// Load an entry and its competition, and check that the caller hosts it.

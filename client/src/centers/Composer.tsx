@@ -98,7 +98,7 @@ export function Composer({ person }: { person: Person }) {
           </button>
         </footer>
         <small>
-          Allow 1–2 days for Atria to review and send your email. To send it
+          Allow 1 to 2 days for Atria to review and send your email. To send it
           yourself, save it to Outbox.
         </small>
       </form>
@@ -182,7 +182,7 @@ export function Mailbox({
           >
             <b>{d.name}</b>
             <span>
-              <strong>{d.subject}</strong> — {d.body.replace(/\s+/g, " ")}
+              <strong>{d.subject}</strong> {d.body.replace(/\s+/g, " ")}
             </span>
             <small>{d.status}</small>
             <time>{showDay(d.createdAt)}</time>
@@ -270,7 +270,8 @@ export function Mailbox({
       ) : d.review && !d.review.sent ? (
         <>
           <p>
-            Allow 1–2 days for review. To send it yourself, move it to Outbox.
+            Allow 1 to 2 days for review. To send it yourself, move it to
+            Outbox.
           </p>
           <button
             disabled={busy}
@@ -296,7 +297,7 @@ export function Mailbox({
               )
             }
           >
-            Open in my email ↗
+            Open in my email
           </button>
         )
       )}

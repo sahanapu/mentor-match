@@ -1,7 +1,6 @@
 /** Book one of the mentor's open times. Mentors also open their times here. */
 import { useState } from "react";
 import { useReducer } from "spacetimedb/react";
-import { SlotEditor } from "../account/SlotEditor";
 import { reducers } from "../module_bindings";
 import type { SessionMode } from "../module_bindings/types";
 import { useAction } from "../lib/action";
@@ -35,7 +34,7 @@ export function Schedule({
 
   const form = request ? (
     <form
-      className="pane glass"
+      className="pane"
       onSubmit={(e) => {
         e.preventDefault();
         const form = new FormData(e.currentTarget);
@@ -106,7 +105,13 @@ export function Schedule({
         {!slots.length && (
           <p>
             {mentor ? (
-              "Add an open time first."
+              <>
+                You have no open times.{" "}
+                <a className="textLink" href="/dashboard?tab=availability">
+                  Set your hours
+                </a>{" "}
+                first.
+              </>
             ) : (
               <>
                 {live.nameOf(request.mentorId)} has no open times right now.{" "}
@@ -129,7 +134,7 @@ export function Schedule({
       </button>
     </form>
   ) : (
-    <div className="pane glass">
+    <div className="pane">
       <h2>No mentorships yet</h2>
       <p>
         {mentor
@@ -141,14 +146,5 @@ export function Schedule({
       </a>
     </div>
   );
-  if (!mentor) return <div className="narrow">{form}</div>;
-  return (
-    <div className="split">
-      <div className="pane glass">
-        <h2>Your open times</h2>
-        <SlotEditor />
-      </div>
-      {form}
-    </div>
-  );
+  return <div className="narrow">{form}</div>;
 }

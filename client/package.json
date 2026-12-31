@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "seed": "node scripts/seed.mjs",
+    "seed:demo": "node scripts/seed.mjs demo",
     "gen": "spacetime generate --yes --no-config --lang typescript --out-dir src/module_bindings --module-path ../server"
   },
   "dependencies": {

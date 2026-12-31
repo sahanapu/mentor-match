@@ -243,16 +243,16 @@ RPC over the SpacetimeDB WebSocket. **Reducers** are transactional writes (all o
 | `my_account`, `my_requests`, `my_bookings`, `my_messages`, `my_drafts`, `visible_reviews`, `visible_profile_details`, `my_submissions`, `host_submissions`, `my_applications`, `company_applications`, `quiz_prompts`, `my_quiz_attempts`, `mentor_recommendations` | views | - | caller-scoped | Filter by `ctx.sender()` |
 | `admin_users`, `admin_flags`, `admin_audit`, `admin_reports` | views | - | Admin | Reports: signups per week by role, requests sent/accepted, sessions completed, average rating, open flags |
 
-**`mentor_recommendations` scoring** (explainable for judges, code in `server/src/matching.rs`): four scores from 0 to 100, each "what share of their words are also in yours", matching the four numbers on Mustafa's mentor cards. The total is their average.
+**`mentor_recommendations` scoring** (explainable for judges, code in `server/src/matching.rs`): four scores from 0 to 100, each "what share of their words are also in yours". The total averages only the scores with information on both sides, so leaving out a résumé or a career goal doesn't lower it.
 
 | Score | The mentor's words | The student's words |
 |---|---|---|
 | Résumé | skills | résumé |
-| Expertise | field and skills | skills and interests |
-| Topic | interests | interests |
+| Expertise | field and skills | field, skills and interests |
+| Topic | mentoring topics (their field if they have none) | interests and project |
 | Career | job title | career goals |
 
-A `reason` line names the strongest thing they share. Mentors who aren't accepting or are full are marked, not hidden.
+Professors list whole research areas, so theirs weighs the closest area with how many areas fit. A `reasons` list names what the two have in common, strongest first, and is empty when nothing matches. Mentors who aren't accepting or are full are marked, not hidden.
 
 **Vercel function `POST /api/draft-request`**
 ```

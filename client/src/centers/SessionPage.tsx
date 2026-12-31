@@ -103,7 +103,7 @@ export function SessionPage({
                     location.origin + sessionPage(b.id),
                   )}
                 >
-                  Add to Google Calendar ↗
+                  Add to Google Calendar
                 </a>
                 <button
                   onClick={() =>

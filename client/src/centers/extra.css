@@ -174,7 +174,7 @@
     color: var(--accent);
   }
   .lesson[aria-current="page"] {
-    background: #eef2f6;
+    background: var(--paper);
     font-weight: 620;
   }
   h3 {
@@ -192,30 +192,6 @@
   legend {
     font-weight: 620;
     margin-bottom: 8px;
-  }
-  .stage {
-    position: relative;
-    min-height: 220px;
-    justify-content: center;
-  }
-  .stage video {
-    width: 100%;
-    border-radius: 12px;
-    background: black;
-  }
-  .stage .self {
-    position: absolute;
-    right: 14px;
-    bottom: 14px;
-    width: 28%;
-    border: 2px solid #ffffffb0;
-    transform: scaleX(-1);
-  }
-  .stage video[hidden] {
-    display: none;
-  }
-  .stage .initials {
-    color: #2b3f57;
   }
   .thread form.write input {
     width: auto;

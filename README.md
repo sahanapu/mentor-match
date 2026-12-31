@@ -43,7 +43,9 @@ npm install
 npm run dev
 ```
 
-You should see the campus with a "Join Atria" card. To fill your local database with sample people, competitions, externships and a workshop, run `npm run seed` in `client/`. It only works on a local server. It prints the password every sample account uses.
+You should see the campus with a "Join Atria" card. To fill your local database with sample people, competitions, externships and a workshop, run `npm run seed` in `client/`. It only works on a local server, on a database where `admin@atria.test` is the reserved admin (see "Server settings"). It prints the password every sample account uses.
+
+`npm run seed:demo` adds 20 fictional mentors, 7 challenges and 10 forum discussions. They are normal accounts and rows, always labeled as fictional, so you can log in as `nina@atria.test` and answer a student's message. For a database that isn't on your computer, set `ATRIA_ADMIN_EMAIL`, `ATRIA_ADMIN_PASSWORD` and a private `ATRIA_DEMO_PASSWORD` in your shell first, along with `VITE_STDB_HOST` and `VITE_STDB_DB`.
 
 After changing a table, or the arguments of a reducer, view or procedure, run `npm run gen` in `client/` and commit the result.
 
@@ -89,6 +91,7 @@ Both buttons stay hidden until their client ids are set. The ids are public, and
 |---|---|
 | `VITE_STDB_HOST`, `VITE_STDB_DB` | Which SpacetimeDB database the site and the AI draft use |
 | `VITE_GOOGLE_CLIENT_ID`, `VITE_APPLE_CLIENT_ID` | Show the Google and Apple buttons |
+| `VITE_REQUEST_DRAFTS` | Set it to `on` where `ANTHROPIC_API_KEY` is set. It shows the "Draft it with AI" button |
 | `VITE_BPA_CHAPTER`, `VITE_BPA_TEAM`, `VITE_BPA_SCHOOL`, `VITE_BPA_CITY`, `VITE_BPA_STATE` | The credits BPA requires on the live site. The About page says "Missing" for each one that isn't set |
 | `ANTHROPIC_API_KEY` | Secret. AI drafts of a request note |
 | `ALLOWED_ORIGIN` | The site's address, such as `https://example.org`. Only pages from there can ask for a draft |

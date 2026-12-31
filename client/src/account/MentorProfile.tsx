@@ -107,13 +107,6 @@ function Editor({
   return (
     <div className="mentor-editor mentor-setup">
       <aside className="profile-proof">
-        <div className="proof-cover">
-          <iframe
-            title="Atria"
-            tabIndex={-1}
-            src="/iridescent-ribbon/index.html?layout=profile"
-          />
-        </div>
         <div className="proof-body">
           <div className="proof-photo">
             <MentorPortrait photo={profile.photoUrl} name={draft.displayName} />
@@ -251,7 +244,9 @@ function Editor({
                       maxLength={100}
                       pattern="[^·\|]*"
                       title="Use plain text without · or |"
-                      placeholder={key === "dates" ? "2022–present" : undefined}
+                      placeholder={
+                        key === "dates" ? "2022 to present" : undefined
+                      }
                       onChange={(e) => updateJob(i, { [key]: e.target.value })}
                     />
                   </label>

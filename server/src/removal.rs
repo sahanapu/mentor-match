@@ -4,13 +4,15 @@ use crate::admin::{audit, content_of, resolve_flags, TargetKind};
 use crate::auth::{end_sessions, password_matches, require_role, require_user, user_account};
 use crate::booking::{availability_slot, booking, free_slot, mentor_settings, weekly_hours};
 use crate::calls::call_signal;
-use crate::chat::message;
+use crate::chat::{chat_seen, message};
 use crate::competitions::{competition, competition_judge, submission};
 use crate::curriculum::{badge, quiz_attempt, quiz_question, track, track_module};
 use crate::directory::mentor_invite;
 use crate::drafts::draft_use;
+use crate::entries::{remove_entry, saved_competition};
 use crate::externships::{application, externship};
-use crate::forum::{forum_post, forum_reply, remove_post};
+use crate::filters::saved_filter;
+use crate::forum::{forum_post, forum_reply, remove_post, remove_reply, reply_like};
 use crate::notify::email_sent;
 use crate::outreach::{
     mail_decision, outreach_draft, outreach_review, professor, saved_person, PersonKind,
@@ -18,6 +20,7 @@ use crate::outreach::{
 use crate::profiles::{
     mentor_logo, mentor_portfolio, profile, profile_detail, remove_tags, resume,
 };
+use crate::progress::progress_mark;
 use crate::providers::provider_login;
 use crate::recovery::password_reset;
 use crate::requests::mentor_request;
@@ -50,15 +53,11 @@ pub fn admin_delete_content(
                 update_rating(ctx, user_id);
             }
         }
-        TargetKind::Submission => {
-            ctx.db.submission().id().delete(target_id);
-        }
+        TargetKind::Submission => remove_entry(ctx, target_id),
         TargetKind::Competition => remove_competition(ctx, target_id),
         TargetKind::Externship => remove_externship(ctx, target_id),
         TargetKind::Post => remove_post(ctx, target_id),
-        TargetKind::Reply => {
-            ctx.db.forum_reply().id().delete(target_id);
-        }
+        TargetKind::Reply => remove_reply(ctx, target_id),
         TargetKind::Professor => {
             ctx.db.professor().id().delete(target_id);
             forget_saved(ctx, PersonKind::Professor, target_id);
@@ -158,7 +157,11 @@ fn remove_person(ctx: &ReducerContext, user_id: u64) {
     for contest in hosted.collect::<Vec<_>>() {
         remove_competition(ctx, contest.id);
     }
-    ctx.db.submission().student_id().delete(user_id);
+    let entries = ctx.db.submission().student_id().filter(user_id);
+    for entry in entries.collect::<Vec<_>>() {
+        remove_entry(ctx, entry.id);
+    }
+    ctx.db.saved_competition().user_id().delete(user_id);
     let offered = ctx.db.externship().company_id().filter(user_id);
     for post in offered.collect::<Vec<_>>() {
         remove_externship(ctx, post.id);
@@ -171,7 +174,13 @@ fn remove_person(ctx: &ReducerContext, user_id: u64) {
     for post in posts.collect::<Vec<_>>() {
         remove_post(ctx, post.id);
     }
-    ctx.db.forum_reply().author_id().delete(user_id);
+    let replies = ctx.db.forum_reply().author_id().filter(user_id);
+    for reply in replies.collect::<Vec<_>>() {
+        remove_reply(ctx, reply.id);
+    }
+    ctx.db.reply_like().user_id().delete(user_id);
+    ctx.db.progress_mark().user_id().delete(user_id);
+    ctx.db.saved_filter().user_id().delete(user_id);
     ctx.db.mail_decision().student_id().delete(user_id);
     ctx.db.outreach_review().student_id().delete(user_id);
     ctx.db.outreach_draft().student_id().delete(user_id);
@@ -232,11 +241,16 @@ fn remove_mentorship(ctx: &ReducerContext, request_id: u64) {
         ctx.db.booking().id().delete(session.id);
     }
     ctx.db.message().request_id().delete(request_id);
+    ctx.db.chat_seen().chat_id().delete(request_id);
     ctx.db.mentor_request().id().delete(request_id);
 }
 
 fn remove_competition(ctx: &ReducerContext, id: u64) {
-    ctx.db.submission().competition_id().delete(id);
+    let entries = ctx.db.submission().competition_id().filter(id);
+    for entry in entries.collect::<Vec<_>>() {
+        remove_entry(ctx, entry.id);
+    }
+    ctx.db.saved_competition().competition_id().delete(id);
     ctx.db.competition_judge().competition_id().delete(id);
     ctx.db.competition().id().delete(id);
 }

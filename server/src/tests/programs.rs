@@ -3,12 +3,13 @@
 use super::*;
 use crate::competitions::*;
 use crate::curriculum::*;
+use crate::entries::*;
 use crate::externships::*;
 use crate::forum::{create_post, create_reply, delete_post, posts, replies};
 use crate::outreach::{delete_draft, my_drafts, my_saved, save_draft, set_saved, PersonKind};
 use crate::requests::RequestStatus;
 
-fn challenge(world: &World, spots: u8) -> CompetitionInput {
+pub fn challenge(deadline: Timestamp, spots: u8) -> CompetitionInput {
     CompetitionInput {
         title: "Robot Arm Challenge".into(),
         category: "Hackathon".into(),
@@ -19,7 +20,20 @@ fn challenge(world: &World, spots: u8) -> CompetitionInput {
         prize_kind: PrizeKind::Mentorship,
         prize_text: "Three months of mentorship".into(),
         spots,
-        deadline: world.later(24 * HOUR),
+        deadline,
+    }
+}
+
+pub fn project(link: &str) -> ProjectInput {
+    ProjectInput {
+        title: "Cup picker".into(),
+        link: link.into(),
+        summary: "My robot arm picks up a cup.".into(),
+        evidence: String::new(),
+        answers: vec![EntryAnswer {
+            question: "What broke first?".into(),
+            answer: "The wrist motor.".into(),
+        }],
     }
 }
 
@@ -29,12 +43,7 @@ fn enter(world: &World, name: &str, competition: u64) {
         .unwrap();
     world
         .run(name, |ctx| {
-            submit_entry(
-                ctx,
-                competition,
-                "https://example.com/a".into(),
-                "My robot arm".into(),
-            )
+            submit_entry(ctx, competition, project("https://example.com/a"))
         })
         .unwrap();
 }
@@ -46,7 +55,7 @@ fn hosted(world: &World, spots: u8) -> u64 {
     world.join("ben", Role::Student);
     world
         .run("max", |ctx| {
-            create_competition(ctx, challenge(world, spots))
+            create_competition(ctx, challenge(world.later(24 * HOUR), spots))
         })
         .unwrap();
     let id = world.see("max", |ctx| {
@@ -75,11 +84,7 @@ fn entries_need_a_safe_link_and_an_open_competition() {
     let world = World::new();
     let id = hosted(&world, 1);
     world.join("cam", Role::Student);
-    let submit = |link: &str| {
-        world.run("cam", |ctx| {
-            submit_entry(ctx, id, link.into(), "My robot arm".into())
-        })
-    };
+    let submit = |link: &str| world.run("cam", |ctx| submit_entry(ctx, id, project(link)));
     assert_eq!(
         submit("https://example.com").unwrap_err(),
         "Register first."
@@ -157,7 +162,7 @@ fn a_company_cannot_offer_mentorship_spots() {
     world.join("acme", Role::Company);
     let make = |spots: u8| {
         world.run("acme", |ctx| {
-            create_competition(ctx, challenge(&world, spots))
+            create_competition(ctx, challenge(world.later(24 * HOUR), spots))
         })
     };
     assert!(make(1).is_err());
@@ -345,7 +350,7 @@ fn only_the_author_can_delete_a_discussion() {
 fn mentor_content_is_moderated_before_publication() {
     let world = World::new();
     let id = hosted(&world, 1);
-    let mut input = challenge(&world, 1);
+    let mut input = challenge(world.later(24 * HOUR), 1);
     input.judging = "sh1t".into();
     let blocked = |result: Result<(), String>| assert!(result.unwrap_err().contains("profanity"));
     blocked(world.run("max", |ctx| create_competition(ctx, input)));
@@ -397,7 +402,7 @@ fn assigned_judge_can_score_but_cannot_close_or_invite() {
 }
 
 #[test]
-fn private_direct_chat_and_shared_starter_replies() {
+fn direct_chats_are_private_and_moderated() {
     use crate::chat::{my_messages, send_direct};
     let world = World::new();
     let mentor = world.join("max", Role::Mentor);
@@ -415,10 +420,123 @@ fn private_direct_chat_and_shared_starter_replies() {
     assert_eq!(world.see("ana", my_messages).len(), 2);
     assert_eq!(world.see("max", my_messages).len(), 2);
     assert!(world.see("ben", my_messages).is_empty());
+}
+
+#[test]
+fn reading_a_chat_is_remembered_for_that_person_only() {
+    use crate::chat::{mark_chat_seen, my_chats_seen, my_messages, send_direct};
+    let world = World::new();
+    let (request, mentor) = world.matched();
+    world.join("ben", Role::Student);
+    world
+        .run("ana", |ctx| send_direct(ctx, mentor, "Hi Max".into()))
+        .unwrap();
+    let direct = world.see("max", my_messages)[0].request_id;
+    for chat in [request, direct] {
+        assert!(world.run("ben", |ctx| mark_chat_seen(ctx, chat)).is_err());
+        world.run("max", |ctx| mark_chat_seen(ctx, chat)).unwrap();
+        world.wait(60);
+        world.run("max", |ctx| mark_chat_seen(ctx, chat)).unwrap();
+    }
+    assert!(world.run("max", |ctx| mark_chat_seen(ctx, 999)).is_err());
+    let seen = world.see("max", my_chats_seen);
+    assert_eq!(seen.len(), 2);
+    assert!(seen[0].seen_at > world.see("max", my_messages)[0].sent_at);
+    assert!(world.see("ana", my_chats_seen).is_empty());
+    assert!(world.see("stranger", my_chats_seen).is_empty());
+}
+
+#[test]
+fn a_draft_project_stays_private_until_it_is_handed_in() {
+    let world = World::new();
+    let id = hosted(&world, 1);
+    world.join("cam", Role::Student);
+    let save = |input: ProjectInput| world.run("cam", |ctx| save_entry_draft(ctx, id, input));
+    assert_eq!(save(project("")).unwrap_err(), "Register first.");
+    world.run("cam", |ctx| register_entry(ctx, id)).unwrap();
+    let mut half = project("");
+    half.title = String::new();
+    half.answers[0].answer = String::new();
+    save(half.clone()).unwrap();
+    save(half.clone()).unwrap();
+    assert_eq!(world.see("cam", entry_projects).len(), 1);
+    assert_eq!(world.see("max", entry_projects).len(), 2, "Ana's and Ben's");
+    assert_eq!(world.see("ana", entry_projects).len(), 1);
+
+    let submit = |input: ProjectInput| world.run("cam", |ctx| submit_entry(ctx, id, input));
+    half.link = "https://example.com/c".into();
+    assert_eq!(submit(half.clone()).unwrap_err(), "Title is required.");
+    half.title = "Cup picker".into();
+    assert_eq!(submit(half.clone()).unwrap_err(), "Answer every question.");
+    let mut bad = project("https://example.com/c");
+    bad.evidence = "javascript:alert(1)".into();
+    assert!(submit(bad).is_err());
+    submit(project("https://example.com/c")).unwrap();
+    assert_eq!(world.see("max", entry_projects).len(), 3);
+    assert!(save(project("")).is_err(), "It can't change after");
+    let entries = world.see("cam", my_submissions);
+    assert_eq!(
+        entries[0].summary,
+        "Cup picker\n\nMy robot arm picks up a cup."
+    );
+}
+
+#[test]
+fn likes_and_bookmarks_count_each_person_once() {
+    use crate::forum::{like_reply, reply_likes};
+    let world = World::new();
+    let id = hosted(&world, 1);
+    let text = "For a small robot arm.".to_string();
     world
         .run("ana", |ctx| {
-            create_reply(ctx, 9_000_000_000_000_001, "Try the first option".into())
+            create_post(ctx, "Engineering".into(), "Best motor?".into(), text)
         })
         .unwrap();
-    assert_eq!(world.see("ben", replies).len(), 1);
+    let post = world.see("ana", posts)[0].id;
+    world
+        .run("ben", |ctx| create_reply(ctx, post, "Try a servo.".into()))
+        .unwrap();
+    let reply = world.see("ana", replies)[0].id;
+    let like = |name: &str, on: bool| world.run(name, |ctx| like_reply(ctx, reply, on));
+    like("ana", true).unwrap();
+    like("ana", true).unwrap();
+    like("max", true).unwrap();
+    assert!(like("stranger", true).is_err());
+    let seen = |name: &str| {
+        let likes = world.see(name, reply_likes);
+        likes.first().map(|l| (l.count, l.mine))
+    };
+    assert_eq!(seen("ana"), Some((2, true)));
+    assert_eq!(seen("ben"), Some((2, false)));
+    assert_eq!(seen("stranger"), None);
+    like("ana", false).unwrap();
+    assert_eq!(seen("ana"), Some((1, false)));
+
+    let bookmark = |on: bool| world.run("ana", |ctx| save_competition(ctx, id, on));
+    bookmark(true).unwrap();
+    bookmark(true).unwrap();
+    assert_eq!(world.see("ana", my_saved_competitions).len(), 1);
+    assert!(world.see("ben", my_saved_competitions).is_empty());
+    bookmark(false).unwrap();
+    assert!(world.see("ana", my_saved_competitions).is_empty());
+    assert!(world
+        .run("ana", |ctx| save_competition(ctx, 999, true))
+        .is_err());
+}
+
+#[test]
+fn marks_are_private_and_never_double() {
+    use crate::progress::{add_marks, my_marks, MarkKind};
+    let world = World::new();
+    world.join("ana", Role::Student);
+    world.join("ben", Role::Student);
+    let add = |keys: &[&str]| {
+        let keys = keys.iter().map(|key| key.to_string()).collect();
+        world.run("ana", |ctx| add_marks(ctx, MarkKind::Objective, keys))
+    };
+    add(&["0-1", "0-1", "2-0"]).unwrap();
+    add(&["0-1"]).unwrap();
+    assert_eq!(world.see("ana", my_marks).len(), 2);
+    assert!(world.see("ben", my_marks).is_empty());
+    assert!(add(&[""]).is_err());
 }

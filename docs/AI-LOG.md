@@ -24,6 +24,9 @@ Citation format: "Prompt description" prompt. Tool, Version, Developer, Date, UR
 | 2026-12-25 | Claude Code (Claude Opus 5.6) | Anthropic | Finish sign-in | **AI-drafted code** on the same branch: log out other devices, show password, Google and Apple buttons with their logos, returning to the right page afterwards, and two account mix-ups fixed (`server/src/auth.rs`, `providers.rs`, `client/src/account/`, `client/src/lib/providers.ts`), with tests. Same rule as the rows above | _pending: Sriyan (server), Mustafa (client)_ |
 | 2026-12-25 | Claude Code (Claude Opus 5.6) | Anthropic | Keep going until everything in the PRD is built, then review it for mistakes | **AI-drafted code** on the same branch: admin reports with charts, adding and deleting people, editing workshops, deleting your own account, a credits line and contact section, a crash screen, a faster campus, security headers, and fixes for 19 problems that an AI code review found, such as guessable reset codes, dates that broke the page, and email flooding (`server/src/reports.rs`, `removal.rs`, `check.rs`, `notify.rs`, `client/src/admin/`, `client/src/ui/`, `vercel.json`), with tests and doc updates. Same rule as the rows above | _pending: Sriyan (server), Mustafa (client)_ |
 | 2026-12-29 | Claude Code (Claude Opus 5.6) | Anthropic | Test every feature as each role, fix the real bugs, compare the site with the BPA rubric and get it ready to go live | **AI-drafted code** on the branch `fix/bpa-walkthrough`: the fixes explained in "Fixes from Dec. 29" below, the privacy page (`client/src/pages/Privacy.tsx`), new tests for the text filter and the login redirect, and README updates. Same rule as the rows above | _pending: Sriyan (server), Mustafa (client)_ |
+| 2026-12-30 | Claude Code (Claude Opus 5.6) | Anthropic | Test every button as a student, mentor, company, admin and visitor, on a computer and a phone, and fix the ones that did nothing or opened the wrong page | **AI-drafted code**: the fixes explained in "Fixes from Dec. 30" below and one new test for mentor alerts. Tested on a separate practice copy with made-up accounts. Same rule as the rows above | _pending: Mustafa (client), Sriyan_ |
+| 2026-12-30 | Claude Code (Claude Opus 5.6) | Anthropic | Make all messages and every other feature work for real, with SpacetimeDB | **AI-drafted code**: everything that only lived in the browser moved to the database, as explained in "Browser data moved to the database" below (`server/src/chat.rs`, `forum.rs`, `entries.rs`, `filters.rs`, `progress.rs`, `client/src/centers/`, `client/src/lib/`, `client/scripts/`), with tests and doc updates. Same rule as the rows above | _pending: Sriyan (server), Mustafa (client)_ |
+| 2026-12-30 | Claude Code (Claude Opus 5.6) | Anthropic | Test every remaining feature on SpacetimeDB, simplify the cluttered pages, and rewrite parts of the site that looked or read as generic | **AI-drafted code and text**: honest match scores, simpler pages, one color palette, 20 rewritten fictional mentor profiles, and the fixes explained in "Simpler pages and honest scores" below. Same rule as the rows above | _pending: Mustafa (client and design), Sriyan (server)_ |
 
 MLA citations for the entries above:
 
@@ -39,6 +42,7 @@ MLA citations for the entries above:
 - "Finish sign-in, including Google and Apple" prompt. Claude Code, Claude Opus 5.6, Anthropic, 25 Dec. 2026, claude.com/claude-code.
 - "Find and close every remaining gap: admin tools, reports, account deletion, speed, accessibility and security" prompt. Claude Code, Claude Opus 5.6, Anthropic, 25 Dec. 2026, claude.com/claude-code.
 - "Test every feature of Atria, fix the bugs, add a privacy page and check the BPA requirements" prompt. Claude Code, Claude Opus 5.6, Anthropic, 29 Dec. 2026, claude.com/claude-code.
+- "Test every button in Atria as each role and fix the broken ones" prompt. Claude Code, Claude Opus 5.6, Anthropic, 30 Dec. 2026, claude.com/claude-code.
 - "Full-page sign-in and Google authentication" prompt. Codex, GPT-6, OpenAI, 27 Dec. 2026. Used for the campus session gate and login styling. Review pending.
 - "Restyle login using a reference and sourced photo" prompt. Codex, GPT-6, OpenAI, 27 Dec. 2026. Login layout and email preference. Review pending.
 - "Keep authentication card stable and defer password hints" prompt. Codex, GPT-6, OpenAI, 27 Dec. 2026. Form styling and validation. Review pending.
@@ -70,3 +74,35 @@ What was wrong, and why each fix works. Whoever presents that part of the site s
 - **Work history check** (`client/src/account/MentorProfile.tsx`). Browsers now need `|` escaped inside brackets in a pattern. Without that they ignored the whole check.
 - **Call sound** (`client/src/centers/Room.tsx`). Browsers can hold sound back until a person clicks. Only the "Turn on sound" button started it. Now any click or key press does.
 - **Lint error** (`server/src/competitions.rs`). `filter(..).next()` became `find(..)`, which does the same thing in one step.
+
+## Fixes from Dec. 30
+
+Every button was pressed as each kind of user. These are the ones that failed, and why each fix works.
+
+- **Opening a student as a mentor** (`client/src/account/MentorHome.tsx`). "Open" under My students and the back link used an address with only `with=` in it. The mentor screen picks its page from `tab`, found none and showed the overview. It now looks for `with` and `person` when the address names no tab.
+- **Mentorship requests page** (`client/src/account/MentorHome.tsx`). The alert for a new request linked to `tab=requests`, which mentors didn't have. It is now a hidden page with the same request list.
+- **Scoring a competition** (`client/src/account/MentorCompetitions.tsx`). "Manage competition" and "Judge submissions" kept the public page open, because the screen only checked the path. It now also checks that the address has no `tab`.
+- **See their profile** (`client/src/ui/PersonLink.tsx`). Names are plain text for mentors, and that rule also removed links with their own words. Those links are back.
+- **Mentor alerts** (`client/src/lib/notices.ts`). Some alerts sent mentors to student pages. Mentors now get links to their own dashboard, and the two alerts about finding mentors and challenges are only for other roles.
+- **My requests shortcut** (`client/src/campus/CenterPreview.tsx`). Companies and admins have no Requests tab, so the shortcut is hidden for them.
+- **Phone menu button** (`client/src/account/home.css`, `client/src/ui/activity.css`). The "My students" link wrapped under the menu button, and alerts covered that button for a few seconds. The link now sits beside it, and alerts open below it.
+
+## Browser data moved to the database
+
+Sample chats, meetings, challenge entries and forum posts used to exist only in the student's own browser, so nobody could answer them and they were gone on another device. Now each one is a row, and the files with sample data (`demos.ts`, `forumSamples.ts`, `demoExperience.ts`, `seen.ts`) are gone from the site.
+
+- **Messages** (`server/src/chat.rs`, `client/src/lib/chats.ts`, `client/src/centers/ConferenceMessages.tsx`). The inbox lists mentorship and direct chats together. `CHAT_SEEN` keeps when each person last opened a chat. A chat is unread when the other person wrote after that time.
+- **Mentor sidebar dots** (`client/src/account/MentorHome.tsx`). The sidebar was always given an empty list of counts, so mentors never saw that a message was waiting. It now counts unread chats, meeting requests and mentorship requests.
+- **Project drafts** (`server/src/entries.rs`, `client/src/centers/ProjectEntry.tsx`). The form saves to `ENTRY_PROJECT` shortly after the typing stops, and once more when the page closes. The host can read the answers after it is handed in.
+- **Bookmarks and named filters** (`server/src/entries.rs`, `filters.rs`), **reply likes** (`server/src/forum.rs`), **finished objectives and read alerts** (`server/src/progress.rs`). Each has a private table and a view that returns only the caller's rows. Likes show everyone the count, but not who liked.
+- **Fictional mentors** (`client/scripts/demoMentors.ts`, `demoPeople.ts`, `seedDemo.ts`). `npm run seed:demo` adds them as normal accounts through the same reducers the site uses. The site labels them "Fictional profile" because their organization is "Atria demo".
+
+## Simpler pages and honest scores
+
+- **Match scores** (`server/src/matching.rs`, `client/src/centers/MentorDetail.tsx`). A score only counts words the student and the mentor both have, and `reasons` lists them. The old card also drew charts from numbers worked out in the browser. Those are gone (`MatchRing.tsx`, `MatchRadar.tsx`, `mentorFit.ts`), so every number on the page comes from the database.
+- **Mentor overview** (`client/src/account/MentorOverview.tsx`, `ActivityChart.tsx`). It starts with what is waiting for the mentor, then the next sessions. The chart counts real rows, and a sentence replaces it when there is nothing to count.
+- **One look** (`client/src/centers.css` and the smaller style files). Every page uses the same few colors, set once as variables. The moving ribbon is only on the login screen.
+- **Propose a time** (`client/src/centers/Schedule.tsx`). It showed a second calendar for editing open times, which Availability already has. Now it only has the form, with a link to Availability when there are no open times.
+- **Slow computers** (`client/public/iridescent-ribbon/glass.js`, `client/src/Ripples.ts`). Without a graphics chip the login ribbon drew about 12 frames a second and the campus water fewer than 2, so clicks could be missed. Both add up slow frames, and after 1.5 seconds of them they stop moving.
+- **People table on phones** (`client/src/admin/admin.css`). Words broke in half. The table now scrolls sideways.
+- **AI draft button** (`client/src/lib/draft.ts`). It shows only when `VITE_REQUEST_DRAFTS` is `on`, because without an Anthropic key it could only fail.

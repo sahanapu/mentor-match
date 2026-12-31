@@ -96,13 +96,12 @@ test("mentor search tolerates typos, accents and query words in a different orde
   expect(smartPeopleSearch(people, "nursing")).toEqual([]);
 });
 
-test("sorting works by match, one score, rating or name, and leaves the list alone", () => {
+test("sorting works by match, rating or name, and leaves the list alone", () => {
   const people = [
     someone("B", { total: 50, parts: [90, 0, 0, 0], rating: 3 }),
     someone("A", { total: 70, parts: [10, 0, 0, 0], rating: 5 }),
   ];
   expect(names(sorted(people, "Best match"))).toEqual(["A", "B"]);
-  expect(names(sorted(people, "Résumé"))).toEqual(["B", "A"]);
   expect(names(sorted(people, "Rating"))).toEqual(["A", "B"]);
   expect(names(sorted(people, "Name"))).toEqual(["A", "B"]);
   expect(names(people)).toEqual(["B", "A"]);

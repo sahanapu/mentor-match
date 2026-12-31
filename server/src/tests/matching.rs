@@ -1,7 +1,7 @@
 //! The match scores.
 
 use super::*;
-use crate::matching::{mentor_recommendations, reason, score, Guide, Seeker};
+use crate::matching::{mentor_recommendations, reasons, score, Guide, Seeker};
 
 fn seeker() -> Seeker {
     Seeker {
@@ -48,25 +48,33 @@ fn common_words_do_not_count() {
 }
 
 #[test]
-fn the_reason_names_what_you_share() {
-    assert_eq!(reason(&seeker(), &guide()), "Shared interests: robotics");
+fn the_reasons_name_what_you_share_strongest_first() {
+    assert_eq!(
+        reasons(&seeker(), &guide()),
+        [
+            "Shared interests: robotics",
+            "Shared skills: Python",
+            "Close to the career you want: Research Engineer",
+        ]
+    );
     let no_topic = Guide {
         interests: "chess".into(),
         ..guide()
     };
-    assert_eq!(reason(&seeker(), &no_topic), "Shared skills: Python");
+    assert_eq!(reasons(&seeker(), &no_topic)[0], "Shared skills: Python");
     let only_topic = Guide {
         interests: "learning science".into(),
         ..Guide::default()
     };
     assert_eq!(
-        reason(&seeker(), &only_topic),
-        "Close to your interests: learning science"
+        reasons(&seeker(), &only_topic),
+        ["Close to your interests: learning science"]
     );
-    assert_eq!(
-        reason(&Seeker::default(), &guide()),
-        "Different from your usual areas"
-    );
+}
+
+#[test]
+fn nothing_in_common_gives_no_reason() {
+    assert!(reasons(&Seeker::default(), &guide()).is_empty());
 }
 
 #[test]
@@ -157,4 +165,31 @@ fn onboarding_answers_change_live_mentor_scores_without_a_resume() {
         ),
         (100, 100, 100, 0, 100)
     );
+}
+
+#[test]
+fn saved_filters_are_private_and_a_name_is_used_once() {
+    use crate::filters::*;
+    let world = World::new();
+    world.join("ana", Role::Student);
+    world.join("ben", Role::Student);
+    let save = |name: &str, pick: &str| {
+        let groups = vec![FilterGroup {
+            name: "Format".into(),
+            picks: vec![pick.to_string()],
+        }];
+        world.run("ana", |ctx| save_filter(ctx, name.into(), groups))
+    };
+    save("Near me", "Remote").unwrap();
+    save("Near me", "In person").unwrap();
+    assert!(save(" ", "Remote").is_err());
+    let mine = world.see("ana", my_saved_filters);
+    assert_eq!(mine.len(), 1);
+    assert_eq!(mine[0].groups[0].picks, ["In person"]);
+    assert!(world.see("ben", my_saved_filters).is_empty());
+
+    let id = mine[0].id;
+    assert!(world.run("ben", |ctx| remove_filter(ctx, id)).is_err());
+    world.run("ana", |ctx| remove_filter(ctx, id)).unwrap();
+    assert!(world.see("ana", my_saved_filters).is_empty());
 }

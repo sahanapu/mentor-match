@@ -1,6 +1,6 @@
 /** What a student can do with one mentor right now: ask, wait, answer an invite, or book. */
 import { useState } from "react";
-import { ArrowUpRight, Trophy } from "lucide-react";
+import { Trophy } from "lucide-react";
 import { useReducer } from "spacetimedb/react";
 import { reducers } from "../module_bindings";
 import { useAction } from "../lib/action";
@@ -50,14 +50,14 @@ export function RequestActions({
         <div className="flex">
           {onSchedule ? (
             <button className="dark" onClick={onSchedule}>
-              Schedule a meeting <ArrowUpRight />
+              Schedule a meeting
             </button>
           ) : (
             <a
               className="dark"
               href={"/centers/conferences?tab=schedule&with=" + request.id}
             >
-              Schedule a meeting <ArrowUpRight />
+              Schedule a meeting
             </a>
           )}
           <Go className="textLink" to={{ with: request.id }}>
@@ -92,11 +92,11 @@ export function RequestActions({
           {request?.status.tag === "Declined" || request?.status.tag === "Ended"
             ? "Ask again"
             : "Request mentorship"}{" "}
-          <ArrowUpRight />
         </button>
       )}
       <Problem text={error} />
-      {showCompetitions && !request &&
+      {showCompetitions &&
+        !request &&
         contests.map((c) => (
           <a
             className="textLink flex"

@@ -1,7 +1,8 @@
-import { DbConnection, tables } from "../src/module_bindings";
+import { tables, type DbConnection } from "../src/module_bindings";
 import { parseRecords, toMentor, toProfessor } from "../src/lib/csv";
 import { DAY, HOUR } from "../src/lib/time";
 import { Timestamp } from "spacetimedb";
+import { connect, isLocal, PASSWORD } from "./connect";
 import {
   contests,
   emailOf,
@@ -12,25 +13,10 @@ import {
   workshop,
 } from "./samples";
 
-/** Only used on this computer. `seed` refuses to run anywhere else. */
-export const PASSWORD = "atria dev 2027";
-
-/** Each connection is a new browser as far as the server knows, so it can be a new person. */
-export function connect(host: string, database: string): Promise<DbConnection> {
-  return new Promise((resolve, reject) => {
-    DbConnection.builder()
-      .withUri(host)
-      .withDatabaseName(database)
-      .onConnect((connection) => resolve(connection))
-      .onConnectError((_context, error) => reject(error))
-      .build();
-  });
-}
-
 const at = (ms: number) => Timestamp.fromDate(new Date(ms));
 
 export async function seed(host: string, database: string) {
-  if (!/^ws:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(host))
+  if (!isLocal(host))
     throw new Error(
       "The seed script only runs against a database on this computer.",
     );

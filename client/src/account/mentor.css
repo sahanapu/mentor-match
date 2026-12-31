@@ -34,7 +34,7 @@
   height: 6px;
   display: block;
   margin-top: 10px;
-  accent-color: #394474;
+  accent-color: #1a1a19;
 }
 .mentor-editor label,
 .mentor-times .slots {
@@ -82,7 +82,7 @@
   font-size: 13px;
 }
 .panel .mentor-suggestions button[aria-pressed="true"] {
-  background: #252842;
+  background: #1a1a19;
   color: white;
 }
 .mentor-times summary {
@@ -94,9 +94,7 @@
   gap: 14px;
 }
 .login-card:has(.mentor-signup) .study-photo {
-  background:
-    linear-gradient(160deg, #7973cd55, #19234a99),
-    url(/study.jpg) center/cover;
+  background: url(/study.jpg) center/cover;
 }
 @media (max-width: 740px) {
   .mentor-setup {
@@ -125,8 +123,8 @@
 }
 body .panel .mentor-editor .mentor-suggestions button[aria-pressed="true"] {
   color: white;
-  background: #252842;
-  border-color: #252842;
+  background: #1a1a19;
+  border-color: #1a1a19;
 }
 .mentor-editor .mentor-actions {
   padding-block: 6px;
@@ -150,33 +148,21 @@ body .panel .mentor-editor .mentor-suggestions button[aria-pressed="true"] {
 .profile-proof {
   position: sticky;
   top: 18px;
-  border-radius: 24px;
+  border-radius: 12px;
   overflow: hidden;
   background: white;
   border: 1px solid #e6e5eb;
-  box-shadow: 0 8px 30px #18163309;
   overflow-wrap: anywhere;
 }
-.proof-cover {
-  height: 136px;
-  background: #f4f1f9;
-}
-.proof-cover iframe {
-  width: 100%;
-  height: 100%;
-  border: none;
-  pointer-events: none;
-}
 .proof-body {
-  padding: 0 24px 24px;
+  padding: 24px;
 }
 .proof-photo {
   position: relative;
-  margin: -68px 0 16px;
-  width: 118px;
-  height: 132px;
-  border: 4px solid white;
-  border-radius: 24px;
+  margin: 0 0 16px;
+  width: 96px;
+  height: 96px;
+  border-radius: 12px;
   overflow: hidden;
   background: #eaeaf1;
 }
@@ -239,29 +225,47 @@ body .panel .mentor-editor .mentor-suggestions button[aria-pressed="true"] {
 }
 .mentor-editor .logo-upload label:focus-within,
 .mh-edit .pick:focus-within {
-  outline: 2px solid #554aa8;
+  outline: 2px solid #1a1a19;
 }
 @media (max-width: 740px) {
   .profile-proof {
     position: static;
   }
-  .proof-cover {
-    height: 84px;
-  }
   .proof-photo {
     width: 78px;
-    height: 82px;
-    margin-top: -42px;
+    height: 78px;
   }
   .proof-body {
-    padding: 0 16px 16px;
+    padding: 16px;
   }
   .profile-proof .proof-body h2 {
     font-size: 23px;
   }
 }
-.job-editor { grid-column: 1/-1; min-width: 0; display: grid; gap: 10px; border: 1px solid #dedee7; border-radius: 14px; padding: 16px; margin: 0; }
-.job-editor legend { font-weight: 650; padding: 0 6px; }
-.job-editor .logo-upload { flex-wrap: wrap; }
-.job-preview { display: flex; align-items: center; gap: 10px; }
-.job-preview img { width: 36px; height: 36px; object-fit: contain; }
+.job-editor {
+  grid-column: 1/-1;
+  min-width: 0;
+  display: grid;
+  gap: 10px;
+  border: 1px solid #dedee7;
+  border-radius: 14px;
+  padding: 16px;
+  margin: 0;
+}
+.job-editor legend {
+  font-weight: 650;
+  padding: 0 6px;
+}
+.job-editor .logo-upload {
+  flex-wrap: wrap;
+}
+.job-preview {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.job-preview img {
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+}

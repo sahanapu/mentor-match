@@ -134,7 +134,7 @@ export function AnswerProposal({ booking: b }: { booking: Booking }) {
             )
           }
         >
-          Waiting · Take back
+          Take back
         </button>
       ) : (
         <div className="flex">
@@ -171,7 +171,7 @@ export function SessionCard({
   );
   const status = b.status.tag;
   return (
-    <div className="pane glass">
+    <div className="pane">
       <div className="flex">
         <Avatar name={name} photo={live.profileOf(other)?.photoUrl} />
         {name}
@@ -193,7 +193,7 @@ export function SessionCard({
             rel="noreferrer"
             href={googleLink(b, name, location.origin + sessionPage(b.id))}
           >
-            Add to Google Calendar ↗
+            Add to Google Calendar
           </a>
           <JoinButton booking={b} join={join} />
         </>

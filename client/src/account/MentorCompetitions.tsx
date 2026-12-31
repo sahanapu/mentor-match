@@ -1,12 +1,12 @@
 import { JudgePicker } from "../centers/JudgePicker";
 import { useState } from "react";
-import { ArrowLeft, ArrowUpRight, Plus, Trophy } from "lucide-react";
+import { ArrowLeft, Plus, Trophy } from "lucide-react";
 import { Go, useQuery } from "../lib/query";
 import { useMember, useNow } from "../lib/live";
 import { showTime, ms } from "../lib/time";
 import { CompetitionDetail } from "../centers/CompetitionDetail";
 import { CompetitionForm } from "../centers/CompetitionForm";
-import { PrizePodium, readPrizes } from "../centers/CompetitionPrizes";
+import { PrizeList, readPrizes } from "../centers/CompetitionPrizes";
 import { HostPanel } from "../centers/HostPanel";
 import { say } from "../lib/toast";
 
@@ -25,7 +25,8 @@ export function MentorCompetitions() {
     )
     .sort((a, b) => Number(b.id - a.id));
   const current = mine.find((c) => c.id === query.id("item"));
-  if (location.pathname === "/centers/competitions") {
+  // The public listing has no tab in its address. "Manage" and "Judge" links do.
+  if (location.pathname === "/centers/competitions" && !query.get("tab")) {
     const listing = live.competitions.find((c) => c.id === query.id("item"));
     if (listing) return <CompetitionDetail contest={listing} />;
   }
@@ -57,7 +58,7 @@ export function MentorCompetitions() {
             className="mh-link"
             href={"/centers/competitions?item=" + current.id}
           >
-            View public listing <ArrowUpRight size={16} />
+            View public listing
           </a>
           <div className="brief-info">
             <p>{current.prompt}</p>
@@ -66,7 +67,7 @@ export function MentorCompetitions() {
             <h3>Judging</h3>
             <p>{current.judging}</p>
             <h3>{current.status.tag === "Closed" ? "Podium" : "Prizes"}</h3>
-            <PrizePodium
+            <PrizeList
               prizes={readPrizes(current.prizeText)}
               winners={[1, 2, 3].map((place) => {
                 const entry = live.hostSubmissions.find(
@@ -163,7 +164,6 @@ export function MentorCompetitions() {
               : c.hostId === live.me.id
                 ? "Manage competition"
                 : "Judge submissions"}
-            <ArrowUpRight size={16} />
           </Go>
         </section>
       ))}

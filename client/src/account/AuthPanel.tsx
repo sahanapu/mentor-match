@@ -175,7 +175,7 @@ export function AuthPanel() {
     <>
       <h1>
         {mode === "login" ? (
-          "Welcome Back!"
+          "Log in"
         ) : mode === "invite" ? (
           "Join Atria"
         ) : role === "Mentor" ? (

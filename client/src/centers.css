@@ -1,43 +1,28 @@
 body:has(.atria) {
   margin: 0;
-  background: #f8f7f3;
+  background: #f6f5f1;
 }
 .atria,
 .atria * {
   box-sizing: border-box;
 }
+/* One flat palette for every page: paper, white cards, near-black ink. */
 .atria {
-  --accent: #2454b8;
-  --ink: #17263b;
-  --line: #213d591c;
+  --paper: #f6f5f1;
+  --card: #fff;
+  --quiet: #eceae4;
+  --ink: #1a1a19;
+  --soft: #5c5a55;
+  --line: #e0ddd5;
+  --accent: var(--ink);
   color: var(--ink);
   font:
-    500 14px/1.5 "Inter Variable",
+    450 14px/1.5 "Inter Variable",
     sans-serif;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.01em;
   min-height: 100dvh;
   padding: 22px 5vw 50px;
-  isolation: isolate;
-  background: #f2f5f9;
-  &::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background:
-      radial-gradient(ellipse 53% 60% at 79% 0%, #c7def9, transparent),
-      radial-gradient(ellipse 46% 65% at 5% 28%, #d6eeef, transparent),
-      radial-gradient(ellipse 45% 50% at 100% 60%, #fbe4dc99, transparent);
-    background-size: 120% 110%;
-    animation: ambient 24s ease-in-out infinite alternate;
-  }
-  &.center1 {
-    --accent: #983e26;
-  }
-  &.center3 {
-    --accent: #076b60;
-  }
+  background: var(--paper);
   .wrap {
     max-width: 1340px;
     margin: auto;
@@ -73,8 +58,7 @@ body:has(.atria) {
   .back,
   .find,
   .flex,
-  .heading,
-  .calendar {
+  .heading {
     display: flex;
     align-items: center;
     gap: 9px;
@@ -86,21 +70,37 @@ body:has(.atria) {
     cursor: pointer;
     justify-content: center;
     border: 1px solid var(--line);
-    border-radius: 80px;
-    min-height: 44px;
-    background: transparent;
-    padding: 0 16px;
-    transition: 0.22s;
+    border-radius: 10px;
+    min-height: 42px;
+    background: var(--card);
+    padding: 0 15px;
+    font-weight: 550;
+    transition:
+      background 0.15s,
+      border-color 0.15s;
+  }
+  .button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 42px;
+    padding: 0 15px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--card);
+    font-weight: 550;
   }
   button:hover,
   select:hover,
+  .button:hover {
+    border-color: #a5a29a;
+  }
   .back:hover,
   summary:hover {
-    color: var(--accent);
-    border-color: currentColor;
+    text-decoration: underline;
   }
-  button:active {
-    transform: scale(0.96);
+  :is(a, button, select, summary):focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
   }
   .dark,
   .on,
@@ -109,10 +109,8 @@ body:has(.atria) {
     color: white;
     border-color: transparent;
   }
-  .dark:hover,
-  .event:hover .dark {
-    color: white;
-    background: var(--accent);
+  .dark:hover {
+    background: #3a3936;
     border-color: transparent;
   }
   .back {
@@ -120,38 +118,15 @@ body:has(.atria) {
     font-weight: 580;
     min-height: 38px;
   }
-  .back svg {
-    transition: 0.25s;
-  }
-  .back:hover svg {
-    transform: translateX(-4px);
-  }
   .heading {
     justify-content: space-between;
     margin: 22px 0 24px;
   }
   h1 {
-    font-size: clamp(30px, 3vw, 44px);
-    letter-spacing: -0.055em;
-    line-height: 1.14;
+    font-size: clamp(26px, 2.4vw, 34px);
+    letter-spacing: -0.03em;
+    line-height: 1.15;
     font-weight: 640;
-  }
-  .utility button,
-  .tools > button,
-  .find,
-  .tools > select,
-  .tabs .on {
-    background: #ffffff94;
-    border: 1px solid #ffffffed;
-    box-shadow:
-      inset 0 1px 1px white,
-      0 2px 6px #1233590a;
-    backdrop-filter: blur(12px);
-    color: var(--ink);
-  }
-  .utility button {
-    width: 44px;
-    padding: 0;
   }
   .tools {
     flex-wrap: wrap;
@@ -160,22 +135,24 @@ body:has(.atria) {
   }
   .tabs {
     margin-right: auto;
-    gap: 2px;
+    gap: 20px;
   }
-  .tabs button:not(.on) {
+  .tabs button {
+    min-height: 40px;
+    padding: 0;
     border: 0;
-    color: #43566c;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    background: none;
+    color: var(--soft);
   }
-  .tabs button:hover,
-  .utility button:hover,
-  .tools > button:hover,
-  .tools select:hover {
-    background: white;
-    color: var(--accent);
+  .tabs button:hover {
+    color: var(--ink);
   }
   .tabs .on {
-    font-weight: 650;
-    background: #fff;
+    border-color: var(--ink);
+    color: var(--ink);
+    font-weight: 620;
   }
   .find {
     width: 27%;
@@ -207,25 +184,16 @@ body:has(.atria) {
     position: relative;
   }
   .card,
-  .research,
-  .events,
-  .week {
-    background: #ffffffed;
-    border-radius: 24px;
-    border: 1px solid white;
-    box-shadow:
-      0 5px 24px #203e5a08,
-      0 1px 2px #21364e09;
+  .events {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--card);
   }
   .card {
-    transition:
-      box-shadow 0.2s,
-      transform 0.2s;
     min-width: 0;
   }
   .card:hover {
-    box-shadow: 0 8px 30px #203e5a18;
-    transform: translateY(-2px);
+    border-color: #a5a29a;
   }
   .card > a {
     display: flex;
@@ -233,16 +201,10 @@ body:has(.atria) {
     gap: 14px;
     padding: clamp(18px, 1.8vw, 26px);
   }
-  .identity,
-  .availability,
-  .matchline,
-  .cardfoot,
-  .cardfoot strong {
+  .identity {
     display: flex;
     align-items: center;
     gap: 14px;
-  }
-  .identity {
     padding-right: 30px;
   }
   .identity .portrait {
@@ -254,71 +216,21 @@ body:has(.atria) {
     font-size: 21px;
     margin-bottom: 3px;
   }
-  .identity p,
-  .availability,
-  .cardfoot {
-    color: #455768;
+  .identity p {
+    color: var(--soft);
     font-size: 13px;
-  }
-  .availability {
-    gap: 7px;
-    min-height: 22px;
-  }
-  .availability b {
-    margin-left: auto;
-  }
-  .availability svg {
-    width: 16px;
-  }
-  .matchline {
-    font-size: 16px;
-    letter-spacing: -0.03em;
   }
   .gauge {
     height: 6px;
     border-radius: 8px;
     flex: 1;
-    background: #e6edf4;
+    background: var(--quiet);
     overflow: hidden;
   }
   .gauge div {
     height: 100%;
     border-radius: 8px;
-    background: linear-gradient(100deg, #587be4, #40b2c2);
-  }
-  .parts {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 6px;
-  }
-  .parts b {
-    font-weight: 600;
-    font-size: 16px;
-    font-variant-numeric: tabular-nums;
-  }
-  .parts small {
-    letter-spacing: -0.015em;
-  }
-  .cardfoot {
-    border-top: 1px solid var(--line);
-    padding-top: 15px;
-    justify-content: space-between;
-    min-height: 56px;
-    gap: 6px;
-  }
-  .cardfoot strong {
-    gap: 4px;
-    white-space: nowrap;
-    color: var(--accent);
-    font-weight: 620;
-    font-size: 14px;
-  }
-  .cardfoot small {
-    color: #51677e;
-    letter-spacing: 0;
-  }
-  .card > a:hover strong {
-    text-decoration: underline;
+    background: var(--ink);
   }
   .card > .flex,
   .card > button:not(.save),
@@ -326,11 +238,7 @@ body:has(.atria) {
     margin: 0 20px 20px;
   }
   .events,
-  .research {
-    padding: 0 24px;
-  }
-  .events .event:last-of-type,
-  .faculty:last-child {
+  .events .event:last-of-type {
     border: 0;
   }
   .events .empty {
@@ -347,13 +255,12 @@ body:has(.atria) {
     width: 100%;
     object-fit: cover;
     object-position: 50% 36%;
-    transition: transform 0.55s cubic-bezier(0.2, 0.65, 0.3, 1);
   }
   .save {
     position: absolute;
     right: 12px;
     top: 12px;
-    background: #ffffffd9;
+    background: var(--card);
     border: none;
     width: 42px;
     padding: 0;
@@ -362,10 +269,10 @@ body:has(.atria) {
     color: var(--accent);
   }
   h2 {
-    font-size: clamp(23px, 2.15vw, 36px);
-    font-weight: 590;
-    line-height: 1.13;
-    letter-spacing: -0.058em;
+    font-size: 21px;
+    font-weight: 620;
+    line-height: 1.25;
+    letter-spacing: -0.025em;
   }
   .chips,
   .choices,
@@ -383,9 +290,9 @@ body:has(.atria) {
   }
   small {
     display: block;
-    font-size: 12px;
-    letter-spacing: 0.018em;
-    color: #56677a;
+    font-size: 13px;
+    letter-spacing: 0;
+    color: var(--soft);
   }
   .refer,
   .blank,
@@ -402,8 +309,7 @@ body:has(.atria) {
   .panel,
   .pane,
   form,
-  .sheet,
-  .stage {
+  .sheet {
     display: flex;
     flex-direction: column;
     gap: 18px;
@@ -429,37 +335,15 @@ body:has(.atria) {
     line-height: 1.65;
   }
   .story h1 {
-    font-size: clamp(32px, 4vw, 54px);
-  }
-  .story > small,
-  .event small,
-  .faculty small,
-  .entry small {
-    text-transform: uppercase;
-    font-weight: 650;
-    letter-spacing: 0.065em;
-    color: var(--accent);
+    font-size: clamp(28px, 3vw, 38px);
   }
   .panel,
   .pane {
-    padding: 25px;
-    background: white;
-    border-radius: 20px;
-    border: 1px solid #0001;
+    padding: 22px;
+    background: var(--card);
+    border-radius: 12px;
+    border: 1px solid var(--line);
     font-size: 15px;
-  }
-  .measure {
-    display: grid;
-    grid-template-columns: 90px 1fr 46px;
-    gap: 14px;
-    align-items: center;
-  }
-  meter {
-    width: 100%;
-    height: 12px;
-  }
-  meter::-webkit-meter-optimum-value {
-    background: var(--accent);
   }
   .event {
     display: grid;
@@ -495,10 +379,6 @@ body:has(.atria) {
     fill: none;
     stroke: currentColor;
     stroke-width: 2;
-    transition: transform 0.45s;
-  }
-  .event:hover svg {
-    transform: scale(1.08);
   }
   .art1 {
     background: #c1deff;
@@ -522,7 +402,7 @@ body:has(.atria) {
     transform: translateY(-35%);
   }
   .eventPage .story h1 {
-    font-size: clamp(32px, 4vw, 54px);
+    font-size: clamp(28px, 3vw, 38px);
   }
   .story li {
     margin-bottom: 12px;
@@ -539,81 +419,13 @@ body:has(.atria) {
   .empty:not(:only-child) {
     display: none;
   }
-  .research {
-    display: grid;
-  }
-  .faculty {
-    display: grid;
-    align-items: center;
-    grid-template-columns: 72px 1fr 1fr 105px 44px 145px;
-    gap: 22px;
-    padding: 24px 0;
-    border-bottom: 1px solid var(--line);
-  }
-  .faculty h2 {
-    font-size: 20px;
-    margin-bottom: 6px;
-  }
-  .faculty .save {
-    position: static;
-    background: none;
-    border-color: var(--line);
-  }
-  .faculty b {
-    font-size: 17px;
-  }
-  .faculty .dark {
-    background: #075540;
-  }
-  .faculty .dark:hover {
-    background: #078262;
-  }
   .portrait {
     display: grid;
     place-content: center;
-    background: #e3e9e1 center/200% 200%;
+    background: var(--quiet) center/200% 200%;
     border-radius: 50%;
     width: 68px;
     height: 68px;
-  }
-  .calendar {
-    gap: 14px;
-    margin-bottom: 22px;
-    flex-wrap: wrap;
-  }
-  .calendar svg {
-    color: var(--accent);
-    width: 26px;
-    height: 26px;
-  }
-  .calendar button {
-    margin-left: auto;
-  }
-  .week {
-    display: grid;
-    grid-template-columns: repeat(7, 1fr);
-    margin-bottom: 28px;
-    gap: 6px;
-    padding: 10px;
-  }
-  .week > div {
-    border-radius: 14px;
-    padding: 18px;
-    min-height: 92px;
-    overflow-wrap: anywhere;
-  }
-  .week > div:not(.today) {
-    background: #fff;
-  }
-  .week .today {
-    background: var(--accent);
-  }
-  .today small {
-    color: white;
-  }
-  .week h2 {
-    font-size: 28px;
-    margin: 8px 0;
   }
   .grid .empty {
     grid-column: 1/-1;
@@ -628,15 +440,14 @@ body:has(.atria) {
   dialog {
     padding: 0;
     border: 0;
-    border-radius: 24px;
+    border-radius: 14px;
     width: min(560px, 94vw);
-    background: #fafaf8;
+    background: var(--card);
     color: inherit;
     max-height: 90dvh;
   }
   dialog::backdrop {
-    background: #100e0c60;
-    backdrop-filter: blur(7px);
+    background: #1a1a1966;
   }
   .sheet {
     padding: 32px;
@@ -690,36 +501,11 @@ body:has(.atria) {
   .sticky {
     position: sticky;
     bottom: 0;
-    background: #fafaf8;
+    background: var(--card);
     padding: 14px 0;
   }
   .sticky .dark {
     flex: 1;
-  }
-  .stat {
-    justify-content: space-between;
-    border-bottom: 1px solid var(--line);
-    padding-bottom: 8px;
-  }
-  .metrics {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 18px;
-  }
-  .track {
-    height: 4px;
-    background: #ddd;
-  }
-  .track div {
-    height: 100%;
-    background: var(--accent);
-  }
-  .stage {
-    align-items: center;
-    padding: 26px;
-    background: #142545;
-    color: #fff;
-    border-radius: 16px;
   }
   video {
     max-width: 100%;
@@ -734,20 +520,6 @@ body:has(.atria) {
     }
     .find {
       flex: 1;
-    }
-    .faculty {
-      grid-template-columns: 68px 1fr 1fr auto auto;
-    }
-    .faculty .dark {
-      grid-column: 2/4;
-    }
-    .heading:has(.calendar) {
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 22px;
-    }
-    .week > div {
-      padding: 10px;
     }
   }
   @media (max-width: 880px) {
@@ -781,19 +553,6 @@ body:has(.atria) {
     .eventPage .poster {
       aspect-ratio: 3;
     }
-    .faculty {
-      grid-template-columns: 68px 1fr auto;
-    }
-    .faculty > div:nth-child(3) {
-      grid-column: 2;
-    }
-    .faculty .save {
-      grid-column: 3;
-      grid-row: 1;
-    }
-    .faculty .dark {
-      grid-column: 2/-1;
-    }
   }
   @media (max-width: 650px) {
     & {
@@ -805,20 +564,7 @@ body:has(.atria) {
     .heading h1 {
       font-size: clamp(22px, 6.2vw, 30px);
     }
-    .utility {
-      gap: 4px;
-    }
-    .utility button {
-      width: 40px;
-      min-height: 40px;
-    }
     .events,
-    .research {
-      padding: 0 15px;
-    }
-    .calendar button {
-      margin: 0;
-    }
     .tabs {
       gap: 0;
       flex-wrap: wrap;
@@ -863,24 +609,6 @@ body:has(.atria) {
     .pane {
       padding: 20px;
     }
-    .week {
-      grid-template-columns: repeat(7, minmax(68px, 1fr));
-      overflow: auto;
-    }
-    .faculty {
-      grid-template-columns: 46px 1fr auto;
-      gap: 12px;
-    }
-    .faculty h2 {
-      font-size: 19px;
-    }
-    .faculty .portrait {
-      height: 44px;
-      width: 44px;
-    }
-    .faculty b {
-      font-size: 14px;
-    }
     .feature .cover {
       aspect-ratio: 1;
     }
@@ -915,19 +643,6 @@ body:has(.atria) {
     max-height: none;
   }
 }
-@keyframes ambient {
-  from {
-    background-position: 0 0;
-  }
-  to {
-    background-position: 100% 100%;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .atria::before {
-    animation: none;
-  }
-}
 @media (min-width: 881px) and (max-width: 1110px) {
   .atria .people {
     grid-template-columns: 1fr 1fr;
@@ -944,13 +659,12 @@ body:has(.atria) {
   .atria .identity h2 {
     font-size: 18px;
   }
-  .atria .parts small {
-    font-size: 11px;
-  }
 }
 
 @media (max-width: 720px) {
-  .atria .hall-content { min-width: 0; }
+  .atria .hall-content {
+    min-width: 0;
+  }
   .atria .tools .tabs {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr));
@@ -969,7 +683,9 @@ body:has(.atria) {
     grid-template-columns: 1fr auto auto;
     gap: 6px;
   }
-  .atria .week-panel .week-nav h2 { grid-column: 1/-1; }
+  .atria .week-panel .week-nav h2 {
+    grid-column: 1/-1;
+  }
   .atria .weekly .week-panel .week-nav button {
     min-width: 44px;
     min-height: 44px;
@@ -988,20 +704,30 @@ body:has(.atria) {
     padding: 0 8px;
     height: 66px;
   }
-  .atria .conference-mailbox .mail-head > div { min-width: 0; }
-  .atria .conference-mailbox .mail-head :is(b,small) {
+  .atria .conference-mailbox .mail-head > div {
+    min-width: 0;
+  }
+  .atria .conference-mailbox .mail-head :is(b, small) {
     display: block;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
   }
-  .atria .conference-mailbox .mail-head :is(a,button) {
+  .atria .conference-mailbox .mail-head :is(a, button) {
     display: grid;
     place-items: center;
     min-width: 42px;
     min-height: 44px;
   }
-  .atria .conference-mailbox { min-height: 510px; margin-top: 10px; }
-  .atria .conference-mailbox aside { top: 216px; overflow-y: auto; }
-  .atria .conference-mailbox .bubbles { min-height: 0; }
+  .atria .conference-mailbox {
+    min-height: 510px;
+    margin-top: 10px;
+  }
+  .atria .conference-mailbox aside {
+    top: 216px;
+    overflow-y: auto;
+  }
+  .atria .conference-mailbox .bubbles {
+    min-height: 0;
+  }
 }

@@ -226,7 +226,7 @@ function VideoCall({
                   target="_blank"
                   rel="noreferrer"
                 >
-                  Open the backup room ↗
+                  Open the backup room
                 </a>
               ) : (
                 <button

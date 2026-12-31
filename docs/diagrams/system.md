@@ -63,4 +63,4 @@ flowchart LR
 | Daily.co | Creates a backup video room when a direct call can't connect. |
 | Resend | Sends email notifications, such as a new request or a booking confirmation. |
 
-Demo conversations, sample sessions and unfinished local drafts can stay in the browser. Use two registered accounts to demonstrate database-backed chat, requests and booking.
+Everything a person writes, saves or finishes is a row in the database. The browser only keeps the login token, the remembered email and the "less motion" setting. The fictional mentors that `npm run seed:demo` adds are normal accounts, so someone can log in as one and answer.

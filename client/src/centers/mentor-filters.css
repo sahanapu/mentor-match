@@ -1,12 +1,5 @@
 .atria .mentorship-directory dialog:has(.mentor-filter-body) {
   width: min(518px, calc(100vw - 20px));
-  background: linear-gradient(155deg, #f7f7f7ec, #eeeef5f5);
-  border: 1px solid #ffffffc9;
-  border-radius: 16px;
-  box-shadow:
-    0 16px 48px #25223126,
-    inset 0 1px 2px #fff;
-  backdrop-filter: blur(20px) saturate(125%);
 }
 
 .atria .sheet:has(.mentor-filter-body) {
@@ -23,7 +16,6 @@
     right: 11px;
     width: 38px;
     min-height: 38px;
-    background: #fff7;
   }
 }
 
@@ -58,7 +50,7 @@
   min-height: 30px;
   padding: 0;
   border: 0;
-  color: #5946a7;
+  text-decoration: underline;
 }
 
 .atria .mentor-filter-save {

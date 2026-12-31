@@ -1,4 +1,4 @@
-import { record, useRecord, objectives, destination } from "../lib/objectives";
+import { destination, doneCount, isDone, objectives } from "../lib/objectives";
 /** The panels behind the sidebar buttons. */
 import { useEffect } from "react";
 import { useReducer } from "spacetimedb/react";
@@ -27,7 +27,6 @@ export function Progress() {
   const done = percentDone(steps);
   const next = steps.find(([, finished]) => !finished);
   const streak = weekStreak(activity(live), now);
-  const finished = useRecord(live.me.id, "objectives");
   const badges = live.badges.filter((badge) => badge.userId === live.me.id);
   return (
     <>
@@ -41,16 +40,15 @@ export function Progress() {
       {places.map((title, i) => (
         <article key={title} className="goals">
           <strong>
-            {title} ·{" "}
-            {objectives[i].filter((_, j) => finished[i + "-" + j]).length}/3
+            {title} · {doneCount(live, i)}/3
           </strong>
           {objectives[i].map(([label], j) => (
             <a
               key={label}
-              href={destination(i, j)}
-              data-done={!!finished[i + "-" + j]}
+              href={destination(i, j, live)}
+              data-done={isDone(live, i, j)}
             >
-              <span>{finished[i + "-" + j] ? "✓" : "○"}</span>
+              <span>{isDone(live, i, j) ? "✓" : "○"}</span>
               {label}
             </a>
           ))}
@@ -73,13 +71,19 @@ export function Progress() {
 export function Notices() {
   const live = useMember();
   const list = notices(live, useNow());
+  const markRead = useReducer(reducers.addMarks);
+  // Opening this panel reads what is in it. The server takes up to 500 at a time.
+  const fresh = list
+    .filter((n) => !n.read)
+    .slice(0, 500)
+    .map((n) => n.id)
+    .join(" ");
   useEffect(() => {
-    record(
-      live.me.id,
-      "read",
-      list.map((n) => n.id),
-    );
-  }, [live.me.id, list]);
+    if (live.marksReady && fresh)
+      markRead({ kind: { tag: "AlertRead" }, keys: fresh.split(" ") }).catch(
+        () => {}, // The dot stays, and opening the panel again retries.
+      );
+  }, [live.marksReady, fresh, markRead]);
   return (
     <>
       {list.map((n) => (

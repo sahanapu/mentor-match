@@ -1,11 +1,10 @@
-import { createRanker } from "./mentorFit";
 /** Turns live rows into the people shown in Mentorship Hall and Outreach Hub. */
 import type { AvailabilitySlot } from "../module_bindings/types";
 import type { Live } from "./live";
 import { ms } from "./time";
 
-/** The four match scores, in the order the cards show them. */
-export const metrics = ["Résumé", "Expertise", "Topic", "Career"];
+/** The four match scores, in the order a profile shows them. */
+export const metrics = ["Résumé", "Skills", "Interests", "Career"];
 
 export function universityLogo(org: string) {
   const marks: Record<string, string> = {
@@ -16,26 +15,15 @@ export function universityLogo(org: string) {
   return Object.hasOwn(marks, org) ? marks[org] : undefined;
 }
 
-export function matchPrompts(live: Live, person: Person) {
-  const [resume, expertise, topic, career] = person.parts;
+/** What the viewer still has to add before each score means anything, or "" when it does. */
+export function missing(live: Live, person: Person) {
+  const interests = live.me ? live.tagsOf(live.me.id, "Interest").length : 0;
   return [
-    !live.resume?.text.trim()
-      ? "Upload résumé to get résumé match"
-      : resume
-        ? ""
-        : "Add relevant résumé skills",
-    expertise ? "" : "Expertise unavailable",
-    topic
-      ? ""
-      : person.kind === "Mentor"
-        ? "Topic unavailable"
-        : "Add related interests",
-    !live.detail?.careerGoals?.trim()
-      ? "Add career goals"
-      : career
-        ? ""
-        : "Choose a related career path",
-  ];
+    live.resume?.text.trim() ? "" : "Add your résumé",
+    live.profile?.field || interests ? "" : "Add your field",
+    live.detail?.project?.trim() || interests ? "" : "Add interests",
+    live.detail?.careerGoals?.trim() ? "" : "Add career goals",
+  ].map((prompt, i) => (person.parts[i] ? "" : prompt));
 }
 
 export const mentoringTopics = [
@@ -45,6 +33,14 @@ export const mentoringTopics = [
   "PhD applications",
   "Portfolio review",
 ];
+
+/**
+ * The organization on every made-up profile that `npm run seed:demo` adds. They are normal
+ * accounts, but the site always says that the person is fictional.
+ */
+export const SAMPLE_ORG = "Atria demo";
+export const isSample = (person?: { org: string }) =>
+  person?.org === SAMPLE_ORG;
 
 /** Who someone shares a mentorship or a session with. */
 export const otherPerson = (
@@ -76,9 +72,11 @@ export type Person = {
   rating: number;
   /** Open times from now on, soonest first. */
   slots: AvailabilitySlot[];
+  /** The four scores in the order of `metrics`, worked out on the server. */
   parts: number[];
   total: number;
-  reason: string;
+  /** What the viewer and this person have in common, strongest first. */
+  reasons: string[];
 };
 
 const formats = { Remote: "Remote", Hybrid: "Hybrid", InPerson: "In person" };
@@ -102,7 +100,7 @@ function scores(live: Live, kind: Person["kind"], id: bigint) {
       ? [match.resume, match.expertise, match.topic, match.career]
       : [0, 0, 0, 0],
     total: match?.total ?? 0,
-    reason: match?.reason ?? "",
+    reasons: match?.reasons ?? [],
   };
 }
 
@@ -123,9 +121,7 @@ export function isLocalMockMentor(id: bigint, name: string) {
 }
 
 export function hallMentors(live: Live, now: number) {
-  return mentors(live, now)
-    .filter((p) => !isLocalMockMentor(p.id, p.name))
-    .map(createRanker(live));
+  return mentors(live, now).filter((p) => !isLocalMockMentor(p.id, p.name));
 }
 
 export function mentors(live: Live, now: number): Person[] {
@@ -154,32 +150,29 @@ export function mentors(live: Live, now: number): Person[] {
 
 export function professors(live: Live): Person[] {
   const sources = new Map(live.facultySources.map((s) => [s.professorId, s]));
-  const rank = createRanker(live);
-  return live.professors.map((p) =>
-    rank({
-      key: "p" + p.id,
-      kind: "Professor",
-      id: p.id,
-      name: p.name,
-      headline: "",
-      field: p.field,
-      org: p.org,
-      career: p.career,
-      topic: p.topic,
-      skills: p.skills
-        .split(",")
-        .map((skill) => skill.trim())
-        .filter(Boolean),
-      bio: p.bio,
-      mode: formatLabel(p.format),
-      photo: sources.get(p.id)?.portrait ?? "",
-      website: sources.get(p.id)?.website,
-      email: p.email,
-      rating: 0,
-      slots: [],
-      ...scores(live, "Professor", p.id),
-    }),
-  );
+  return live.professors.map((p) => ({
+    key: "p" + p.id,
+    kind: "Professor",
+    id: p.id,
+    name: p.name,
+    headline: "",
+    field: p.field,
+    org: p.org,
+    career: p.career,
+    topic: p.topic,
+    skills: p.skills
+      .split(",")
+      .map((skill) => skill.trim())
+      .filter(Boolean),
+    bio: p.bio,
+    mode: formatLabel(p.format),
+    photo: sources.get(p.id)?.portrait ?? "",
+    website: sources.get(p.id)?.website,
+    email: p.email,
+    rating: 0,
+    slots: [],
+    ...scores(live, "Professor", p.id),
+  }));
 }
 
 /**
@@ -214,24 +207,13 @@ export function availability(slots: AvailabilitySlot[]) {
 
 export type Filters = Record<string, string[]>;
 
-/** The labels someone can filter a person by. */
+/** The labels someone can filter a professor by. Mentors have their own filters. */
 export function facets(p: Person): Filters {
   return {
-    Collection: [p.saved ? "Saved" : "Unsaved"],
+    Research: p.topic.split(/;\s*/),
     Field: [p.field],
-    ...(p.website ? {} : { Format: [p.mode] }),
-    ...(p.kind === "Professor"
-      ? { Research: p.topic.split("; ") }
-      : {
-          Demand: [p.popular ? "Highly requested" : "Standard"],
-          Availability: availability(p.slots),
-        }),
-    Skills: p.skills,
     Organization: [p.org],
-    Career: [p.career],
-    Compatibility: [
-      p.total >= 80 ? "80 to 100%" : p.total >= 50 ? "50 to 79%" : "Below 50%",
-    ],
+    Position: [p.career],
   };
 }
 
@@ -308,11 +290,9 @@ export function smartPeopleSearch(people: Person[], text: string) {
 }
 
 export function sorted(people: Person[], by: string) {
-  const metric = metrics.indexOf(by);
   return [...people].sort((a, b) => {
     if (by === "Name") return a.name.localeCompare(b.name);
     if (by === "Rating") return b.rating - a.rating;
-    if (metric >= 0) return b.parts[metric] - a.parts[metric];
     return b.total - a.total;
   });
 }

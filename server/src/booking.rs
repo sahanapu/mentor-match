@@ -294,7 +294,11 @@ pub fn book_session(
             other.is_open() && other.starts_at < slot.ends_at && slot.starts_at < other.ends_at
         });
     if busy {
-        return Err("The student already has a session at that time.".into());
+        return Err(if by_student {
+            "You already have a session at that time.".into()
+        } else {
+            "The student already has a session at that time.".into()
+        });
     }
     let booking = ctx.db.booking().insert(Booking {
         id: 0,

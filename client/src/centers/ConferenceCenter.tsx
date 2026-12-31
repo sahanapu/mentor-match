@@ -11,12 +11,6 @@ import { Go, useQuery } from "../lib/query";
 import { ms } from "../lib/time";
 import { places } from "../places";
 import { Heading } from "./Heading";
-import {
-  sampleSessions,
-  demoMentors,
-  demoMeetings,
-  type DemoMeeting,
-} from "./demos";
 import { Schedule } from "./Schedule";
 import {
   JoinButton,
@@ -62,7 +56,6 @@ export function ConferenceCenter() {
       />
     );
 
-  const pending = demoMeetings(live.me.id);
   const proposals = live.bookings.filter((b) => b.status.tag === "Proposed");
   const reviewed = new Set(
     live.reviews
@@ -77,11 +70,7 @@ export function ConferenceCenter() {
     .sort((a, b) => ms(a.startsAt) - ms(b.startsAt));
   const tabs: Tab[] = [
     { id: "meetings", label: "Meetings" },
-    {
-      id: "requests",
-      label: "Requests",
-      count: proposals.length + pending.length,
-    },
+    { id: "requests", label: "Requests", count: proposals.length },
   ];
   const tab = query.get("tab") || "meetings";
   const cards = (rows: Booking[]) =>
@@ -106,7 +95,7 @@ export function ConferenceCenter() {
       {tab !== "requests" && tab !== "schedule" && (
         <Week
           sessions={upcoming}
-          pending={pending}
+          proposals={proposals}
           join={(id) => setView({ kind: "call", id })}
         />
       )}
@@ -120,36 +109,11 @@ export function ConferenceCenter() {
       {tab === "requests" && (
         <div className="grid request-list">
           {cards(proposals)}
-          {pending.map((meeting) => (
-            <article
-              className="meeting-request"
-              key={meeting.mentor + meeting.startsAt}
-            >
-              <time>
-                {new Date(meeting.startsAt).toLocaleDateString(undefined, {
-                  month: "short",
-                })}
-                <b>{new Date(meeting.startsAt).getDate()}</b>
-              </time>
-              <div>
-                <small>Demo meeting · Pending approval</small>
-                <h2>{meeting.topic}</h2>
-                <p>
-                  {meeting.mentor} ·{" "}
-                  {new Date(meeting.startsAt).toLocaleString()}
-                </p>
-                <p>30 min · Remote · Waiting for mentor approval</p>
-              </div>
-              <Go to={{ tab: "meetings", day: String(meeting.startsAt) }}>
-                View in calendar
-              </Go>
-            </article>
-          ))}
-          {!pending.length && !proposals.length && (
-            <div className="empty pane glass">
+          {!proposals.length && (
+            <div className="empty pane">
               {live.role === "Mentor"
                 ? "No times waiting for an answer."
-                : "No meeting requests. When a mentor proposes a time, answer it here."}
+                : "No meeting requests. Times you ask for, and times a mentor proposes, show up here."}
             </div>
           )}
         </div>
@@ -171,11 +135,11 @@ const clock = (date: Date) =>
   date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 function Week({
   sessions,
-  pending,
+  proposals,
   join,
 }: {
   sessions: Booking[];
-  pending: DemoMeeting[];
+  proposals: Booking[];
   join: (id: bigint) => void;
 }) {
   const live = useMember();
@@ -188,44 +152,30 @@ function Week({
   const start = new Date(anchor.getFullYear(), anchor.getMonth(), 1);
   const end = new Date(anchor.getFullYear(), anchor.getMonth() + 1, 1);
   start.setHours(0, 0, 0, 0);
-  const actual = [
-    ...sessions.map((b) => ({
+  const events = [...sessions, ...proposals]
+    .map((b) => ({
       key: "b" + b.id,
-      sample: undefined,
-      agenda: undefined,
       start: b.startsAt.toDate(),
       end: b.endsAt.toDate(),
       name: live.nameOf(otherPerson(b, live.me.id)),
       topic: b.topic,
       booking: b,
-    })),
-    ...pending.map((m) => ({
-      key: m.mentor + m.startsAt,
-      sample: undefined,
-      agenda: undefined,
-      start: new Date(m.startsAt),
-      end: new Date(m.startsAt + 1800000),
-      name: m.mentor,
-      topic: m.topic,
-      booking: undefined,
-    })),
-  ].sort((a, b) => +a.start - +b.start);
-  const samples = sampleSessions(now, actual);
-  const events = [...actual, ...samples].sort((a, b) => +a.start - +b.start);
+      scheduled: b.status.tag === "Scheduled",
+    }))
+    .sort((a, b) => +a.start - +b.start);
   const week = events.filter((e) => e.start >= start && e.start < end);
   const upcoming = events.filter((e) => +e.end > now);
   const selected =
     week.find((e) => e.key === choice) ??
     week.find((e) => +e.start === Number(query.get("day"))) ??
-    week.find((e) => e.booking && +e.end > now) ??
+    week.find((e) => e.scheduled && +e.end > now) ??
     week.find((e) => +e.end > now) ??
     week[0];
   const booking = selected?.booking;
+  const photo =
+    booking && live.profileOf(otherPerson(booking, live.me.id))?.photoUrl;
   const days = Array.from({ length: shift(end, -1).getDate() }, (_, i) =>
     shift(start, i),
-  ).filter((day) => day.getDay() > 0 && day.getDay() < 6);
-  const weekends = week.filter((event) =>
-    [0, 6].includes(event.start.getDay()),
   );
   function move(offset: number) {
     setAnchor(new Date(start.getFullYear(), start.getMonth() + offset, 1));
@@ -257,13 +207,15 @@ function Week({
           </button>
         </div>
         <div className="work-month">
-          {["Mon", "Tue", "Wed", "Thu", "Fri"].map((label) => (
+          {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((label) => (
             <strong key={label}>{label}</strong>
           ))}
           {days.map((day, i) => (
             <div
               key={+day}
-              style={i === 0 ? { gridColumnStart: day.getDay() } : undefined}
+              style={
+                i === 0 ? { gridColumnStart: day.getDay() + 1 } : undefined
+              }
             >
               <time
                 aria-current={
@@ -281,15 +233,7 @@ function Week({
                 .map((event) => (
                   <button
                     key={event.key}
-                    data-tone={
-                      event.booking
-                        ? "booked"
-                        : event.sample
-                          ? ["sky", "mint", "rose", "violet"][
-                              event.start.getDate() % 4
-                            ]
-                          : "pending"
-                    }
+                    data-tone={event.scheduled ? "booked" : "pending"}
                     title={event.name + " · " + event.topic}
                     aria-pressed={event === selected}
                     onClick={() => pick(event.key)}
@@ -301,61 +245,31 @@ function Week({
             </div>
           ))}
         </div>
-        {weekends.map((event) => (
-          <button
-            className="week-next"
-            key={event.key}
-            onClick={() => pick(event.key)}
-          >
-            Weekend · {shortDate(event.start)} · {clock(event.start)} ·{" "}
-            {event.topic}
-          </button>
-        ))}
       </section>
       <aside>
         <section className="meeting-info">
-          <h3>Meeting details</h3>
           {selected ? (
             <>
               <h2>{selected.topic}</h2>
               <div className="host-line">
-                {selected.sample && (
-                  <img src={demoMentors[selected.sample].photo} alt="" />
-                )}
+                {photo && <img src={photo} alt="" />}
                 <b>{selected.name}</b>
-                {selected.sample && <small>Demo</small>}
               </div>
               <p>
                 <Clock />
-                {shortDate(selected.start)} · {clock(selected.start)} –{" "}
+                {shortDate(selected.start)} · {clock(selected.start)} to{" "}
                 {clock(selected.end)}
               </p>
               <p>
                 <Video />
-                {booking
-                  ? booking.mode.tag === "Video"
-                    ? "Online · Atria Room"
-                    : "Text chat"
-                  : selected.sample
-                    ? "Online · Sample meeting"
-                    : "Demo request · Pending approval"}
+                {booking?.mode.tag === "Video" ? "Video call" : "Text chat"}
+                {!selected.scheduled && " · Pending approval"}
               </p>
-              {selected.sample && (
-                <>
-                  <b>Agenda</b>
-                  <p>{selected.agenda}</p>
-                  <Go
-                    className="message-host"
-                    to={{ tab: "messages", sample: selected.sample }}
-                  >
-                    Message {selected.name.split(" ")[0]} →
-                  </Go>
-                </>
+              {booking && !selected.scheduled && (
+                <Go to={{ item: booking.id }}>View request</Go>
               )}
-              {booking && (
+              {booking && selected.scheduled && (
                 <>
-                  <b>Brief agenda</b>
-                  <p>{selected.topic}</p>
                   <div className="meeting-actions">
                     <JoinButton
                       booking={booking}
@@ -374,7 +288,7 @@ function Week({
                       }
                     >
                       <Plus />
-                      Add to Calendar
+                      Add to calendar
                     </button>
                     <Go to={{ item: booking.id }}>Manage session</Go>
                   </div>
@@ -408,12 +322,12 @@ function Week({
                 </b>
                 <small>
                   {shortDate(e.start)} · {clock(e.start)} ·{" "}
-                  {e.booking ? "Scheduled" : e.sample ? "Demo" : "Pending"}
+                  {e.scheduled ? "Scheduled" : "Pending"}
                 </small>
               </button>
             ))}
           {!upcoming.some((e) => e !== selected) && (
-            <p>Your upcoming sessions will appear here.</p>
+            <p>Nothing else scheduled.</p>
           )}
           {sessions.length > 0 && (
             <button

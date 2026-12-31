@@ -1,181 +1,135 @@
-import {inappropriate} from "../lib/moderation";
-import { useState } from "react";
-import { CheckCircle2, ArrowUpRight } from "lucide-react";
-export const briefs: Record<
-  string,
-  {
-    deliverable: string;
-    questions: string[];
-    criteria: string[];
-    extra?: string;
-    weights?: [number, number, number];
-    example: string;
-  }
-> = {
-  "demo-1": {
-    weights: [40, 35, 25],
-    deliverable: "Working checkout",
-    example: "A keyboard-first grocery checkout",
-    questions: [
-      "Which browser and screen reader did you test?",
-      "Trace the focus order from cart to confirmation.",
-      "How does a shopper recover from a declined payment?",
-    ],
-    criteria: [
-      "Keyboard navigation",
-      "Screen reader feedback",
-      "Error recovery",
-    ],
-  },
-  "demo-2": {
-    weights: [30, 40, 30],
-    deliverable: "Library brand guide",
-    example: "Open Shelf · visual identity",
-    questions: [
-      "Which neighborhood readers did you design for?",
-      "List your typefaces and color values.",
-      "How does your mark change between a library card and a street sign?",
-    ],
-    criteria: ["Community fit", "Visual consistency", "Legibility at scale"],
-  },
-  "demo-3": {
-    weights: [45, 30, 25],
-    deliverable: "Three-chart story",
-    example: "Where the night buses stop",
-    questions: [
-      "Which public dataset did you use? Include its URL.",
-      "What does each chart add to the story?",
-      "Which limitation could change your conclusion?",
-    ],
-    criteria: ["Data accuracy", "Narrative flow", "Accessible charts"],
-  },
-  "demo-4": {
-    weights: [35, 40, 25],
-    deliverable: "Watershed map",
-    example: "Runoff along Mill Creek",
-    questions: [
-      "Which watershed and map layers did you use?",
-      "Where would you take samples and why?",
-      "What would you measure, in which units and how often?",
-    ],
-    criteria: [
-      "Geographic accuracy",
-      "Sampling design",
-      "Monitoring feasibility",
-    ],
-  },
-  "demo-5": {
-    weights: [35, 30, 35],
-    deliverable: "Prototype video or CAD model",
-    example: "One-handed jar opener",
-    questions: [
-      "Who uses your device and for which task?",
-      "Describe the mechanism and its controls.",
-      "What happened in your first test? Include a failure and a fix.",
-    ],
-    criteria: ["Usefulness", "Mechanical design", "Test evidence"],
-  },
-  "demo-6": {
-    weights: [40, 40, 20],
-    deliverable: "One-page policy memo",
-    example: "Later buses for evening students",
-    questions: [
-      "Which decision maker can approve your proposal?",
-      "What action are you asking them to take?",
-      "Cite your strongest evidence and explain the main trade-off.",
-    ],
-    criteria: [
-      "Strength of evidence",
-      "Practicality",
-      "Clarity of recommendation",
-    ],
-  },
-  "demo-7": {
-    weights: [50, 25, 25],
-    deliverable: "Playable level",
-    example: "Gravity garden",
-    questions: [
-      "Which platform and controls should judges use?",
-      "How does the opening teach the mechanic without text?",
-      "Where did playtesters get stuck and what changed?",
-    ],
-    criteria: ["Learning through play", "Level pacing", "Playtest iteration"],
-  },
-};
-export type Project = {
-  title: string;
-  link: string;
-  summary: string;
-  answers?: string[];
-  submitted?: number;
-  evidence?: string;
-  evidenceLabel?: string;
-};
+/** The project form for a competition. It saves to the server while the student types. */
+import { useEffect, useRef, useState } from "react";
+import { CheckCircle2 } from "lucide-react";
+import { useReducer } from "spacetimedb/react";
+import { reducers } from "../module_bindings";
+import type { EntryProject, ProjectInput } from "../module_bindings/types";
+import { messageOf, useAction } from "../lib/action";
+import { inappropriate } from "../lib/moderation";
+import { showTime } from "../lib/time";
+import { say } from "../lib/toast";
+import { Problem } from "../ui/Problem";
+import type { Brief } from "./briefs";
+
 export function ProjectView({
   project: p,
-  questions,
+  evidenceLabel = "Supporting link",
 }: {
-  project: Project;
-  questions: string[];
+  project: ProjectInput & Partial<EntryProject>;
+  evidenceLabel?: string;
 }) {
   return (
     <div className="project-review">
       <b>{p.title}</b>
       <p>{p.summary}</p>
       <a href={p.link} target="_blank" rel="noreferrer">
-        {p.link} <ArrowUpRight size={14} />
+        {p.link}
       </a>
       {p.evidence && (
         <a href={p.evidence} target="_blank" rel="noreferrer">
-          {p.evidenceLabel} ↗
+          {evidenceLabel}
         </a>
       )}
-      {p.answers?.map((a, i) => (
-        <div key={i}>
-          <strong>{questions[i]}</strong>
-          <p>{a}</p>
+      {p.answers.map((row) => (
+        <div key={row.question}>
+          <strong>{row.question}</strong>
+          <p>{row.answer}</p>
         </div>
       ))}
-      {p.submitted && <small>{new Date(p.submitted).toLocaleString()}</small>}
+      {p.savedAt && <small>{showTime(p.savedAt)}</small>}
     </div>
   );
 }
+
+const SAVE_AFTER = 700;
+
+/** Saves the newest draft shortly after the typing stops, and before the page goes away. */
+function useAutosave(competitionId: bigint) {
+  const save = useReducer(reducers.saveEntryDraft);
+  const [status, setStatus] = useState("");
+  const waiting = useRef<ProjectInput>(undefined);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  function flush() {
+    clearTimeout(timer.current);
+    const input = waiting.current;
+    if (!input) return;
+    waiting.current = undefined;
+    save({ competitionId, input }).then(
+      () => setStatus(waiting.current ? "Saving…" : "Draft saved"),
+      (cause) => setStatus(messageOf(cause)),
+    );
+  }
+  const latest = useRef(flush);
+  latest.current = flush;
+  useEffect(() => {
+    const leave = () => latest.current();
+    document.addEventListener("visibilitychange", leave);
+    window.addEventListener("pagehide", leave);
+    return () => {
+      document.removeEventListener("visibilitychange", leave);
+      window.removeEventListener("pagehide", leave);
+      leave();
+    };
+  }, []);
+  return {
+    status,
+    queue(input: ProjectInput) {
+      waiting.current = input;
+      setStatus("Saving…");
+      clearTimeout(timer.current);
+      timer.current = setTimeout(() => latest.current(), SAVE_AFTER);
+    },
+    /** Forget what is waiting, because the finished project is about to replace it. */
+    stop() {
+      clearTimeout(timer.current);
+      waiting.current = undefined;
+    },
+  };
+}
+
 export function ProjectEntry({
-  storage,
+  competitionId,
+  saved,
   brief,
-  busy,
-  submit,
 }: {
-  storage: string;
-  brief: (typeof briefs)[string];
-  busy?: boolean;
-  submit: (project: Project) => void;
+  competitionId: bigint;
+  /** What the student saved before, on any device. */
+  saved?: EntryProject;
+  brief: Brief;
 }) {
-  const key = storage + "-draft";
-  const [draft, set] = useState<Project>(
-    () =>
-      JSON.parse(localStorage.getItem(key) ?? "null") ?? {
-        title: "",
-        link: "",
-        summary: "",
-        answers: brief.questions.map(() => ""),
-      },
-  );
+  const [draft, set] = useState<ProjectInput>(() => ({
+    title: saved?.title ?? "",
+    link: saved?.link ?? "",
+    summary: saved?.summary ?? "",
+    evidence: saved?.evidence ?? "",
+    answers: brief.questions.map((question) => ({
+      question,
+      answer:
+        saved?.answers.find((row) => row.question === question)?.answer ?? "",
+    })),
+  }));
   const [review, preview] = useState(false);
-  function update(changes: Partial<Project>) {
+  const submit = useReducer(reducers.submitEntry);
+  const autosave = useAutosave(competitionId);
+  const { busy, error, run } = useAction();
+  const written = (p: ProjectInput) => [
+    p.title,
+    p.summary,
+    ...p.answers.map((row) => row.answer),
+  ];
+  const flagged = written(draft).some(inappropriate);
+  function update(changes: Partial<ProjectInput>) {
     const next = { ...draft, ...changes };
     set(next);
-    if (![next.title,next.summary,...(next.answers??[])].some(inappropriate))
-      localStorage.setItem(key, JSON.stringify(next));
+    // The server refuses profanity too, so wait until it is gone.
+    if (written(next).some(inappropriate)) autosave.stop();
+    else autosave.queue(next);
   }
   const fields = [
-    draft.title,
+    ...written(draft),
     draft.link,
-    ...(brief.extra ? [draft.evidence ?? ""] : []),
-    draft.summary,
-    ...(draft.answers ?? []),
+    ...(brief.extra ? [draft.evidence] : []),
   ];
-  const flagged=[draft.title,draft.summary,...(draft.answers??[])].some(inappropriate);
   const filled = fields.filter((v) => v.trim()).length;
   return (
     <div className="project-editor">
@@ -186,7 +140,9 @@ export function ProjectEntry({
       <progress max={fields.length} value={filled} />
       {review ? (
         <>
-          <ProjectView project={draft} questions={brief.questions} />
+          <ProjectView project={draft} evidenceLabel={brief.extra} />
+          <p>You can't change it after you submit.</p>
+          <Problem text={error} />
           <div className="project-buttons">
             <button disabled={busy} onClick={() => preview(false)}>
               Edit
@@ -194,7 +150,13 @@ export function ProjectEntry({
             <button
               className="dark"
               disabled={busy}
-              onClick={() => submit({ ...draft, submitted: Date.now() })}
+              onClick={() => {
+                autosave.stop();
+                void run(
+                  () => submit({ competitionId, input: draft }),
+                  () => say("Project submitted."),
+                );
+              }}
             >
               {busy ? "Submitting…" : "Submit project"}
             </button>
@@ -204,12 +166,9 @@ export function ProjectEntry({
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            if (filled === fields.length) {
-              preview(true);
-              e.currentTarget.parentElement?.scrollIntoView({
-                block: "nearest",
-              });
-            }
+            if (filled !== fields.length) return;
+            preview(true);
+            e.currentTarget.parentElement?.scrollIntoView({ block: "nearest" });
           }}
         >
           <label>
@@ -244,13 +203,8 @@ export function ProjectEntry({
                 pattern="https://.+"
                 maxLength={500}
                 placeholder="https://"
-                value={draft.evidence ?? ""}
-                onChange={(e) =>
-                  update({
-                    evidence: e.target.value,
-                    evidenceLabel: brief.extra,
-                  })
-                }
+                value={draft.evidence}
+                onChange={(e) => update({ evidence: e.target.value })}
               />
             </label>
           )}
@@ -259,24 +213,24 @@ export function ProjectEntry({
             <textarea
               required
               minLength={10}
-              maxLength={brief.questions.length ? 1500 : 890}
+              maxLength={1500}
               rows={3}
               value={draft.summary}
               onChange={(e) => update({ summary: e.target.value })}
             />
           </label>
-          {brief.questions.map((q, i) => (
-            <label key={q}>
-              {q}
+          {draft.answers.map((row, i) => (
+            <label key={row.question}>
+              {row.question}
               <textarea
                 required
                 rows={3}
                 maxLength={1200}
-                value={draft.answers?.[i] ?? ""}
+                value={row.answer}
                 onChange={(e) =>
                   update({
-                    answers: draft.answers?.map((v, j) =>
-                      j === i ? e.target.value : v,
+                    answers: draft.answers.map((old, j) =>
+                      j === i ? { ...old, answer: e.target.value } : old,
                     ),
                   })
                 }
@@ -284,14 +238,22 @@ export function ProjectEntry({
             </label>
           ))}
           <div className="project-buttons">
-            <small>
-              {flagged ? <span role="alert">Remove profanity to save.</span> : filled > 0 && (
+            <small role={flagged ? "alert" : "status"}>
+              {flagged ? (
+                "Remove profanity to save."
+              ) : (
                 <>
-                  <CheckCircle2 size={14} /> Draft saved locally
+                  {autosave.status === "Draft saved" && (
+                    <CheckCircle2 size={14} />
+                  )}{" "}
+                  {autosave.status}
                 </>
               )}
             </small>
-            <button className="dark" disabled={filled !== fields.length}>
+            <button
+              className="dark"
+              disabled={flagged || filled !== fields.length}
+            >
               Review project
             </button>
           </div>

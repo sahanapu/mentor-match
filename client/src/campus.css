@@ -401,11 +401,6 @@ header {
     0 0 5px #fff,
     0 0 10px white;
 }
-footer {
-  text-shadow:
-    0 1px 4px #141414,
-    0 0 10px #171717;
-}
 button {
   text-shadow: inherit;
 }

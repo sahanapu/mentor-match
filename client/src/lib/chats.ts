@@ -1,33 +1,59 @@
-/** The person's accepted mentorships as chats, with whoever wrote last at the top. */
-import type { Member } from "./live";
+/** Every conversation the person has, with whoever wrote last at the top. */
+import type { Message } from "../module_bindings/types";
+import type { Live, Member } from "./live";
 import { otherPerson } from "./people";
-import { useSeen } from "./seen";
 import { ms } from "./time";
 
-export function chats(live: Member, seen: Record<string, number>) {
-  return live.requests
-    .filter((r) => r.status.tag === "Accepted")
-    .map((request) => {
-      const messages = live.messages.filter((m) => m.requestId === request.id);
-      const last = messages.reduce<(typeof messages)[number] | undefined>(
-        (a, b) => (a && ms(a.sentAt) > ms(b.sentAt) ? a : b),
-        undefined,
-      );
+/** Marks the id of a chat that isn't part of a mentorship. The same bit as in chat.rs. */
+export const DIRECT = 1n << 63n;
+
+export type Chat = {
+  /** The same key as `requestId` on its messages. */
+  id: bigint;
+  other: bigint;
+  kind: "Accepted" | "Ended" | "Direct";
+  last?: Message;
+  unread: boolean;
+};
+
+/** When the person last read a chat, or 0. The server keeps this, so every device agrees. */
+export function seenAt(live: Pick<Live, "chatsSeen">, chat: bigint) {
+  const row = live.chatsSeen.find((s) => s.chatId === chat);
+  return row ? ms(row.seenAt) : 0;
+}
+
+export function chats(live: Member): Chat[] {
+  const newest = new Map<bigint, Message>();
+  for (const m of live.messages) {
+    const old = newest.get(m.requestId);
+    if (!old || m.id > old.id) newest.set(m.requestId, m);
+  }
+  const rows = [
+    ...live.requests.flatMap(({ id, status: { tag }, createdAt, ...pair }) =>
+      tag === "Accepted" || tag === "Ended"
+        ? [{ id, kind: tag, other: otherPerson(pair, live.me.id), createdAt }]
+        : [],
+    ),
+    ...live.directChats.map((c) => ({
+      id: DIRECT | c.id,
+      kind: "Direct" as const,
+      other: otherPerson(c, live.me.id),
+      createdAt: undefined,
+    })),
+  ];
+  return rows
+    .map(({ createdAt, ...chat }) => {
+      const last = newest.get(chat.id);
+      const from = last?.sentAt ?? createdAt;
       const unread =
         !!last &&
         last.senderId !== live.me.id &&
-        ms(last.sentAt) > (seen[String(request.id)] ?? 0);
-      return { request, other: otherPerson(request, live.me.id), last, unread };
+        ms(last.sentAt) > seenAt(live, chat.id);
+      return { ...chat, last, unread, at: from ? ms(from) : 0 };
     })
-    .sort(
-      (a, b) =>
-        ms(b.last?.sentAt ?? b.request.createdAt) -
-        ms(a.last?.sentAt ?? a.request.createdAt),
-    );
+    .sort((a, b) => b.at - a.at);
 }
 
-export function useUnread(live?: Member) {
-  const seen = useSeen();
-  if (!live) return 0;
-  return chats(live, seen).filter((chat) => chat.unread).length;
-}
+/** How many conversations have something new in them. */
+export const unreadChats = (live?: Member) =>
+  live ? chats(live).filter((chat) => chat.unread).length : 0;

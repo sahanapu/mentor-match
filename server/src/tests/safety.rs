@@ -9,6 +9,7 @@ use crate::booking::{
 use crate::chat::{my_messages, send_message};
 use crate::competitions::*;
 use crate::directory::{admin_add_user, admin_invites, claim_invite};
+use crate::entries::*;
 use crate::externships::post_externship;
 use crate::forum::{create_post, create_reply, posts};
 use crate::notify::{compose, email_job__view, EmailKind};
@@ -180,11 +181,9 @@ fn an_invitation_does_not_open_private_goals() {
     world.join("max", Role::Mentor);
     host(&world, "max", world.later(24 * HOUR), 1).unwrap();
     world.run("ana", |ctx| register_entry(ctx, 1)).unwrap();
-    let link = "https://example.com/arm".to_string();
+    let project = super::programs::project("https://example.com/arm");
     world
-        .run("ana", |ctx| {
-            submit_entry(ctx, 1, link, "It lifts a cup.".into())
-        })
+        .run("ana", |ctx| submit_entry(ctx, 1, project))
         .unwrap();
     world
         .run("max", |ctx| score_submission(ctx, 1, 90, "Good".into()))

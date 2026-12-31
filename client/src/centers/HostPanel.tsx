@@ -9,6 +9,7 @@ import { useMember } from "../lib/live";
 import { PersonLink } from "../ui/PersonLink";
 import { Problem } from "../ui/Problem";
 import { Report } from "../ui/Report";
+import { ProjectView } from "./ProjectEntry";
 
 export function HostPanel({ contest }: { contest: Competition }) {
   const live = useMember();
@@ -86,6 +87,7 @@ function Entry({
   const score = useReducer(reducers.scoreSubmission);
   const invite = useReducer(reducers.inviteEntrant);
   const { busy, error, run } = useAction();
+  const project = live.projects.find((p) => p.submissionId === entry.id);
   const scored = entry.score !== undefined;
   // Only decided once, so saving a score doesn't fold the card you're working in.
   const [open, setOpen] = useState(!scored);
@@ -99,15 +101,21 @@ function Entry({
       </button>
       <div className="stack" hidden={!open}>
         <PersonLink id={entry.studentId}>See their profile</PersonLink>
-        <p className="written">{entry.summary}</p>
-        <a
-          className="textLink"
-          href={entry.link}
-          target="_blank"
-          rel="noreferrer"
-        >
-          {entry.link}
-        </a>
+        {project ? (
+          <ProjectView project={project} />
+        ) : (
+          <>
+            <p className="written">{entry.summary}</p>
+            <a
+              className="textLink"
+              href={entry.link}
+              target="_blank"
+              rel="noreferrer"
+            >
+              {entry.link}
+            </a>
+          </>
+        )}
         {closed ? (
           scored && <p className="written">{entry.feedback}</p>
         ) : (

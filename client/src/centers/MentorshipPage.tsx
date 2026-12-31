@@ -8,7 +8,6 @@ import { chats } from "../lib/chats";
 import { useMember, useNow } from "../lib/live";
 import { otherPerson } from "../lib/people";
 import { Go } from "../lib/query";
-import { useSeen } from "../lib/seen";
 import { ms, showDay, showSoon } from "../lib/time";
 import { say } from "../lib/toast";
 import { Avatar } from "../ui/Avatar";
@@ -30,7 +29,10 @@ const nextSession = (bookings: readonly Booking[], id: bigint, now: number) =>
 export function Mentorships() {
   const live = useMember();
   const now = useNow();
-  const active = chats(live, useSeen());
+  const active = chats(live).flatMap((chat) => {
+    const request = live.requests.find((r) => r.id === chat.id);
+    return chat.kind === "Accepted" && request ? [{ ...chat, request }] : [];
+  });
   const ended = live.requests
     .filter((r) => r.status.tag === "Ended")
     .sort((a, b) => Number(b.id - a.id));

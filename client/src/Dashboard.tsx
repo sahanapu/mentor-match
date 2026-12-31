@@ -25,11 +25,11 @@ import { ConferenceMessages } from "./centers/ConferenceMessages";
 import { Rail } from "./campus/Rail";
 import { Glass } from "./Glass";
 import { Credits } from "./ui/Credits";
-import { useUnread } from "./lib/chats";
+import { unreadChats } from "./lib/chats";
 import { asMember, useLive, useNow } from "./lib/live";
 import { notices } from "./lib/notices";
 import { counts, levelFor } from "./lib/progress";
-import { useRecord, objectives, useObjective } from "./lib/objectives";
+import { doneCount, useObjective } from "./lib/objectives";
 import { places } from "./places";
 
 const locations = [
@@ -105,22 +105,15 @@ function Campus({
   const now = useNow();
   const { me, profile, ready } = live;
   // Visitors see every building at its first full size.
-  const finished = useRecord(me?.id, "objectives");
-  const read = useRecord(me?.id, "read");
   const levels = member
     ? counts(member).map((count, i) =>
-        levelFor(
-          Math.max(
-            count,
-            objectives[i].filter((_, j) => finished[i + "-" + j]).length,
-          ),
-        ),
+        levelFor(Math.max(count, doneCount(live, i))),
       )
     : [2, 2, 2, 2];
   const dots: Record<number, number> = {
-    [P.messages]: useUnread(member),
+    [P.messages]: unreadChats(member),
     [P.notices]: member
-      ? notices(member, now).filter((n) => !read[n.id]).length
+      ? notices(member, now).filter((n) => !n.read).length
       : 0,
   };
   const camera = useCamera();
@@ -319,9 +312,7 @@ function Campus({
       </div>
       {!open && ready && (
         <header className="campus-greeting">
-          <h1>
-            {firstName ? "Welcome Back, " + firstName : "Welcome to Atria"}
-          </h1>
+          <h1>{firstName ? "Hi, " + firstName : "Welcome to Atria"}</h1>
         </header>
       )}
       {!open && <Credits />}

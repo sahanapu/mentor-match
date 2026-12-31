@@ -3,6 +3,7 @@
  * Every line describes what the code does today. Change it when a table, a view or an outside
  * service changes.
  */
+import { canDraftNotes } from "../lib/draft";
 import { contactEmail } from "../lib/credits";
 import { Page } from "./Info";
 
@@ -72,12 +73,14 @@ export function Privacy() {
         <p>
           <b>SpacetimeDB</b> stores the data, and <b>Vercel</b> runs the site.
         </p>
-        <p>
-          <b>Anthropic</b> writes a first draft of a request, only when you
-          press "Draft it with AI". It gets the mentor's name, field and
-          interests, and your interests, goals and what you wrote about your
-          project. We don't add your name or email.
-        </p>
+        {canDraftNotes && (
+          <p>
+            <b>Anthropic</b> writes a first draft of a request, only when you
+            press "Draft it with AI". It gets the mentor's name, field and
+            interests, and your interests, goals and what you wrote about your
+            project. We don't add your name or email.
+          </p>
+        )}
         <p>
           <b>Google</b> helps two browsers find each other for a call, so it
           sees your internet address. The person you call may see it too. If a
@@ -91,10 +94,10 @@ export function Privacy() {
       <section className="pane">
         <h2>In your browser</h2>
         <p>
-          Your browser keeps you logged in, and remembers settings such as less
-          motion, what you have read, unfinished project drafts and sample
-          activity. It remembers your email only if you ask it to. Clearing this
-          site's data removes all of it.
+          Your browser keeps you logged in and remembers the "less motion"
+          setting. It remembers your email only if you ask it to. Clearing this
+          site's data removes all of it. Everything else, such as messages,
+          project drafts and what you have read, is saved with your account.
         </p>
       </section>
       <section className="pane">
