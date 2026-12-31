@@ -7,6 +7,7 @@ import { connectionBuilder } from "./lib/conn";
 import { LiveProvider, useLive } from "./lib/live";
 import { Crash } from "./ui/Crash";
 import { checkSubmission } from "./lib/moderation";
+import { Offline } from "./ui/Offline";
 import { Toast } from "./ui/Toast";
 
 type Load = () => Promise<{ default: ComponentType }>;
@@ -82,6 +83,7 @@ createRoot(document.getElementById("root")!).render(
           <Router />
         </Suspense>
       </Crash>
+      <Offline />
       <Toast />
     </LiveProvider>
   </SpacetimeDBProvider>,

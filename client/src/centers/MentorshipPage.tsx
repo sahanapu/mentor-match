@@ -11,6 +11,7 @@ import { Go } from "../lib/query";
 import { ms, showDay, showSoon } from "../lib/time";
 import { say } from "../lib/toast";
 import { Avatar } from "../ui/Avatar";
+import { AskResume } from "./AskResume";
 import { PersonLink } from "../ui/PersonLink";
 import { Problem } from "../ui/Problem";
 import { Thread } from "../ui/Thread";
@@ -135,9 +136,12 @@ export function MentorshipPage({ request }: { request: MentorRequest }) {
               </div>
             </div>
             {active ? (
-              <a className="dark" href={bookLink(request)}>
-                {mentor ? "Propose a time" : "Book a session"}
-              </a>
+              <div className="flex">
+                <a className="dark" href={bookLink(request)}>
+                  {mentor ? "Propose a time" : "Book a session"}
+                </a>
+                <AskResume mentorId={other} />
+              </div>
             ) : (
               <p>
                 This mentorship has ended. You can still read your messages and

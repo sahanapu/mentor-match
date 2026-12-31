@@ -11,6 +11,7 @@ use crate::forum::{forum_post, forum_reply};
 use crate::outreach::professor;
 use crate::profiles::profile;
 use crate::requests::{finish_all, mentor_request};
+use crate::resume_reviews::{resume_review, stop_reviews};
 use crate::reviews::review;
 use crate::{check, Role, Visibility};
 use spacetimedb::{ReducerContext, SpacetimeType, Table, Timestamp, ViewContext};
@@ -31,10 +32,11 @@ pub enum TargetKind {
     Professor,
     Lesson,
     Question,
+    ResumeReview,
 }
 
 impl TargetKind {
-    pub const ALL: [TargetKind; 13] = [
+    pub const ALL: [TargetKind; 14] = [
         TargetKind::User,
         TargetKind::Message,
         TargetKind::Review,
@@ -48,6 +50,7 @@ impl TargetKind {
         TargetKind::Professor,
         TargetKind::Lesson,
         TargetKind::Question,
+        TargetKind::ResumeReview,
     ];
 }
 
@@ -146,6 +149,14 @@ pub fn content_of(ctx: &ReducerContext, kind: TargetKind, id: u64) -> Option<Str
         TargetKind::Track => ctx.db.track().id().find(id).map(|t| t.title),
         TargetKind::Lesson => ctx.db.track_module().id().find(id).map(|m| m.title),
         TargetKind::Question => ctx.db.quiz_question().id().find(id).map(|q| q.prompt),
+        // The résumé itself stays out of reports. Only the words of the reported person go in.
+        TargetKind::ResumeReview => ctx.db.resume_review().id().find(id).map(|r| {
+            if r.feedback.is_empty() {
+                r.question
+            } else {
+                r.feedback
+            }
+        }),
         TargetKind::Flag => None,
     }
 }
@@ -161,6 +172,13 @@ fn author_of(ctx: &ReducerContext, kind: TargetKind, id: u64) -> Option<u64> {
         TargetKind::Externship => ctx.db.externship().id().find(id).map(|e| e.company_id),
         TargetKind::Post => ctx.db.forum_post().id().find(id).map(|p| p.author_id),
         TargetKind::Reply => ctx.db.forum_reply().id().find(id).map(|r| r.author_id),
+        TargetKind::ResumeReview => ctx.db.resume_review().id().find(id).map(|r| {
+            if r.feedback.is_empty() {
+                r.student_id
+            } else {
+                r.mentor_id
+            }
+        }),
         _ => None,
     }
 }
@@ -193,6 +211,15 @@ fn can_flag(ctx: &ReducerContext, me: u64, kind: TargetKind, id: u64) -> bool {
             let contest = entry.and_then(|e| ctx.db.competition().id().find(e.competition_id));
             contest.is_some_and(|contest| contest.host_id == me)
         }
+        // The mentor can report the question until they answer, then the student the answer.
+        TargetKind::ResumeReview => ctx.db.resume_review().id().find(id).is_some_and(|r| {
+            let reader = if r.feedback.is_empty() {
+                r.mentor_id
+            } else {
+                r.student_id
+            };
+            reader == me
+        }),
         // Admins write the workshops, so there is nobody to report.
         TargetKind::Track | TargetKind::Lesson | TargetKind::Question => false,
         _ => true,
@@ -250,6 +277,7 @@ fn step_down(ctx: &ReducerContext, user_id: u64) {
     finish_all(ctx, user_id);
     stop_hosting(ctx, user_id);
     stop_offering(ctx, user_id);
+    stop_reviews(ctx, user_id);
 }
 
 /// Suspend or restore an account. Suspending signs it out everywhere at once and ends its

@@ -1,4 +1,5 @@
 /** The Requests tab, for each side of a mentorship. */
+import { RequestSettings } from "../account/RequestSettings";
 import type { MentorRequest } from "../module_bindings/types";
 import { useMember, useNow } from "../lib/live";
 import type { Person } from "../lib/people";
@@ -10,6 +11,7 @@ import { Report } from "../ui/Report";
 import { AnswerRequest } from "./AnswerRequest";
 import { RequestActions } from "./RequestActions";
 import { latestRequest } from "./requestState";
+import { StudentResumeReviews } from "./ResumeReviews";
 
 /** Things to answer first, then the rest, newest at the top. */
 const order = [
@@ -31,7 +33,7 @@ export function StudentRequests({ people }: { people: Person[] }) {
     .filter((r) => latestRequest(live, r.mentorId)?.id === r.id)
     .filter((r) => r.status.tag !== "Withdrawn")
     .sort(byUrgency);
-  if (!rows.length)
+  if (!rows.length && !live.resumeReviews.length)
     return (
       <p className="blank">
         No requests yet. <Go to={{}}>Find a mentor</Go> and tell them what
@@ -39,51 +41,43 @@ export function StudentRequests({ people }: { people: Person[] }) {
       </p>
     );
   return (
-    <div className="grid">
-      {rows.map((request) => {
-        const person = people.find((p) => p.id === request.mentorId);
-        return (
-          <div className="pane" key={String(request.id)}>
-            <div className="flex">
-              <Avatar
-                name={live.nameOf(request.mentorId)}
-                photo={person?.photo}
-              />
-              <div>
-                <PersonLink id={request.mentorId} />
-                <small>
-                  {request.status.tag} · {showDay(request.createdAt)}
-                </small>
+    <>
+      <div className="grid">
+        {rows.map((request) => {
+          const person = people.find((p) => p.id === request.mentorId);
+          return (
+            <div className="pane" key={String(request.id)}>
+              <div className="flex">
+                <Avatar
+                  name={live.nameOf(request.mentorId)}
+                  photo={person?.photo}
+                />
+                <div>
+                  <PersonLink id={request.mentorId} />
+                  <small>
+                    {request.status.tag} · {showDay(request.createdAt)}
+                  </small>
+                </div>
               </div>
+              <p>{request.note}</p>
+              {person && <RequestActions person={person} />}
             </div>
-            <p>{request.note}</p>
-            {person && <RequestActions person={person} />}
-          </div>
-        );
-      })}
-    </div>
+          );
+        })}
+      </div>
+      <StudentResumeReviews />
+    </>
   );
 }
 
 export function MentorRequests() {
   const live = useMember();
-  const settings = live.settings.find((s) => s.userId === live.me.id);
   const rows = live.requests
     .filter((r) => r.mentorId === live.me.id && r.status.tag !== "Withdrawn")
     .sort(byUrgency);
-  const limit = settings?.maxOpenRequests;
   return (
     <>
-      {settings && (
-        <p className="notice">
-          {settings.accepting
-            ? `You're taking requests, with up to ${limit} waiting at once.`
-            : "You're not taking new requests right now."}{" "}
-          <a className="textLink" href="/centers/conferences?tab=schedule">
-            Change this
-          </a>
-        </p>
-      )}
+      <RequestSettings />
       {rows.length ? (
         <div className="grid">
           {rows.map((request) => (

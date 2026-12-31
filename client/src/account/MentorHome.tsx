@@ -32,6 +32,7 @@ import { Discussions } from "../centers/Discussions";
 import { MemberPage } from "../centers/MemberPage";
 import { MentorshipPage, Mentorships } from "../centers/MentorshipPage";
 import { MentorRequests } from "../centers/Requests";
+import { MentorResumeReviews } from "../centers/ResumeReviews";
 import { nextFromUrl } from "../campus/pages";
 import { AccountSettings } from "./AccountSettings";
 import { ProfileForm } from "./ProfileForm";
@@ -66,6 +67,7 @@ const hidden = {
   settings: "Account settings",
   active: "My students",
   requests: "Mentorship requests",
+  resumes: "Résumé reviews",
 };
 export default function MentorHome() {
   const live = useMember(),
@@ -73,9 +75,11 @@ export default function MentorHome() {
   const { profile, profileOf, requests } = live;
   // How many things wait on each page, for the dots in the sidebar.
   const waiting: Record<string, number> = {
-    overview: requests.filter(
-      (r) => r.status.tag === "Pending" && r.mentorId === live.me.id,
-    ).length,
+    overview:
+      requests.filter(
+        (r) => r.status.tag === "Pending" && r.mentorId === live.me.id,
+      ).length +
+      live.resumeReviews.filter((r) => r.status.tag === "Waiting").length,
     meetings: live.bookings.filter(
       (b) => b.status.tag === "Proposed" && live.studentSent(b.id),
     ).length,
@@ -176,6 +180,8 @@ export default function MentorHome() {
         <MemberPage profile={person} />
       ) : tab === "requests" ? (
         <MentorRequests />
+      ) : tab === "resumes" ? (
+        <MentorResumeReviews />
       ) : tab === "active" ? (
         <Mentorships />
       ) : tab === "settings" ? (

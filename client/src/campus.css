@@ -84,14 +84,6 @@ canvas:not([data-ready="yes"]) ~ .plot {
   transform: none !important;
   visibility: visible !important;
 }
-.hit {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-}
 .glass {
   border-radius: 24px;
 }
@@ -413,12 +405,6 @@ button {
 }
 .panel article {
   background: #ffffffe5;
-}
-canvas[data-ready="fallback"] ~ .plot .hit {
-  width: 14vw;
-  height: 10vh;
-  pointer-events: auto;
-  transform: translate(-50%, -70%);
 }
 header,
 .toast {
@@ -1230,12 +1216,12 @@ main.login-screen {
   background: #111;
   border-radius: 10px;
 }
-.login-screen .panel .resume-actions {
+.resume-actions {
   display: flex;
   align-items: center;
   gap: 10px;
 }
-.login-screen .panel .resume-actions .resume-mic {
+.panel .resume-actions .resume-mic {
   min-width: 46px;
   width: 46px;
   height: 46px;
@@ -1252,7 +1238,7 @@ main.login-screen {
   white-space: nowrap;
 }
 .resume-upload svg { flex: none; }
-.login-screen .panel .resume-actions .resume-mic[aria-pressed="true"] {
+.panel .resume-actions .resume-mic[aria-pressed="true"] {
   background: #444;
 }
 .login-screen .panel .resume-actions ~ label textarea {

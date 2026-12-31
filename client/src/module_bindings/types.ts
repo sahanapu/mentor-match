@@ -148,6 +148,14 @@ export const CallSignal = __t.object("CallSignal", {
 });
 export type CallSignal = __Infer<typeof CallSignal>;
 
+export const Cancellation = __t.object("Cancellation", {
+  bookingId: __t.u64(),
+  byId: __t.u64(),
+  confirmed: __t.bool(),
+  at: __t.timestamp(),
+});
+export type Cancellation = __Infer<typeof Cancellation>;
+
 export const ChatSeen = __t.object("ChatSeen", {
   id: __t.u64(),
   userId: __t.u64(),
@@ -245,6 +253,12 @@ export const EmailKind = __t.enum("EmailKind", {
   RequestAccepted: __t.unit(),
   BookingMade: __t.unit(),
   PasswordReset: __t.unit(),
+  MeetingAsked: __t.unit(),
+  MeetingOff: __t.unit(),
+  RemindStudent: __t.unit(),
+  RemindMentor: __t.unit(),
+  ResumeAsked: __t.unit(),
+  ResumeAnswered: __t.unit(),
 });
 export type EmailKind = __Infer<typeof EmailKind>;
 
@@ -764,6 +778,30 @@ export const Resume = __t.object("Resume", {
 });
 export type Resume = __Infer<typeof Resume>;
 
+export const ResumeReview = __t.object("ResumeReview", {
+  id: __t.u64(),
+  studentId: __t.u64(),
+  mentorId: __t.u64(),
+  question: __t.string(),
+  fileName: __t.string(),
+  resumeText: __t.string(),
+  feedback: __t.string(),
+  get status() {
+    return ResumeReviewStatus;
+  },
+  createdAt: __t.timestamp(),
+  answeredAt: __t.option(__t.timestamp()),
+});
+export type ResumeReview = __Infer<typeof ResumeReview>;
+
+// The tagged union or sum type for the algebraic type `ResumeReviewStatus`.
+export const ResumeReviewStatus = __t.enum("ResumeReviewStatus", {
+  Waiting: __t.unit(),
+  Answered: __t.unit(),
+  Declined: __t.unit(),
+});
+export type ResumeReviewStatus = __Infer<typeof ResumeReviewStatus>;
+
 export const Review = __t.object("Review", {
   id: __t.u64(),
   bookingId: __t.u64(),
@@ -877,6 +915,7 @@ export const TargetKind = __t.enum("TargetKind", {
   Professor: __t.unit(),
   Lesson: __t.unit(),
   Question: __t.unit(),
+  ResumeReview: __t.unit(),
 });
 export type TargetKind = __Infer<typeof TargetKind>;
 

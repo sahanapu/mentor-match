@@ -88,6 +88,7 @@ function HallSidebar({ center }: { center: number }) {
   return (
     <aside
       className="hall-sidebar"
+      aria-label="Atria"
       data-open={open}
       onKeyDown={(event) => {
         if (event.key === "Escape") setOpen(false);

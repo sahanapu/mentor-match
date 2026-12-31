@@ -1,4 +1,4 @@
-.atria:has(.hall-layout) .wrap > .back {
+.atria:has(.hall-layout) .wrap > .backNav {
   display: none;
 }
 .atria {

@@ -59,7 +59,9 @@ export function Privacy() {
           other's email.
         </p>
         <p>
-          <b>Only you</b> can open your résumé text. Atria also compares it with
+          <b>Only you</b> can open your résumé text, unless you ask a mentor to
+          review it. That mentor gets a copy, and it's erased when they answer
+          or you take the request back. Atria also compares your résumé with
           mentors and professors to suggest matches.
         </p>
         <p>

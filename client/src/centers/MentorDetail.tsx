@@ -16,6 +16,7 @@ import { Go } from "../lib/query";
 import { ms } from "../lib/time";
 import { Modal } from "../ui/Modal";
 import { Report } from "../ui/Report";
+import { AskResume } from "./AskResume";
 import { BookTime } from "./BookTime";
 import { MentorPortrait } from "./MentorPortrait";
 import { RequestActions } from "./RequestActions";
@@ -191,6 +192,7 @@ export function MentorDetail({
                     >
                       Message
                     </a>
+                    <AskResume mentorId={p.id} />
                   </>
                 )}
             {mine && (

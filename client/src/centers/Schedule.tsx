@@ -141,9 +141,15 @@ export function Schedule({
           ? "Accept a student's request, then propose a time here."
           : "Once a mentor accepts your request, you can book their open times here."}
       </p>
-      <a className="dark" href="/centers/mentorship">
-        Go to {places[0]}
-      </a>
+      {mentor ? (
+        <a className="dark" href="/dashboard?tab=requests">
+          See your requests
+        </a>
+      ) : (
+        <a className="dark" href="/centers/mentorship">
+          Go to {places[0]}
+        </a>
+      )}
     </div>
   );
   return <div className="narrow">{form}</div>;

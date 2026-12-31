@@ -17,6 +17,7 @@ pub mod admin;
 pub mod auth;
 pub mod booking;
 pub mod calls;
+pub mod cancellations;
 pub mod chat;
 pub mod check;
 pub mod competitions;
@@ -38,6 +39,7 @@ pub mod recovery;
 pub mod removal;
 pub mod reports;
 pub mod requests;
+pub mod resume_reviews;
 pub mod reviews;
 
 #[cfg(test)]

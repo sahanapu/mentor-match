@@ -9,6 +9,7 @@ import { useAction } from "../lib/action";
 import { ms, MINUTE } from "../lib/time";
 import { say } from "../lib/toast";
 import { Problem } from "../ui/Problem";
+import { RequestSettings } from "./RequestSettings";
 import { SlotEditor } from "./SlotEditor";
 
 const days = [
@@ -55,6 +56,7 @@ export function Availability() {
           <SlotEditor />
         </section>
       )}
+      <RequestSettings />
     </div>
   );
 }

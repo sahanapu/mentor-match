@@ -27,6 +27,7 @@ Citation format: "Prompt description" prompt. Tool, Version, Developer, Date, UR
 | 2026-12-30 | Claude Code (Claude Opus 5.6) | Anthropic | Test every button as a student, mentor, company, admin and visitor, on a computer and a phone, and fix the ones that did nothing or opened the wrong page | **AI-drafted code**: the fixes explained in "Fixes from Dec. 30" below and one new test for mentor alerts. Tested on a separate practice copy with made-up accounts. Same rule as the rows above | _pending: Mustafa (client), Sriyan_ |
 | 2026-12-30 | Claude Code (Claude Opus 5.6) | Anthropic | Make all messages and every other feature work for real, with SpacetimeDB | **AI-drafted code**: everything that only lived in the browser moved to the database, as explained in "Browser data moved to the database" below (`server/src/chat.rs`, `forum.rs`, `entries.rs`, `filters.rs`, `progress.rs`, `client/src/centers/`, `client/src/lib/`, `client/scripts/`), with tests and doc updates. Same rule as the rows above | _pending: Sriyan (server), Mustafa (client)_ |
 | 2026-12-30 | Claude Code (Claude Opus 5.6) | Anthropic | Test every remaining feature on SpacetimeDB, simplify the cluttered pages, and rewrite parts of the site that looked or read as generic | **AI-drafted code and text**: honest match scores, simpler pages, one color palette, 20 rewritten fictional mentor profiles, and the fixes explained in "Simpler pages and honest scores" below. Same rule as the rows above | _pending: Mustafa (client and design), Sriyan (server)_ |
+| 2026-12-31 | Claude Code (Claude Opus 5.6) | Anthropic | Make every remaining part of the site work, then test each action in a browser as each kind of user | **AI-drafted code and text**: résumé reviews, cancellation alerts, session reminders, the offline message, and the fixes explained in "Résumé reviews, cancellations and reminders" below. Same rule as the rows above | _pending: Mustafa (client and design), Sriyan (server)_ |
 
 MLA citations for the entries above:
 
@@ -43,6 +44,7 @@ MLA citations for the entries above:
 - "Find and close every remaining gap: admin tools, reports, account deletion, speed, accessibility and security" prompt. Claude Code, Claude Opus 5.6, Anthropic, 25 Dec. 2026, claude.com/claude-code.
 - "Test every feature of Atria, fix the bugs, add a privacy page and check the BPA requirements" prompt. Claude Code, Claude Opus 5.6, Anthropic, 29 Dec. 2026, claude.com/claude-code.
 - "Test every button in Atria as each role and fix the broken ones" prompt. Claude Code, Claude Opus 5.6, Anthropic, 30 Dec. 2026, claude.com/claude-code.
+- "Make every part of Atria work and test each action" prompt. Claude Code, Claude Opus 5.6, Anthropic, 31 Dec. 2026, claude.com/claude-code.
 - "Full-page sign-in and Google authentication" prompt. Codex, GPT-6, OpenAI, 27 Dec. 2026. Used for the campus session gate and login styling. Review pending.
 - "Restyle login using a reference and sourced photo" prompt. Codex, GPT-6, OpenAI, 27 Dec. 2026. Login layout and email preference. Review pending.
 - "Keep authentication card stable and defer password hints" prompt. Codex, GPT-6, OpenAI, 27 Dec. 2026. Form styling and validation. Review pending.
@@ -106,3 +108,13 @@ Sample chats, meetings, challenge entries and forum posts used to exist only in 
 - **Slow computers** (`client/public/iridescent-ribbon/glass.js`, `client/src/Ripples.ts`). Without a graphics chip the login ribbon drew about 12 frames a second and the campus water fewer than 2, so clicks could be missed. Both add up slow frames, and after 1.5 seconds of them they stop moving.
 - **People table on phones** (`client/src/admin/admin.css`). Words broke in half. The table now scrolls sideways.
 - **AI draft button** (`client/src/lib/draft.ts`). It shows only when `VITE_REQUEST_DRAFTS` is `on`, because without an Anthropic key it could only fail.
+
+## Résumé reviews, cancellations and reminders
+
+- **Résumé reviews** (`server/src/resume_reviews.rs`, `client/src/centers/AskResume.tsx`, `ResumeReviews.tsx`). A student sends their saved résumé and one question to one mentor. The table keeps a copy of the résumé from that moment, so the mentor reads what the student sent. The copy is erased when the mentor answers or declines. The view `my_resume_reviews` returns only rows where the reader is the student or the mentor.
+- **Who cancelled** (`server/src/cancellations.rs`). A booking only said that it was cancelled, so the site couldn't tell the other person without also telling the one who did it. A second table stores who called it off. It is a new table because a running database can take a new table but not a new required column.
+- **Reminders** (`server/src/notify.rs`). When both people agree on a time, the server queues two emails for one hour before it. When a reminder's time comes, the server checks again that the session is still on. If it was cancelled, nothing is sent.
+- **Requests page for mentors** (`client/src/account/RequestSettings.tsx`). The link for pausing requests went to a page without that setting. The setting now sits on the page itself.
+- **Lost connection** (`client/src/ui/Offline.tsx`, `client/src/lib/action.ts`). Every page says when the connection drops. A button pressed while offline says that nothing was sent, and the form keeps its text.
+- **AI draft** (`client/src/centers/RequestForm.tsx`). The student can write and send while a draft is on its way. If they typed something in the meantime, the draft is offered beside their note and never replaces it.
+- **Keyboard and screen readers** (`client/src/ui/Modal.tsx`, `ui/Frame.tsx`, `centers/SlotPicker.tsx`). Closing a window puts the focus back on the button that opened it. Calendar days are read out in full, and gray text is darker so it is easier to read.

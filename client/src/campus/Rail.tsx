@@ -148,7 +148,6 @@ export function Rail({
           aria-current={
             page === (navigation?.profile ?? P.profile) ? "page" : undefined
           }
-          aria-label={person ? "My Profile" : "Log in"}
           title={person ? "My Profile" : "Log in"}
           onClick={() =>
             go(navigation?.profile ?? (person ? P.profile : P.auth))

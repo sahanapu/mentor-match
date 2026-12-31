@@ -19,6 +19,7 @@ import { demoMentors } from "./demoMentors";
 import {
   demoChallenges,
   demoChats,
+  demoFeedback,
   demoMeetings,
   demoPosts,
   demoStudents,
@@ -240,6 +241,19 @@ async function addStudentHistory(
         recipientId: i % 2 ? me : idOf(name),
         body,
       });
+  const reader = people.get(demoFeedback.mentor)!;
+  await learner.reducers.askResumeReview({
+    mentorId: idOf(demoFeedback.mentor),
+    question: demoFeedback.question,
+  });
+  await load(reader, tables.myResumeReviews);
+  const { id: reviewId } = await arrive("the résumé request", () =>
+    [...reader.db.myResumeReviews.iter()].find((r) => r.studentId === me),
+  );
+  await reader.reducers.answerResumeReview({
+    reviewId,
+    feedback: demoFeedback.feedback,
+  });
   const busy = new Set<string>();
   for (const [i, [name, topic]] of demoMeetings.entries()) {
     // One meeting a day, so none of them overlap.

@@ -7,7 +7,7 @@
     gap: 16px;
     margin-bottom: 20px;
   }
-  &:has(.hall-profile-header) .wrap > .back {
+  &:has(.hall-profile-header) .wrap > .backNav {
     display: none;
   }
   .mentorship-tabs {

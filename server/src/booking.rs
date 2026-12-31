@@ -2,7 +2,8 @@
 
 use crate::auth::{require_role, require_user, viewer};
 use crate::calls::call_signal;
-use crate::notify::{tell, EmailKind};
+use crate::cancellations::{asker_of, call_off};
+use crate::notify::{remind, tell, EmailKind};
 use crate::requests::{mentor_request, RequestStatus};
 use crate::{check, Role};
 use spacetimedb::{
@@ -81,6 +82,15 @@ pub struct Booking {
 impl Booking {
     pub fn includes(&self, user_id: u64) -> bool {
         self.student_id == user_id || self.mentor_id == user_id
+    }
+
+    /// The person who isn't `user_id`.
+    pub fn other(&self, user_id: u64) -> u64 {
+        if self.student_id == user_id {
+            self.mentor_id
+        } else {
+            self.student_id
+        }
     }
 
     /// Booked or proposed, and not over yet.
@@ -322,6 +332,8 @@ pub fn book_session(
             booking_id: booking.id,
         });
     }
+    let reader = booking.other(me.id);
+    tell(ctx, EmailKind::MeetingAsked, booking.id, me.id, reader);
     Ok(())
 }
 
@@ -337,44 +349,20 @@ pub fn free_slot(ctx: &ReducerContext, slot_id: u64) {
 #[spacetimedb::reducer]
 pub fn respond_proposal(ctx: &ReducerContext, booking_id: u64, accept: bool) -> Result<(), String> {
     let (mut booking, me) = my_booking(ctx, booking_id)?;
-    let student_sent = ctx
-        .db
-        .student_proposal()
-        .booking_id()
-        .find(booking_id)
-        .is_some();
-    let recipient = if student_sent {
-        booking.mentor_id
-    } else {
-        booking.student_id
-    };
-    if booking.status != BookingStatus::Proposed || recipient != me {
+    let asker = asker_of(ctx, &booking);
+    if booking.status != BookingStatus::Proposed || asker == me {
         return Err("There is nothing to answer here.".into());
     }
-    if accept && booking.starts_at <= ctx.timestamp {
+    if !accept {
+        close(ctx, booking, BookingStatus::Cancelled, me);
+        return Ok(());
+    }
+    if booking.starts_at <= ctx.timestamp {
         return Err("That time has passed.".into());
     }
-    booking.status = if accept {
-        BookingStatus::Scheduled
-    } else {
-        BookingStatus::Cancelled
-    };
-    if accept {
-        let kind = EmailKind::BookingMade;
-        tell(
-            ctx,
-            kind,
-            booking_id,
-            me,
-            if student_sent {
-                booking.student_id
-            } else {
-                booking.mentor_id
-            },
-        );
-    } else {
-        free_slot(ctx, booking.slot_id);
-    }
+    tell(ctx, EmailKind::BookingMade, booking_id, me, asker);
+    remind(ctx, booking_id, booking.starts_at);
+    booking.status = BookingStatus::Scheduled;
     ctx.db.booking().id().update(booking);
     Ok(())
 }
@@ -383,30 +371,32 @@ pub fn respond_proposal(ctx: &ReducerContext, booking_id: u64, accept: bool) -> 
 /// finished, so nobody can cancel it afterward to avoid a review.
 #[spacetimedb::reducer]
 pub fn cancel_booking(ctx: &ReducerContext, booking_id: u64) -> Result<(), String> {
-    let (booking, _) = my_booking(ctx, booking_id)?;
+    let (booking, me) = my_booking(ctx, booking_id)?;
     if !booking.is_open() {
         return Err("This session is already over.".into());
     }
     if booking.status == BookingStatus::Scheduled && booking.starts_at <= ctx.timestamp {
         return Err("This session already started. Finish it instead.".into());
     }
-    close(ctx, booking, BookingStatus::Cancelled);
+    close(ctx, booking, BookingStatus::Cancelled, me);
     Ok(())
 }
 
-/// Finish a session one way or the other. A cancelled one gives its slot back.
-fn close(ctx: &ReducerContext, mut booking: Booking, status: BookingStatus) {
+/// Finish a session one way or the other. A cancelled one gives its slot back, and the person
+/// who didn't cancel it is told.
+fn close(ctx: &ReducerContext, mut booking: Booking, status: BookingStatus, by_id: u64) {
     if status == BookingStatus::Cancelled {
         free_slot(ctx, booking.slot_id);
+        call_off(ctx, &booking, by_id);
     }
     ctx.db.call_signal().booking_id().delete(booking.id);
     booking.status = status;
     ctx.db.booking().id().update(booking);
 }
 
-/// Close every open session of a mentorship that is ending. One that already started counts
-/// as done, so both people can still review it.
-pub fn close_sessions(ctx: &ReducerContext, request_id: u64) {
+/// Close every open session of a mentorship that `by_id` is ending. One that already started
+/// counts as done, so both people can still review it.
+pub fn close_sessions(ctx: &ReducerContext, request_id: u64, by_id: u64) {
     let open: Vec<Booking> = ctx
         .db
         .booking()
@@ -422,21 +412,21 @@ pub fn close_sessions(ctx: &ReducerContext, request_id: u64) {
         } else {
             BookingStatus::Cancelled
         };
-        close(ctx, booking, status);
+        close(ctx, booking, status, by_id);
     }
 }
 
 /// Mark a session done, which unlocks reviews. Only after it has started.
 #[spacetimedb::reducer]
 pub fn complete_booking(ctx: &ReducerContext, booking_id: u64) -> Result<(), String> {
-    let (booking, _) = my_booking(ctx, booking_id)?;
+    let (booking, me) = my_booking(ctx, booking_id)?;
     if booking.status != BookingStatus::Scheduled {
         return Err("This session is already over.".into());
     }
     if ctx.timestamp < booking.starts_at {
         return Err("This session hasn't started yet.".into());
     }
-    close(ctx, booking, BookingStatus::Completed);
+    close(ctx, booking, BookingStatus::Completed, me);
     Ok(())
 }
 

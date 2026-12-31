@@ -76,3 +76,4 @@ Sample Experience technology marks.
 ## Development assistance
 
 - “Review Atria against the V04 rubric, update the dashboard and filter user content” prompt. Codex, GPT-6, OpenAI, 27 Dec. 2026, https://openai.com/codex/.
+- "Make every part of Atria work and test each action" prompt. Claude Code, Claude Opus 5.6, Anthropic, 31 Dec. 2026, claude.com/claude-code.

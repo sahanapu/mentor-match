@@ -73,13 +73,7 @@ export function App() {
           aria-hidden="true"
           tabIndex={-1}
         />
-        {!live.ready ? (
-          live.connectionError && (
-            <p role="status" style={{ zIndex: 1 }}>
-              Reconnecting…
-            </p>
-          )
-        ) : (
+        {live.ready && (
           <div className="login-card">
             <div className="study-photo" />
             <section className="panel">
@@ -295,16 +289,10 @@ function Campus({
                 } as CSSProperties
               }
             >
-              {!open ? (
+              {!open && (
                 <Glass className="landmark">
                   <button onClick={() => go(i)}>{places[i]}</button>
                 </Glass>
-              ) : (
-                <button
-                  className="hit"
-                  aria-label={places[i]}
-                  onClick={() => go(i)}
-                />
               )}
             </div>
           ))}
@@ -391,11 +379,6 @@ function Campus({
             )}
           </Glass>
         </>
-      )}
-      {live.connectionError && !live.isActive && (
-        <p className="offline" role="status">
-          We can't reach the server. Trying again…
-        </p>
       )}
       <div className="campus-loading" role="status" aria-label="Loading campus">
         <span className="campus-spinner" aria-hidden="true" />

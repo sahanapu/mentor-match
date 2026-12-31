@@ -23,6 +23,9 @@ export function MentorOverview() {
     (r) =>
       r.status.tag === "Pending" && !times.some((b) => b.requestId === r.id),
   );
+  const resumes = live.resumeReviews.filter(
+    (r) => r.mentorId === id && r.status.tag === "Waiting",
+  );
   const upcoming = sessions
     .filter((b) => b.status.tag === "Scheduled" && ms(b.endsAt) > now)
     .sort((a, b) => ms(a.startsAt) - ms(b.startsAt));
@@ -56,7 +59,18 @@ export function MentorOverview() {
             <AnswerRequest request={r} />
           </article>
         ))}
-        {!pending.length && !times.length && <p>Nothing right now.</p>}
+        {resumes.map((r) => (
+          <article key={String(r.id)}>
+            <b>{live.nameOf(r.studentId)} asked you to read their résumé</b>
+            <p>{r.question}</p>
+            <Go className="textLink" to={{ tab: "resumes", item: r.id }}>
+              Read it
+            </Go>
+          </article>
+        ))}
+        {!pending.length && !times.length && !resumes.length && (
+          <p>Nothing right now.</p>
+        )}
       </section>
       <section className="mh-card">
         <h2>Next sessions</h2>

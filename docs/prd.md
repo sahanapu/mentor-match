@@ -127,7 +127,7 @@ TLS everywhere (`wss://`, `https://`). Passwords hashed with argon2id in the mod
 
 ## 3. Data Model
 
-> **Changed Dec 25:** the full, current list of tables and fields is `docs/diagrams/database.md`, which matches the Rust code. The listing below is the original plan. Added since: `resume`, `professor`, `saved_person`, `forum_post`, `forum_reply`, `mentor_invite`, `password_reset`, `provider_login`, `provider_attempt`, `call_signal`, `draft_use` and `email_sent`. `profile` is now private and served by the `profiles` view to signed-in members.
+> **Changed Dec 25:** the full, current list of tables and fields is `docs/diagrams/database.md`, which matches the Rust code. The listing below is the original plan. Added since: `resume`, `professor`, `saved_person`, `forum_post`, `forum_reply`, `mentor_invite`, `password_reset`, `provider_login`, `provider_attempt`, `call_signal`, `draft_use` and `email_sent`. Added Dec 30 and 31: `resume_review` (a student asks a mentor to read their résumé) and `cancellation` (who called a session off). `profile` is now private and served by the `profiles` view to signed-in members.
 
 All tables are private unless marked `public`. Syntax follows SpacetimeDB 2.x as used in the team's existing module (`#[spacetimedb::table(accessor = name, public)]`); confirm `#[auto_inc]`, `#[unique]` and `#[index(btree)]` names against the 2.x docs.
 
@@ -231,6 +231,10 @@ RPC over the SpacetimeDB WebSocket. **Reducers** are transactional writes (all o
 | `book_session` | reducer | request_id, slot_id, mode | Student (own, Accepted) | Marks slot booked in the same transaction; then client calls `create_video_room` for Video |
 | `create_video_room` | procedure | booking_id, secret | booking party | POST Daily.co `/v1/rooms` (500 ms cap), then writes `video_url` |
 | `cancel_booking` / `complete_booking` | reducer | booking_id | booking party | Cancel frees the slot, and only works before the session starts; complete only after it starts |
+| `respond_proposal` | reducer | booking_id, accept | the one who was asked | Accepting makes it a session and queues reminders for an hour before. Turning it down frees the slot and tells the other person |
+| `ask_resume_review` | reducer | mentor_id, question | Student | Needs a saved résumé. The mentor must be taking requests or already matched. One waiting per mentor, 5 in total |
+| `answer_resume_review` / `decline_resume_review` | reducer | review_id, feedback / review_id | Mentor (own) | Feedback 20-4,000 chars. Both erase the mentor's copy of the résumé |
+| `withdraw_resume_review` | reducer | review_id | Student (own) | Waiting only. Deletes the row |
 | `send_message` | reducer | request_id, body | request parties | Accepted requests only; 1-2,000 chars |
 | `leave_review` | reducer | booking_id, rating, comment, visibility | booking party | Completed bookings only; one per side; updates `profile.avg_rating_x10` |
 | `flag_content` | reducer | target_kind, target_id, reason | signed in | Reason 5-500 chars; one open flag per reporter and target |
@@ -313,11 +317,12 @@ Implementation: `import Anthropic from "@anthropic-ai/sdk"`, `const client = new
 | FR-017 | Recommendations | P1 | Scoring per §4 with reasons | US-004 |
 | FR-018 | AI-drafted request | P1 | Per §4 function; draft saved and editable; fallback path | US-005 |
 | FR-019 | Video rooms | P1 | Procedure creates Daily room; fallback: Jitsi link if the call fails | US-007 |
-| FR-020 | Email notifications | P1 | On request sent, accepted, booking made; never blocks the action. At most one of each kind an hour from the same person to the same person, and 20 a day per sender. No text that a member wrote, except names | US-006 |
+| FR-020 | Email notifications | P1 | On request sent, accepted, meeting asked for, booking made, meeting called off, résumé review asked for and answered, and an hour before a session; never blocks the action. At most one of each kind an hour from the same person to the same person, and 20 a day per sender. No text that a member wrote, except names | US-006 |
 | FR-021 | Competitions | P1 | Create, submit, score, close with placement badges | US-010 |
 | FR-022 | Externships | P2 | Post, apply, decide; live status | US-011 |
 | FR-023 | Skill tracks and badges | P2 | Server-scored quizzes; answers never sent to clients | US-012 |
 | FR-024 | About and help pages | P1 | How it works, safety rules, contact, Works Cited page | - |
+| FR-025 | Résumé reviews | P2 | A student sends a résumé and a question to one mentor, who writes feedback or declines; nobody else can read either | - |
 
 **BPA rubric coverage**
 | Rubric row (WSAP pp. 66-70) | FRs |
@@ -452,10 +457,10 @@ None. The client is a nonprofit and the product is free.
 ## 12. Edge Cases & Error Handling
 - Double booking: two students click the same slot; the reducer transaction lets one win and the other sees "That time was just taken."
 - Mentor reaches capacity while a student composes: `send_request` fails with "This mentor just filled up. Here are similar mentors."
-- Draft API slow or down: 8 s client timeout, empty editor, message per §4.
+- Draft API slow or down: writing and sending never wait for it. A draft that comes back after the student started typing is offered beside their note, and never replaces it. After 30 s, the message per §4. (Changed Dec 31: this used to be an 8 s limit.)
 - Daily or Resend failure or 500 ms timeout: booking still succeeds; Jitsi fallback link; email failure logged in `audit_log` as system.
 - Suspended user mid-session: sessions deleted, client shows "Your account is suspended" on next action.
-- Lost connection: banner "Reconnecting...", actions disabled, automatic backoff reconnect.
+- Lost connection: a line on every page says "You're offline. Reconnecting…", and it reconnects by itself. Pressing a button says that nothing was sent, and the form keeps its text.
 - Review spam: one per booking side; flagged reviews hidden from public once an admin removes them.
 - Competition deadline passes during upload: reducer checks `ctx.timestamp` against deadline.
 - Invalid or very long input anywhere: reducer rejects with a field-specific message; nothing partial is written.

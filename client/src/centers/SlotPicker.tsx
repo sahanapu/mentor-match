@@ -98,7 +98,11 @@ export function SlotPicker({
                 key={"day" + day}
                 disabled={!options}
                 aria-label={
-                  date.toDateString() +
+                  date.toLocaleDateString(undefined, {
+                    weekday: "long",
+                    month: "long",
+                    day: "numeric",
+                  }) +
                   ", " +
                   (options?.length ?? 0) +
                   " openings"

@@ -4,6 +4,7 @@ import { useProcedure, useReducer } from "spacetimedb/react";
 import { procedures, reducers } from "../module_bindings";
 import type { Level, Role } from "../module_bindings/types";
 import { unwrap, useAction } from "../lib/action";
+import { useLive } from "../lib/live";
 import {
   appleId,
   googleId,
@@ -116,6 +117,8 @@ export function AuthPanel() {
   }
   // Keeps `?next=…`, so signing in still leads to the page they wanted.
   const here = "/dashboard" + location.search;
+  const { loggedOut } = useLive();
+  const ended = loggedOut || new URLSearchParams(location.search).has("out");
   const other = mode === "login" ? "role" : "login";
   const change = (to: typeof mode) => (
     <button
@@ -200,6 +203,9 @@ export function AuthPanel() {
           void run(() => submit(form));
         }}
       >
+        {mode === "login" && ended && (
+          <p role="status">You were logged out. Log in again to continue.</p>
+        )}
         {mode === "signup" && (
           <>
             <label>

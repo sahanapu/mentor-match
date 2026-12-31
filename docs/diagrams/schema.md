@@ -10,6 +10,7 @@ The [conceptual model](database.md) describes the relationships. PK denotes a pr
 | [badge](../../server/src/curriculum.rs) | `id: u64` PK, `user_id: u64`, `kind: BadgeKind`, `ref_id: u64`, `label: String`, `awarded_at: Timestamp` |
 | [booking](../../server/src/booking.rs) | `id: u64` PK, `request_id: u64`, `slot_id: u64`, `student_id: u64`, `mentor_id: u64`, `starts_at: Timestamp`, `ends_at: Timestamp`, `topic: String`, `mode: SessionMode`, `video_url: Option<String>`, `notes: String`, `status: BookingStatus`, `created_at: Timestamp` |
 | [call_signal](../../server/src/calls.rs) | `id: u64` PK, `booking_id: u64`, `sender_id: u64`, `kind: SignalKind`, `payload: String`, `sent_at: Timestamp` |
+| [cancellation](../../server/src/cancellations.rs) | `booking_id: u64` PK, `by_id: u64`, `confirmed: bool`, `at: Timestamp` |
 | [chat_seen](../../server/src/chat.rs) | `id: u64` PK, `user_id: u64`, `chat_id: u64`, `seen_at: Timestamp` |
 | [competition_judge](../../server/src/competitions.rs) | `id: u64` PK, `competition_id: u64`, `judge_id: u64` |
 | [competition](../../server/src/competitions.rs) | `id: u64` PK, `host_id: u64`, `title: String`, `category: String`, `prompt: String`, `requirements: String`, `judging: String`, `field: String`, `prize_kind: PrizeKind`, `prize_text: String`, `spots: u8`, `deadline: Timestamp`, `status: CompetitionStatus`, `created_at: Timestamp` |
@@ -46,6 +47,7 @@ The [conceptual model](database.md) describes the relationships. PK denotes a pr
 | [quiz_question](../../server/src/curriculum.rs) | `id: u64` PK, `module_id: u64`, `prompt: String`, `choices: Vec<String>`, `correct_index: u8`, `created_at: Timestamp` |
 | [reply_like](../../server/src/forum.rs) | `id: u64` PK, `reply_id: u64`, `user_id: u64` |
 | [resume](../../server/src/profiles.rs) | `user_id: u64` PK, `file_name: String`, `text: String`, `updated_at: Timestamp` |
+| [resume_review](../../server/src/resume_reviews.rs) | `id: u64` PK, `student_id: u64`, `mentor_id: u64`, `question: String`, `file_name: String`, `resume_text: String`, `feedback: String`, `status: ResumeReviewStatus`, `created_at: Timestamp`, `answered_at: Option<Timestamp>` |
 | [review](../../server/src/reviews.rs) | `id: u64` PK, `booking_id: u64`, `reviewer_id: u64`, `reviewee_id: u64`, `rating: u8`, `comment: String`, `visibility: Visibility`, `created_at: Timestamp` |
 | [saved_competition](../../server/src/entries.rs) | `id: u64` PK, `user_id: u64`, `competition_id: u64` |
 | [saved_filter](../../server/src/filters.rs) | `id: u64` PK, `user_id: u64`, `name: String`, `groups: Vec<FilterGroup>` |

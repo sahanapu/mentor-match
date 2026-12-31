@@ -4,6 +4,7 @@ use crate::admin::{audit, content_of, resolve_flags, TargetKind};
 use crate::auth::{end_sessions, password_matches, require_role, require_user, user_account};
 use crate::booking::{availability_slot, booking, free_slot, mentor_settings, weekly_hours};
 use crate::calls::call_signal;
+use crate::cancellations::cancellation;
 use crate::chat::{chat_seen, message};
 use crate::competitions::{competition, competition_judge, submission};
 use crate::curriculum::{badge, quiz_attempt, quiz_question, track, track_module};
@@ -24,6 +25,7 @@ use crate::progress::progress_mark;
 use crate::providers::provider_login;
 use crate::recovery::password_reset;
 use crate::requests::mentor_request;
+use crate::resume_reviews::resume_review;
 use crate::reviews::{review, update_rating};
 use crate::Role;
 use spacetimedb::{ReducerContext, Table};
@@ -72,6 +74,9 @@ pub fn admin_delete_content(
         TargetKind::Lesson => remove_lesson(ctx, target_id),
         TargetKind::Question => {
             ctx.db.quiz_question().id().delete(target_id);
+        }
+        TargetKind::ResumeReview => {
+            ctx.db.resume_review().id().delete(target_id);
         }
         TargetKind::User | TargetKind::Flag => {
             return Err("That can't be deleted here.".into());
@@ -189,6 +194,8 @@ fn remove_person(ctx: &ReducerContext, user_id: u64) {
     forget_saved(ctx, PersonKind::Mentor, user_id);
 
     ctx.db.resume().user_id().delete(user_id);
+    ctx.db.resume_review().student_id().delete(user_id);
+    ctx.db.resume_review().mentor_id().delete(user_id);
     remove_tags(ctx, user_id);
     ctx.db.mentor_portfolio().mentor_id().delete(user_id);
     use crate::chat::{direct_chat, DIRECT};
@@ -238,6 +245,7 @@ fn remove_mentorship(ctx: &ReducerContext, request_id: u64) {
         ctx.db.call_signal().booking_id().delete(session.id);
         use crate::booking::student_proposal;
         ctx.db.student_proposal().booking_id().delete(session.id);
+        ctx.db.cancellation().booking_id().delete(session.id);
         ctx.db.booking().id().delete(session.id);
     }
     ctx.db.message().request_id().delete(request_id);

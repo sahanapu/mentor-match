@@ -51,7 +51,9 @@ import AdminResolveFlagReducer from "./admin_resolve_flag_reducer";
 import AdminSaveResetCodeReducer from "./admin_save_reset_code_reducer";
 import AdminSetRoleReducer from "./admin_set_role_reducer";
 import AdminSetUserStatusReducer from "./admin_set_user_status_reducer";
+import AnswerResumeReviewReducer from "./answer_resume_review_reducer";
 import ApplyExternshipReducer from "./apply_externship_reducer";
+import AskResumeReviewReducer from "./ask_resume_review_reducer";
 import BeginProviderSignInReducer from "./begin_provider_sign_in_reducer";
 import BookSessionReducer from "./book_session_reducer";
 import CancelBookingReducer from "./cancel_booking_reducer";
@@ -66,6 +68,7 @@ import CreateJudgedCompetitionReducer from "./create_judged_competition_reducer"
 import CreatePostReducer from "./create_post_reducer";
 import CreateReplyReducer from "./create_reply_reducer";
 import DecideApplicationReducer from "./decide_application_reducer";
+import DeclineResumeReviewReducer from "./decline_resume_review_reducer";
 import DeleteDraftReducer from "./delete_draft_reducer";
 import DeleteMyAccountReducer from "./delete_my_account_reducer";
 import DeletePostReducer from "./delete_post_reducer";
@@ -117,6 +120,7 @@ import UpdateProfileReducer from "./update_profile_reducer";
 import UseDraftReducer from "./use_draft_reducer";
 import WithdrawOutreachReviewReducer from "./withdraw_outreach_review_reducer";
 import WithdrawRequestReducer from "./withdraw_request_reducer";
+import WithdrawResumeReviewReducer from "./withdraw_resume_review_reducer";
 
 // Import all procedure arg schemas
 import * as ApproveOutreachProcedure from "./approve_outreach_procedure";
@@ -149,6 +153,7 @@ import MyAccountRow from "./my_account_table";
 import MyApplicationsRow from "./my_applications_table";
 import MyBookingsRow from "./my_bookings_table";
 import MyCallSignalsRow from "./my_call_signals_table";
+import MyCancellationsRow from "./my_cancellations_table";
 import MyChatsSeenRow from "./my_chats_seen_table";
 import MyDirectChatsRow from "./my_direct_chats_table";
 import MyDraftsRow from "./my_drafts_table";
@@ -160,6 +165,7 @@ import MyProvidersRow from "./my_providers_table";
 import MyQuizAttemptsRow from "./my_quiz_attempts_table";
 import MyRequestsRow from "./my_requests_table";
 import MyResumeRow from "./my_resume_table";
+import MyResumeReviewsRow from "./my_resume_reviews_table";
 import MySavedRow from "./my_saved_table";
 import MySavedCompetitionsRow from "./my_saved_competitions_table";
 import MySavedFiltersRow from "./my_saved_filters_table";
@@ -452,6 +458,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, MyCallSignalsRow),
+  myCancellations: __table({
+    name: 'my_cancellations',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyCancellationsRow),
   myChatsSeen: __table({
     name: 'my_chats_seen',
     indexes: [
@@ -529,6 +542,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, MyResumeRow),
+  myResumeReviews: __table({
+    name: 'my_resume_reviews',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyResumeReviewsRow),
   mySaved: __table({
     name: 'my_saved',
     indexes: [
@@ -648,7 +668,9 @@ const reducersSchema = __reducers(
   __reducerSchema("admin_save_reset_code", AdminSaveResetCodeReducer),
   __reducerSchema("admin_set_role", AdminSetRoleReducer),
   __reducerSchema("admin_set_user_status", AdminSetUserStatusReducer),
+  __reducerSchema("answer_resume_review", AnswerResumeReviewReducer),
   __reducerSchema("apply_externship", ApplyExternshipReducer),
+  __reducerSchema("ask_resume_review", AskResumeReviewReducer),
   __reducerSchema("begin_provider_sign_in", BeginProviderSignInReducer),
   __reducerSchema("book_session", BookSessionReducer),
   __reducerSchema("cancel_booking", CancelBookingReducer),
@@ -663,6 +685,7 @@ const reducersSchema = __reducers(
   __reducerSchema("create_post", CreatePostReducer),
   __reducerSchema("create_reply", CreateReplyReducer),
   __reducerSchema("decide_application", DecideApplicationReducer),
+  __reducerSchema("decline_resume_review", DeclineResumeReviewReducer),
   __reducerSchema("delete_draft", DeleteDraftReducer),
   __reducerSchema("delete_my_account", DeleteMyAccountReducer),
   __reducerSchema("delete_post", DeletePostReducer),
@@ -714,6 +737,7 @@ const reducersSchema = __reducers(
   __reducerSchema("use_draft", UseDraftReducer),
   __reducerSchema("withdraw_outreach_review", WithdrawOutreachReviewReducer),
   __reducerSchema("withdraw_request", WithdrawRequestReducer),
+  __reducerSchema("withdraw_resume_review", WithdrawResumeReviewReducer),
 );
 
 /** The schema information for all procedures in this module. This is defined the same way as the procedures would have been defined in the server. */
@@ -771,6 +795,8 @@ type __SchemaWithTableAccessorAliases = Omit<typeof tablesSchema.schemaType, "ta
     readonly "my_bookings": Omit<typeof tablesSchema.schemaType.tables["myBookings"], "accessorName"> & { readonly accessorName: "my_bookings" };
     /** @deprecated Use `myCallSignals` instead. This alias will be removed in the next major version. */
     readonly "my_call_signals": Omit<typeof tablesSchema.schemaType.tables["myCallSignals"], "accessorName"> & { readonly accessorName: "my_call_signals" };
+    /** @deprecated Use `myCancellations` instead. This alias will be removed in the next major version. */
+    readonly "my_cancellations": Omit<typeof tablesSchema.schemaType.tables["myCancellations"], "accessorName"> & { readonly accessorName: "my_cancellations" };
     /** @deprecated Use `myChatsSeen` instead. This alias will be removed in the next major version. */
     readonly "my_chats_seen": Omit<typeof tablesSchema.schemaType.tables["myChatsSeen"], "accessorName"> & { readonly accessorName: "my_chats_seen" };
     /** @deprecated Use `myDirectChats` instead. This alias will be removed in the next major version. */
@@ -793,6 +819,8 @@ type __SchemaWithTableAccessorAliases = Omit<typeof tablesSchema.schemaType, "ta
     readonly "my_requests": Omit<typeof tablesSchema.schemaType.tables["myRequests"], "accessorName"> & { readonly accessorName: "my_requests" };
     /** @deprecated Use `myResume` instead. This alias will be removed in the next major version. */
     readonly "my_resume": Omit<typeof tablesSchema.schemaType.tables["myResume"], "accessorName"> & { readonly accessorName: "my_resume" };
+    /** @deprecated Use `myResumeReviews` instead. This alias will be removed in the next major version. */
+    readonly "my_resume_reviews": Omit<typeof tablesSchema.schemaType.tables["myResumeReviews"], "accessorName"> & { readonly accessorName: "my_resume_reviews" };
     /** @deprecated Use `mySaved` instead. This alias will be removed in the next major version. */
     readonly "my_saved": Omit<typeof tablesSchema.schemaType.tables["mySaved"], "accessorName"> & { readonly accessorName: "my_saved" };
     /** @deprecated Use `mySavedCompetitions` instead. This alias will be removed in the next major version. */
@@ -854,6 +882,7 @@ const tableAccessorAliases = {
   "my_applications": "myApplications",
   "my_bookings": "myBookings",
   "my_call_signals": "myCallSignals",
+  "my_cancellations": "myCancellations",
   "my_chats_seen": "myChatsSeen",
   "my_direct_chats": "myDirectChats",
   "my_drafts": "myDrafts",
@@ -865,6 +894,7 @@ const tableAccessorAliases = {
   "my_quiz_attempts": "myQuizAttempts",
   "my_requests": "myRequests",
   "my_resume": "myResume",
+  "my_resume_reviews": "myResumeReviews",
   "my_saved": "mySaved",
   "my_saved_competitions": "mySavedCompetitions",
   "my_saved_filters": "mySavedFilters",
@@ -941,6 +971,8 @@ export type DbView = __DbViewBase & {
   readonly "my_bookings": __DbViewBase["myBookings"];
   /** @deprecated Use `myCallSignals` instead. This alias will be removed in the next major version. */
   readonly "my_call_signals": __DbViewBase["myCallSignals"];
+  /** @deprecated Use `myCancellations` instead. This alias will be removed in the next major version. */
+  readonly "my_cancellations": __DbViewBase["myCancellations"];
   /** @deprecated Use `myChatsSeen` instead. This alias will be removed in the next major version. */
   readonly "my_chats_seen": __DbViewBase["myChatsSeen"];
   /** @deprecated Use `myDirectChats` instead. This alias will be removed in the next major version. */
@@ -963,6 +995,8 @@ export type DbView = __DbViewBase & {
   readonly "my_requests": __DbViewBase["myRequests"];
   /** @deprecated Use `myResume` instead. This alias will be removed in the next major version. */
   readonly "my_resume": __DbViewBase["myResume"];
+  /** @deprecated Use `myResumeReviews` instead. This alias will be removed in the next major version. */
+  readonly "my_resume_reviews": __DbViewBase["myResumeReviews"];
   /** @deprecated Use `mySaved` instead. This alias will be removed in the next major version. */
   readonly "my_saved": __DbViewBase["mySaved"];
   /** @deprecated Use `mySavedCompetitions` instead. This alias will be removed in the next major version. */
@@ -1033,6 +1067,8 @@ export type Tables = __TablesBase & {
   readonly "my_bookings": __TablesBase["myBookings"];
   /** @deprecated Use `myCallSignals` instead. This alias will be removed in the next major version. */
   readonly "my_call_signals": __TablesBase["myCallSignals"];
+  /** @deprecated Use `myCancellations` instead. This alias will be removed in the next major version. */
+  readonly "my_cancellations": __TablesBase["myCancellations"];
   /** @deprecated Use `myChatsSeen` instead. This alias will be removed in the next major version. */
   readonly "my_chats_seen": __TablesBase["myChatsSeen"];
   /** @deprecated Use `myDirectChats` instead. This alias will be removed in the next major version. */
@@ -1055,6 +1091,8 @@ export type Tables = __TablesBase & {
   readonly "my_requests": __TablesBase["myRequests"];
   /** @deprecated Use `myResume` instead. This alias will be removed in the next major version. */
   readonly "my_resume": __TablesBase["myResume"];
+  /** @deprecated Use `myResumeReviews` instead. This alias will be removed in the next major version. */
+  readonly "my_resume_reviews": __TablesBase["myResumeReviews"];
   /** @deprecated Use `mySaved` instead. This alias will be removed in the next major version. */
   readonly "my_saved": __TablesBase["mySaved"];
   /** @deprecated Use `mySavedCompetitions` instead. This alias will be removed in the next major version. */

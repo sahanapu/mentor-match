@@ -17,16 +17,11 @@
   .textLink {
     overflow-wrap: anywhere;
   }
-  .notice,
-  .offlineBar {
+  .notice {
     padding: 12px 18px;
     margin-bottom: 18px;
     border-radius: 14px;
     background: white;
-  }
-  .offlineBar {
-    background: var(--ink);
-    color: white;
   }
   .stack,
   .slots {
@@ -43,6 +38,41 @@
   }
   .written {
     white-space: pre-line;
+  }
+  /* A résumé can be long, so it scrolls in its own box. */
+  .resume-text {
+    max-height: 420px;
+    overflow: auto;
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: white;
+    font-size: 14px;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+  }
+  details .resume-text {
+    max-height: 220px;
+    margin-top: 10px;
+  }
+  .resume-review {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 20px;
+  }
+  .resume-review > :first-child {
+    grid-column: 1 / -1;
+  }
+  @media (max-width: 760px) {
+    .resume-review {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  #resume-reviews > h2 {
+    margin: 28px 0 14px;
+  }
+  .ask-resume {
+    margin: 8px 16px;
   }
   .personLink {
     text-decoration: underline;
@@ -128,7 +158,8 @@
   .narrow {
     width: 100%;
   }
-  .slots select {
+  .slots select,
+  .mh-card select {
     border: 1px solid var(--line);
     border-radius: 12px;
     padding: 12px;

@@ -46,6 +46,8 @@ test("alerts link to matches, meetings, incoming messages and replies to my post
         respondedAt: time,
       },
     ],
+    cancellations: [],
+    resumeReviews: [],
     bookings: [
       {
         id: 8n,
@@ -91,6 +93,8 @@ test("mentors get alerts that open their own dashboard", () => {
     replies: [],
     requests: [],
     bookings: [],
+    cancellations: [],
+    resumeReviews: [],
     reviews: [],
     competitions: [{ id: 3n, hostId: 1n, title: "Design" }],
     mySubmissions: [],

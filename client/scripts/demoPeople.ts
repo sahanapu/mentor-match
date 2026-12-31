@@ -265,6 +265,14 @@ export const demoChats: [mentor: string, ...lines: string[]][] = [
 ];
 
 /** Meetings the sample student asks for. The mentor says yes to all but the last. */
+/** Written feedback the sample student already has. */
+export const demoFeedback = {
+  mentor: "Nina Brooks",
+  question: "I have one line about my project. Is that enough?",
+  feedback:
+    "It's a good start, but it stops too early. Say who the dashboard is for and what someone can do with it now. Add one number you can back up, like how many routes it covers. Then give the accessibility work its own line, because most students leave that out.",
+};
+
 export const demoMeetings = [
   ["Leila Flores", "User interviews"],
   ["Noah Ellis", "Testing my first API"],

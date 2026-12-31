@@ -43,6 +43,10 @@ erDiagram
   MENTOR_REQUEST |o--o{ BOOKING : "mentorship session"
   DIRECT_CHAT |o--o{ BOOKING : "standalone session"
   BOOKING ||--o| STUDENT_PROPOSAL : "requested by student"
+  BOOKING ||--o| CANCELLATION : "called off in"
+  USER_ACCOUNT ||--o{ CANCELLATION : "calls off"
+  USER_ACCOUNT ||--o{ RESUME_REVIEW : "student asks for"
+  USER_ACCOUNT ||--o{ RESUME_REVIEW : "mentor writes"
   AVAILABILITY_SLOT ||--o{ BOOKING : "booked as (one active)"
   BOOKING ||--o{ CALL_SIGNAL : "connects a call with"
   BOOKING ||--o{ REVIEW : "reviewed in (max 2)"
@@ -228,6 +232,24 @@ erDiagram
   }
   STUDENT_PROPOSAL {
     u64 booking_id PK, FK
+  }
+  CANCELLATION {
+    u64 booking_id PK, FK
+    u64 by_id FK
+    bool confirmed "false when a suggested time was turned down"
+    timestamp at
+  }
+  RESUME_REVIEW {
+    u64 id PK
+    u64 student_id FK
+    u64 mentor_id FK
+    string question "10 to 500 chars"
+    string file_name
+    string resume_text "erased once answered or declined"
+    string feedback "max 4000 chars"
+    enum status "Waiting, Answered, Declined"
+    timestamp created_at
+    timestamp answered_at "optional"
   }
   BOOKING {
     u64 id PK
@@ -454,7 +476,7 @@ erDiagram
   FLAG {
     u64 id PK
     u64 reporter_id FK
-    enum target_kind "User, Message, Review, Submission, Competition, Externship, Flag, Track, Post, Reply, Professor, Lesson, Question"
+    enum target_kind "User, Message, Review, Submission, Competition, Externship, Flag, Track, Post, Reply, Professor, Lesson, Question, ResumeReview"
     u64 target_id
     u64 author_id FK "optional, who wrote it"
     string snapshot "what the reported thing said"
@@ -467,7 +489,7 @@ erDiagram
     u64 id PK
     u64 admin_id FK "empty for automatic changes"
     string action
-    enum target_kind "User, Message, Review, Submission, Competition, Externship, Flag, Track, Post, Reply, Professor, Lesson, Question"
+    enum target_kind "User, Message, Review, Submission, Competition, Externship, Flag, Track, Post, Reply, Professor, Lesson, Question, ResumeReview"
     u64 target_id
     string detail
     timestamp at
@@ -475,7 +497,7 @@ erDiagram
   EMAIL_JOB {
     u64 scheduled_id PK
     schedule scheduled_at
-    enum kind "RequestSent, RequestAccepted, BookingMade, PasswordReset"
+    enum kind "RequestSent, RequestAccepted, BookingMade, PasswordReset, MeetingAsked, MeetingOff, RemindStudent, RemindMentor, ResumeAsked, ResumeAnswered"
     u64 ref_id
   }
   EMAIL_SENT {
@@ -501,10 +523,12 @@ erDiagram
 - **Ended mentorships.** Ending one keeps the request, messages and notes, and sets `status` to Ended. Sessions that haven't started are cancelled in the same step. Asking again makes a new `MENTOR_REQUEST` row.
 - **Google and Apple.** `PROVIDER_LOGIN` links their account to ours. `PROVIDER_ATTEMPT` remembers which browser started a sign-in, and has no other relationships.
 - **Professors aren't users.** `PROFESSOR` is a contact list that admins add. `SAVED_PERSON.target_id` points to a mentor or a professor, depending on `kind`.
+- **Résumé reviews.** `RESUME_REVIEW` copies the résumé at the moment the student asks, so the mentor reads what was sent and nobody else can. The copy is erased when the mentor answers or declines, and the whole row goes when the student takes the request back.
+- **Who called it off.** `CANCELLATION` has at most one row per booking. It says who cancelled, so the other person gets an alert and the one who cancelled doesn't.
 - **Calls.** `CALL_SIGNAL` holds the short messages two browsers use to find each other. The picture and sound never go through the database.
 - **Two reviews per booking at most.** The student and the mentor can each review once. The reducer enforces this with the booking_id + reviewer_id pair.
 - **Polymorphic ids.** `FLAG.target_id`, `AUDIT_LOG.target_id` and `BADGE.ref_id` point to different tables depending on `target_kind` or `kind`, so they don't have one fixed line on the diagram.
 - **Unfinished projects.** `ENTRY_PROJECT` saves while the student types, so they can continue on another device. The `entry_projects` view shows it to the host and judges only after the student hands it in.
 - **Quiz answers stay on the server.** `QUIZ_QUESTION.correct_index` is in a private table and scoring happens in a reducer, so the browser never sees the answer.
-- **`EMAIL_JOB`** is a queue. The database runs `notify_email` for each row. It has no fixed relationships. The Daily.co and Resend keys are module settings, not rows. `EMAIL_SENT` remembers for a day who caused an email to whom, so nobody can flood someone's inbox.
+- **`EMAIL_JOB`** is a queue. The database runs `notify_email` for each row, right away or at a set time. Session reminders wait there until an hour before the start, and check that the session is still on before they send. It has no fixed relationships. The Daily.co and Resend keys are module settings, not rows. `EMAIL_SENT` remembers for a day who caused an email to whom, so nobody can flood someone's inbox.
 - **Suspending or deleting.** Suspending someone keeps their rows, but ends their mentorships, sessions and open listings. Deleting an account removes its rows and everything that depends on them. The audit log keeps a line about it.

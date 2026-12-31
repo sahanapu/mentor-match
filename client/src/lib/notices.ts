@@ -115,10 +115,46 @@ export function notices(
       );
     }
   }
+  for (const r of live.resumeReviews) {
+    const status = r.status.tag;
+    if (r.mentorId === me.id && status === "Waiting")
+      add(
+        true,
+        "resume" + r.id,
+        ms(r.createdAt),
+        nameOf(r.studentId) + " asked you to read their résumé",
+        r.question,
+        "/dashboard?tab=resumes&item=" + r.id,
+      );
+    if (r.studentId === me.id && r.answeredAt)
+      add(
+        false,
+        "feedback" + r.id,
+        ms(r.answeredAt),
+        nameOf(r.mentorId) +
+          (status === "Answered"
+            ? " reviewed your résumé"
+            : " can't review your résumé right now"),
+        r.feedback.slice(0, 100) || "You can ask another mentor",
+        "/centers/mentorship?tab=requests#resume-reviews",
+      );
+  }
   for (const b of live.bookings) {
     const other = nameOf(b.studentId === me.id ? b.mentorId : b.studentId);
     const when = showSoon(b.startsAt, now);
     const page = "/centers/conferences?item=" + b.id;
+    const off = live.cancellations.find((c) => c.bookingId === b.id);
+    if (off && off.byId !== me.id && now - ms(off.at) < 14 * DAY)
+      add(
+        false,
+        "off" + b.id,
+        ms(off.at),
+        off.confirmed
+          ? other + " cancelled your session"
+          : other + " can't make the time you suggested",
+        b.topic + " · " + when,
+        page,
+      );
     if (
       b.status.tag === "Proposed" &&
       (live.studentSent(b.id) ? b.mentorId : b.studentId) === me.id

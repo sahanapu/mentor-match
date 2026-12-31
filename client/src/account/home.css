@@ -11,7 +11,7 @@
   max-width: 1080px;
   margin: auto;
 }
-.mentor-home .wrap > .back {
+.mentor-home .wrap > .backNav {
   display: none;
 }
 .mentor-home .mh-title {
@@ -356,7 +356,7 @@
   margin-top: 0;
 }
 @media (max-width: 480px) {
-  .mentor-home .slots .pair {
+  .mentor-home .mh-card .pair {
     grid-template-columns: minmax(0, 1fr);
   }
   .mentor-home .slot-options {
@@ -420,6 +420,14 @@
   display: none;
 }
 .mentor-home .stack[hidden],
+.mh-availability > .mh-card + .mh-card,
+.mh-availability > div + .mh-card,
+.mentor-home .mh-card + .grid {
+  margin-top: 16px;
+}
+.mh-availability > .mh-card {
+  max-width: 800px;
+}
 .mh-availability [hidden] {
   display: none;
 }

@@ -5,6 +5,7 @@ import { reducers } from "../module_bindings";
 import { useAction } from "../lib/action";
 import { useMember, useNow } from "../lib/live";
 import { seenAt } from "../lib/chats";
+import { AskResume } from "../centers/AskResume";
 import { ms, showSoon } from "../lib/time";
 import { Problem } from "./Problem";
 import { Report } from "./Report";
@@ -27,7 +28,8 @@ export function Thread({
   const send = useReducer(reducers.sendMessage);
   const { busy, error, run } = useAction();
   const list = useRef<HTMLDivElement>(null);
-  const composer = useRef<HTMLInputElement>(null);
+  const mentorId =
+    recipientId ?? live.requests.find((r) => r.id === requestId)?.mentorId;
   const chat = messages
     .filter((m) => m.requestId === requestId)
     .sort((a, b) => ms(a.sentAt) - ms(b.sentAt) || Number(a.id - b.id));
@@ -64,26 +66,10 @@ export function Thread({
           );
         })}
       </div>
-      {!closed && !chat.length && me.role.tag === "Student" && (
-        <button
-          className="quiet"
-          type="button"
-          style={{ alignSelf: "flex-start", margin: "8px 16px" }}
-          onClick={() => {
-            const input = composer.current;
-            if (!input) return;
-            const prompt =
-              "Could you review my résumé and suggest how to better describe my experience? ";
-            if (
-              !input.value.startsWith(prompt) &&
-              input.value.length + prompt.length <= input.maxLength
-            )
-              input.value = prompt + input.value;
-            input.focus();
-          }}
-        >
-          Ask for a résumé review
-        </button>
+      {!closed && !chat.length && mentorId !== undefined && (
+        <div className="ask-resume">
+          <AskResume mentorId={mentorId} className="quiet" />
+        </div>
       )}
       {!closed && (
         <form
@@ -103,7 +89,6 @@ export function Thread({
         >
           <input
             required
-            ref={composer}
             name="text"
             maxLength={2000}
             autoComplete="off"

@@ -40,7 +40,8 @@ function Card({ flag }: { flag: Flag }) {
   return (
     <div className="pane">
       <small>
-        {flag.targetKind.tag} · {showTime(flag.createdAt)}
+        {flag.targetKind.tag.replace("ResumeReview", "Résumé review")} ·{" "}
+        {showTime(flag.createdAt)}
       </small>
       <b>{flag.reason}</b>
       <p className="quoted">{flag.snapshot}</p>
