@@ -111,7 +111,7 @@ export function MentorshipPage({ request }: { request: MentorRequest }) {
   const mentor = request.mentorId === live.me.id;
   const active = request.status.tag === "Accepted";
   useEffect(() => {
-    document.title = name + " · Atria";
+    document.title = name + " · MentorshipMatch";
   }, [name]);
   return (
     <>

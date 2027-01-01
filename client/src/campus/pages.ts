@@ -22,7 +22,7 @@ export const titles = [
   "Settings",
   "Log Out",
   "My Profile",
-  "Welcome to Atria",
+  "Welcome to MentorshipMatch",
   "Set up your profile",
 ];
 

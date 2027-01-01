@@ -3,7 +3,7 @@
  * same reducers the site uses. Run `npm run seed:demo` once, after `npm run seed` or on its own.
  *
  * Another database than this computer's needs three settings, because the usual password is
- * public: ATRIA_ADMIN_EMAIL, ATRIA_ADMIN_PASSWORD and a private ATRIA_DEMO_PASSWORD.
+ * public: SEED_ADMIN_EMAIL, SEED_ADMIN_PASSWORD and a private SEED_DEMO_PASSWORD.
  */
 import { Timestamp } from "spacetimedb";
 import { tables, type DbConnection } from "../src/module_bindings";
@@ -52,24 +52,24 @@ async function arrive<T>(what: string, find: () => T | undefined): Promise<T> {
 }
 
 function settings(host: string) {
-  const { ATRIA_ADMIN_EMAIL, ATRIA_ADMIN_PASSWORD, ATRIA_DEMO_PASSWORD } =
+  const { SEED_ADMIN_EMAIL, SEED_ADMIN_PASSWORD, SEED_DEMO_PASSWORD } =
     process.env;
   if (isLocal(host))
     return {
-      email: ATRIA_ADMIN_EMAIL ?? "admin@atria.test",
-      adminPassword: ATRIA_ADMIN_PASSWORD ?? PASSWORD,
-      password: ATRIA_DEMO_PASSWORD ?? PASSWORD,
+      email: SEED_ADMIN_EMAIL ?? "admin@atria.test",
+      adminPassword: SEED_ADMIN_PASSWORD ?? PASSWORD,
+      password: SEED_DEMO_PASSWORD ?? PASSWORD,
     };
-  if (!ATRIA_ADMIN_EMAIL || !ATRIA_ADMIN_PASSWORD || !ATRIA_DEMO_PASSWORD)
+  if (!SEED_ADMIN_EMAIL || !SEED_ADMIN_PASSWORD || !SEED_DEMO_PASSWORD)
     throw new Error(
-      "Set ATRIA_ADMIN_EMAIL, ATRIA_ADMIN_PASSWORD and ATRIA_DEMO_PASSWORD first.",
+      "Set SEED_ADMIN_EMAIL, SEED_ADMIN_PASSWORD and SEED_DEMO_PASSWORD first.",
     );
-  if (ATRIA_DEMO_PASSWORD === PASSWORD)
+  if (SEED_DEMO_PASSWORD === PASSWORD)
     throw new Error("That demo password is public. Choose a private one.");
   return {
-    email: ATRIA_ADMIN_EMAIL,
-    adminPassword: ATRIA_ADMIN_PASSWORD,
-    password: ATRIA_DEMO_PASSWORD,
+    email: SEED_ADMIN_EMAIL,
+    adminPassword: SEED_ADMIN_PASSWORD,
+    password: SEED_DEMO_PASSWORD,
   };
 }
 

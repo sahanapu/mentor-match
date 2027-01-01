@@ -1,4 +1,4 @@
-# Atria database fields
+# MentorshipMatch database fields
 
 The [conceptual model](database.md) describes the relationships. PK denotes a primary key and UK a unique column. Follow each table link for indexes, visibility, enums and reducer checks.
 

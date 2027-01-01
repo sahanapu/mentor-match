@@ -326,8 +326,8 @@ function PostForm({ done }: { done: () => void }) {
         />
       </label>
       <small>
-        Everyone on Atria can read this. Leave out your address, phone number
-        and passwords.
+        Everyone on MentorshipMatch can read this. Leave out your address, phone
+        number and passwords.
       </small>
       <Problem text={error} />
       <button className="dark" disabled={busy}>

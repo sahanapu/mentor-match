@@ -1,5 +1,5 @@
 /**
- * What Atria stores, who sees it and how to delete it. Google sign-in needs this page too.
+ * What MentorshipMatch stores, who sees it and how to delete it. Google sign-in needs this page too.
  * Every line describes what the code does today. Change it when a table, a view or an outside
  * service changes.
  */
@@ -13,8 +13,8 @@ export function Privacy() {
       <section className="pane">
         <p>Last updated December 31, 2026.</p>
         <p>
-          Atria has no ads and no tracking tools, and it doesn't sell your
-          information.
+          MentorshipMatch has no ads and no tracking tools, and it doesn't sell
+          your information.
         </p>
       </section>
       <section className="pane">
@@ -32,13 +32,14 @@ export function Privacy() {
           logos and weekly hours.
         </p>
         <p>
-          <b>What you do on Atria.</b> Mentorship requests, messages, meetings
-          and their notes, reviews, competition entries, applications, forum
-          posts, letters to professors, people you save, and reports you send.
+          <b>What you do on MentorshipMatch.</b> Mentorship requests, messages,
+          meetings and their notes, reviews, competition entries, applications,
+          forum posts, letters to professors, people you save, and reports you
+          send.
         </p>
         <p>
-          <b>Calls.</b> Atria doesn't record sound or video. Text you type in a
-          call is saved with your other messages.
+          <b>Calls.</b> MentorshipMatch doesn't record sound or video. Text you
+          type in a call is saved with your other messages.
         </p>
       </section>
       <section className="pane">
@@ -62,13 +63,13 @@ export function Privacy() {
         <p>
           <b>Only you</b> can open your résumé text, unless you ask a mentor to
           review it. That mentor gets a copy, and it's erased when they answer
-          or you take the request back. Atria also compares your résumé with
-          mentors and professors to suggest matches.
+          or you take the request back. MentorshipMatch also compares your
+          résumé with mentors and professors to suggest matches.
         </p>
         <p>
           <b>Admins</b> can see emails, a copy of anything that is reported, and
-          letters you send to Atria for review. The people who run the database
-          can reach everything in it.
+          letters you send to MentorshipMatch for review. The people who run the
+          database can reach everything in it.
         </p>
       </section>
       <section className="pane">

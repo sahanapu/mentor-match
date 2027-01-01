@@ -141,7 +141,7 @@ export function MentorDetail({
   ];
   const others = !outreach && p.full ? similar(people, p) : [];
   useEffect(() => {
-    document.title = p.name + " · Atria";
+    document.title = p.name + " · MentorshipMatch";
   }, [p.name]);
   return (
     <div className="mp">

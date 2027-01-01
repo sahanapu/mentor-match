@@ -278,7 +278,7 @@ function Week({
                     <button
                       onClick={() =>
                         download(
-                          "atria-session.ics",
+                          "mentorshipmatch-session.ics",
                           "text/calendar",
                           calendarFile(
                             [{ session: booking, name: selected.name }],
@@ -334,7 +334,7 @@ function Week({
             <button
               onClick={() =>
                 download(
-                  "atria-sessions.ics",
+                  "mentorshipmatch-sessions.ics",
                   "text/calendar",
                   calendarFile(
                     sessions.map((session) => ({

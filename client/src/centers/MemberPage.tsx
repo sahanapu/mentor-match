@@ -38,7 +38,7 @@ export function MemberPage({ profile }: { profile: Profile }) {
       </div>
     );
   useEffect(() => {
-    document.title = name + " · Atria";
+    document.title = name + " · MentorshipMatch";
   }, [name]);
   return (
     <>

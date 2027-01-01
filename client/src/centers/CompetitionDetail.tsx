@@ -22,7 +22,7 @@ export function CompetitionDetail({ contest }: { contest: Competition }) {
   const host = live.nameOf(contest.hostId);
   const mine = contest.hostId === live.me.id;
   useEffect(() => {
-    document.title = contest.title + " · Atria";
+    document.title = contest.title + " · MentorshipMatch";
   }, [contest.title]);
   const guide = guideFor(contest, live);
   if (guide)

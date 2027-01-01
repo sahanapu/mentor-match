@@ -42,7 +42,7 @@ export function notices(
     false,
     "welcome",
     first,
-    "Welcome to Atria",
+    "Welcome to MentorshipMatch",
     mentor
       ? "Start by setting the hours students can book."
       : "Your first steps are in My Progress.",

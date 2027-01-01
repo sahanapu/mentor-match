@@ -48,6 +48,7 @@ MLA citations for the entries above:
 - "Test every button in Atria as each role and fix the broken ones" prompt. Claude Code, Claude Opus 5.6, Anthropic, 30 Dec. 2026, claude.com/claude-code.
 - "Make every part of Atria work and test each action" prompt. Claude Code, Claude Opus 5.6, Anthropic, 31 Dec. 2026, claude.com/claude-code.
 - "Finish everything until all requirements are met" prompt. Claude Code, Claude Opus 5.6, Anthropic, 31 Dec. 2026, claude.com/claude-code.
+- "Rename the site to MentorshipMatch, clear the last bugs and put it live" prompt. Claude Code, Claude Opus 5.6, Anthropic, 1 Jan. 2027, claude.com/claude-code.
 - "Full-page sign-in and Google authentication" prompt. Codex, GPT-6, OpenAI, 27 Dec. 2026. Used for the campus session gate and login styling. Review pending.
 - "Restyle login using a reference and sourced photo" prompt. Codex, GPT-6, OpenAI, 27 Dec. 2026. Login layout and email preference. Review pending.
 - "Keep authentication card stable and defer password hints" prompt. Codex, GPT-6, OpenAI, 27 Dec. 2026. Form styling and validation. Review pending.
@@ -100,7 +101,7 @@ Sample chats, meetings, challenge entries and forum posts used to exist only in 
 - **Mentor sidebar dots** (`client/src/account/MentorHome.tsx`). The sidebar was always given an empty list of counts, so mentors never saw that a message was waiting. It now counts unread chats, meeting requests and mentorship requests.
 - **Project drafts** (`server/src/entries.rs`, `client/src/centers/ProjectEntry.tsx`). The form saves to `ENTRY_PROJECT` shortly after the typing stops, and once more when the page closes. The host can read the answers after it is handed in.
 - **Bookmarks and named filters** (`server/src/entries.rs`, `filters.rs`), **reply likes** (`server/src/forum.rs`), **finished objectives and read alerts** (`server/src/progress.rs`). Each has a private table and a view that returns only the caller's rows. Likes show everyone the count, but not who liked.
-- **Fictional mentors** (`client/scripts/demoMentors.ts`, `demoPeople.ts`, `seedDemo.ts`). `npm run seed:demo` adds them as normal accounts through the same reducers the site uses. The site labels them "Fictional profile" because their organization is "Atria demo".
+- **Fictional mentors** (`client/scripts/demoMentors.ts`, `demoPeople.ts`, `seedDemo.ts`). `npm run seed:demo` adds them as normal accounts through the same reducers the site uses. The site labels them "Fictional profile" because their organization is "MentorshipMatch demo".
 
 ## Simpler pages and honest scores
 
@@ -142,3 +143,10 @@ Sample chats, meetings, challenge entries and forum posts used to exist only in 
 - **Empty charts** (`client/src/admin/Charts.tsx`). A chart with no numbers showed an empty grid from 0 to 1. Now it is one sentence.
 - **Work history** (`client/src/centers/MentorDetail.tsx`, `client/src/account/MentorProfile.tsx`). The mentor's own preview and the page students see put the two lines in opposite order. Both now show the role or project first.
 - **Phones** (`client/src/centers.css`, `client/src/account/home.css`). Tabs line up on the left instead of in a grid, and titles sit level with the menu button.
+
+## New name and the last check before launch
+
+- **Name** (`client/src`, `server/src`, `README.md`). The site was called Atria until Jan. 1, 2027. It now has the name of the BPA topic, MentorshipMatch. Prompts quoted in this log keep the words that were used. The style class `.atria` and the sample logins at `atria.test` also stay, because people never see the first and existing test accounts use the second.
+- **Name in the hall sidebar** (`client/src/centers/hall-sidebar.css`). The longer name stuck out of the sidebar on windows between about 940 and 1330 pixels wide. The text is now 20 pixels instead of 24, which fits at every width we measured.
+- **Going back to the campus** (`client/src/Dashboard.tsx`). The page stays covered until the 3D scene is ready, and then the camera flies out. On a slow computer that took up to 13 seconds. It now waits 2 seconds for the scene and then shows the page without the flight.
+- **Outreach steps** (`client/src/campus/CenterPreview.tsx`). The text said that the site drafts an email for you and that you can only send it yourself. It now says what the page does: a short starting email from your profile, and an admin can send it for you.

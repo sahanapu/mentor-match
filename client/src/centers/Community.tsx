@@ -10,7 +10,7 @@ import { MentorDetail } from "./MentorDetail";
 import { useTable } from "spacetimedb/react";
 import { tables } from "../module_bindings";
 import { Composer, Mailbox } from "./Composer";
-import { AtriaLogo } from "../ui/AtriaLogo";
+import { Logo } from "../ui/Logo";
 import { HallLayout } from "./HallSidebar";
 import { Heading } from "./Heading";
 
@@ -36,7 +36,7 @@ export function Community() {
       <>
         <header className="hall-profile-header">
           <a className="hall-brand" href="/dashboard?fromHall=community">
-            <AtriaLogo /> Atria
+            <Logo /> MentorshipMatch
           </a>
           <Go className="back" to={{ tab: "professors" }}>
             <ArrowLeft aria-hidden="true" /> All professors

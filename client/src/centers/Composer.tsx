@@ -45,17 +45,17 @@ export function Composer({ person }: { person: Person }) {
         onSubmit={(event) => {
           event.preventDefault();
           const submitter = (event.nativeEvent as SubmitEvent).submitter;
-          const viaAtria = submitter?.getAttribute("value") === "review";
+          const forReview = submitter?.getAttribute("value") === "review";
           void run(
             () =>
-              (viaAtria ? review : save)({
+              (forReview ? review : save)({
                 professorId: person.id,
                 toEmail: to,
                 subject,
                 body,
               }),
             () =>
-              go({ tab: "messages", folder: viaAtria ? "review" : "outbox" }),
+              go({ tab: "messages", folder: forReview ? "review" : "outbox" }),
           );
         }}
       >
@@ -91,16 +91,18 @@ export function Composer({ person }: { person: Person }) {
         <footer>
           <button className="dark" disabled={busy} value="review">
             <Send />
-            {previous ? "Send again for review" : "Send to Atria for review"}
+            {previous
+              ? "Send again for review"
+              : "Send to MentorshipMatch for review"}
           </button>
           <button disabled={busy} value="save">
             Save to Outbox
           </button>
         </footer>
         <small>
-          An admin reads your email before Atria sends it, usually within 2
-          days. The professor sees your address, {live.me.email}, and replies
-          there. To send it yourself, save it to Outbox.
+          An admin reads your email before MentorshipMatch sends it, usually
+          within 2 days. The professor sees your address, {live.me.email}, and
+          replies there. To send it yourself, save it to Outbox.
         </small>
       </form>
     </>
@@ -141,7 +143,7 @@ export function Mailbox({
           : admin || (review && !review.sent)
             ? "Awaiting review"
             : review?.sent
-              ? "Sent by Atria"
+              ? "Sent by MentorshipMatch"
               : d.opened
                 ? "Opened in email app"
                 : "Draft";
@@ -274,7 +276,7 @@ export function Mailbox({
           </Go>
         </>
       ) : d.decision?.sending ? (
-        <p>Sending through Atria…</p>
+        <p>Sending through MentorshipMatch…</p>
       ) : d.review && !d.review.sent ? (
         <>
           <p>

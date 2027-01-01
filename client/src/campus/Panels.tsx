@@ -134,7 +134,7 @@ export function LogOutPanel({ stay }: { stay: () => void }) {
   const { busy, error, run } = useAction();
   return (
     <>
-      <p>Log out of Atria on this device?</p>
+      <p>Log out of MentorshipMatch on this device?</p>
       <Problem text={error} />
       <div className="row logout-actions">
         <button onClick={stay}>Stay</button>

@@ -38,7 +38,7 @@ export const mentoringTopics = [
  * The organization on every made-up profile that `npm run seed:demo` adds. They are normal
  * accounts, but the site always says that the person is fictional.
  */
-export const SAMPLE_ORG = "Atria demo";
+export const SAMPLE_ORG = "MentorshipMatch demo";
 export const isSample = (person?: { org: string }) =>
   person?.org === SAMPLE_ORG;
 

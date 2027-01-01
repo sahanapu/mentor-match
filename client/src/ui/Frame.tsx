@@ -9,7 +9,7 @@ import { Credits } from "./Credits";
 
 export function Frame({
   className = "",
-  back = "Go back to Atria",
+  back = "Go back to MentorshipMatch",
   children,
 }: {
   className?: string;

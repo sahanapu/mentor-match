@@ -5,7 +5,7 @@ import { Go } from "../lib/query";
 const HALL = "/centers/mentorship";
 
 /**
- * Someone's name, linked to their profile. Plain text when they left Atria, and for mentors
+ * Someone's name, linked to their profile. Plain text when they left MentorshipMatch, and for mentors
  * unless the link has its own words.
  *
  *   <PersonLink id={post.authorId} />

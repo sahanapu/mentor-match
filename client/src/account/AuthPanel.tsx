@@ -180,7 +180,7 @@ export function AuthPanel() {
         {mode === "login" ? (
           "Log in"
         ) : mode === "invite" ? (
-          "Join Atria"
+          "Join MentorshipMatch"
         ) : role === "Mentor" ? (
           <span className="mentor-signup">Become a mentor</span>
         ) : (

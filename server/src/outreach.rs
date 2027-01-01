@@ -153,7 +153,7 @@ pub fn save_draft(
     store_draft(ctx, professor_id, to_email, subject, body, false)
 }
 
-/// Save an email and ask an admin to review it. Atria sends it once an admin approves.
+/// Save an email and ask an admin to review it. MentorshipMatch sends it once an admin approves.
 #[spacetimedb::reducer]
 pub fn submit_outreach_review(
     ctx: &ReducerContext,
@@ -249,7 +249,7 @@ pub fn delete_draft(ctx: &ReducerContext, draft_id: u64) -> Result<(), String> {
         let decision = ctx.db.mail_decision().draft_id().find(draft.id);
         let turned_down = decision.is_some_and(|decision| !decision.reason.is_empty());
         if !review.sent && !turned_down {
-            return Err("Atria is still reviewing this. Move it to Outbox first.".into());
+            return Err("MentorshipMatch is still reviewing this. Move it to Outbox first.".into());
         }
     }
     ctx.db.mail_decision().draft_id().delete(draft.id);
@@ -334,7 +334,7 @@ pub fn withdraw_outreach_review(ctx: &ReducerContext, draft_id: u64) -> Result<(
         .find(draft_id)
         .ok_or("Review not found.")?;
     if review.sent {
-        return Err("Atria already sent this email.".into());
+        return Err("MentorshipMatch already sent this email.".into());
     }
     ctx.db.outreach_review().draft_id().delete(draft_id);
     Ok(())

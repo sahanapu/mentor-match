@@ -13,7 +13,7 @@ import {
 import { Go, useQuery } from "../lib/query";
 import { ms } from "../lib/time";
 import { places } from "../places";
-import { AtriaLogo } from "../ui/AtriaLogo";
+import { Logo } from "../ui/Logo";
 import { Avatar } from "../ui/Avatar";
 import { Heading } from "./Heading";
 import { HallLayout } from "./HallSidebar";
@@ -43,7 +43,7 @@ export function MentorshipHall() {
       <>
         <header className="hall-profile-header">
           <a className="hall-brand" href="/dashboard?fromHall=mentorship">
-            <AtriaLogo /> Atria
+            <Logo /> MentorshipMatch
           </a>
           <Go className="back" to={{ tab: "discover" }}>
             <ArrowLeft aria-hidden="true" /> All mentors
@@ -87,7 +87,7 @@ export function MentorshipHall() {
     <HallLayout center={0}>
       <Heading title={places[0]} matching />
       {id !== undefined && (
-        <p className="notice">That person isn't on Atria anymore.</p>
+        <p className="notice">That person isn't on MentorshipMatch anymore.</p>
       )}
       <div className="mentorship-tabs">
         <Tabs tabs={tabs} current={tab} />

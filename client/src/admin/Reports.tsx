@@ -63,7 +63,7 @@ export function Reports() {
     .reverse();
   const save = () =>
     download(
-      "atria-reports.csv",
+      "mentorshipmatch-reports.csv",
       "text/csv",
       toCsv([
         ["Week of", ...columns.map(([name]) => name)],

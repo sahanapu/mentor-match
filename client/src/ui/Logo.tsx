@@ -1,6 +1,6 @@
 import { useId } from "react";
 
-export function AtriaLogo() {
+export function Logo() {
   const gradient = useId();
   return (
     <svg aria-hidden="true" width="31" height="31" viewBox="0 0 34 34">

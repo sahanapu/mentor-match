@@ -150,7 +150,7 @@ fn connecting_a_taken_google_account_does_not_switch_accounts() {
     begin(&world, "ben");
     assert!(finish(&world, google())
         .unwrap_err()
-        .contains("different Atria account"));
+        .contains("different MentorshipMatch account"));
     assert_eq!(
         world.see("ben", my_account).unwrap().email,
         "ben@example.com"

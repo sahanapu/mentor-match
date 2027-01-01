@@ -72,7 +72,7 @@ export function Center() {
     index >= 0 && !walking ? objective(index, location.search) : -1,
   );
   useEffect(() => {
-    document.title = (places[index] ?? "Not found") + " · Atria";
+    document.title = (places[index] ?? "Not found") + " · MentorshipMatch";
   }, [index]);
   return (
     <VisitHall.Provider value={visit}>

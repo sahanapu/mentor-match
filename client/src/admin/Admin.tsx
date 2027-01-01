@@ -18,7 +18,7 @@ import "./admin.css";
 
 export function Admin() {
   useEffect(() => {
-    document.title = "Admin · Atria";
+    document.title = "Admin · MentorshipMatch";
   }, []);
   return (
     <Frame className="admin">
@@ -92,7 +92,9 @@ function Log() {
             <tr key={String(row.id)}>
               <td>{showTime(row.at)}</td>
               <td>
-                {row.adminId === undefined ? "Atria" : nameOf(row.adminId)}
+                {row.adminId === undefined
+                  ? "MentorshipMatch"
+                  : nameOf(row.adminId)}
               </td>
               <td>{row.action}</td>
               <td>{row.detail}</td>

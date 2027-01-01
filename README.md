@@ -43,9 +43,9 @@ npm install
 npm run dev
 ```
 
-You should see the campus with a "Join Atria" card. To fill your local database with sample people, competitions, externships and a workshop, run `npm run seed` in `client/`. It only works on a local server, on a database where `admin@atria.test` is the reserved admin (see "Server settings"). It prints the password every sample account uses.
+You should see the campus with a "Join MentorshipMatch" card. To fill your local database with sample people, competitions, externships and a workshop, run `npm run seed` in `client/`. It only works on a local server, on a database where `admin@atria.test` is the reserved admin (see "Server settings"). It prints the password every sample account uses.
 
-`npm run seed:demo` adds 20 fictional mentors, 7 challenges and 10 forum discussions. They are normal accounts and rows, always labeled as fictional, so you can log in as `nina@atria.test` and answer a student's message. For a database that isn't on your computer, set `ATRIA_ADMIN_EMAIL`, `ATRIA_ADMIN_PASSWORD` and a private `ATRIA_DEMO_PASSWORD` in your shell first, along with `VITE_STDB_HOST` and `VITE_STDB_DB`.
+`npm run seed:demo` adds 20 fictional mentors, 7 challenges and 10 forum discussions. They are normal accounts and rows, always labeled as fictional, so you can log in as `nina@atria.test` and answer a student's message. For a database that isn't on your computer, set `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD` and a private `SEED_DEMO_PASSWORD` in your shell first, along with `VITE_STDB_HOST` and `VITE_STDB_DB`.
 
 After changing a table, or the arguments of a reducer, view or procedure, run `npm run gen` in `client/` and commit the result.
 
@@ -71,7 +71,7 @@ Set these in your shell when you publish. Never commit them. Publishing again wi
 | `APPLE_CLIENT_ID` | "Continue with Apple". Use the same value for `VITE_APPLE_CLIENT_ID` in the client |
 | `DAILY_API_KEY` | Backup video rooms, for when a direct call can't connect |
 | `RESEND_API_KEY` | Email notifications and password reset emails |
-| `MAIL_FROM` | The sender of those emails, such as `Atria <hello@example.com>`. Its domain must be verified in Resend. Without it, Resend only delivers to the owner of the key |
+| `MAIL_FROM` | The sender of those emails, such as `MentorshipMatch <hello@example.com>`. Its domain must be verified in Resend. Without it, Resend only delivers to the owner of the key |
 | `SITE_URL` | The address of the site, such as `https://example.com`. Used for the link in password reset emails |
 | `CODE_SECRET` | Secret. At least 32 random characters, such as the output of `openssl rand -hex 32`. Password reset emails need it, because SpacetimeDB's random numbers start from the clock and could be guessed |
 

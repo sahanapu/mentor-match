@@ -43,7 +43,7 @@ _Add the Google sign-in and Sign in with Apple services here once their client i
 _Credit the page where each image was posted, not the search engine. No more than five images by one artist without permission: Andrea Piacquadio is at five._
 - Akachi, Prince. *Women Holding Her Collar Standing Near Wall*. Unsplash, unsplash.com/photos/J1OScm_uHUQ. Unsplash License.
 - Almeida, Guilherme. *Woman Sitting and Smiling*. Pexels, www.pexels.com/photo/woman-sitting-and-smiling-1858175. Pexels License.
-- *Atria campus, still picture*. Our own picture of the site's 3D campus, 31 Dec. 2026.
+- *MentorshipMatch campus, still picture*. Our own picture of the site's 3D campus, 31 Dec. 2026.
 - Christina @ wocintechchat.com. *Shallow Focus Photo of Woman in Gray Jacket*. Unsplash, unsplash.com/photos/0Zx1bDv5BNY. Unsplash License.
 - Creation Hill. *Man in Red Jacket*. Pexels, www.pexels.com/photo/man-in-red-jacket-1681010. Pexels License.
 - Dera, Albert. *Man's Grey and Black Shirt*. Unsplash, unsplash.com/photos/ILip77SbmOE. Unsplash License.
@@ -97,6 +97,7 @@ _The full record is in `docs/AI-LOG.md`. Keep both in sync._
 - "Refine mentor typography, iridescence, match visualization and availability" prompt. Codex, OpenAI, Dec. 2026, openai.com/codex. Used for: profile styling, radar and calendar.
 - "Restyle login using a reference and sourced photo" prompt. Codex, GPT-6, OpenAI, 27 Dec. 2026, openai.com/codex. Used for: login layout and email preference.
 - "Review Atria against the V04 rubric, update the dashboard and filter user content" prompt. Codex, GPT-6, OpenAI, 27 Dec. 2026, openai.com/codex.
+- "Rename the site to MentorshipMatch, clear the last bugs and put it live" prompt. Claude Code, Claude Opus 5.6, Anthropic, 1 Jan. 2027, claude.com/claude-code.
 - "Scaffold the MentorshipMatch server, client and deploy setup" prompt. Claude Code, Claude Opus 5.6, Anthropic, 22 Dec. 2026, claude.com/claude-code.
 - "Set up git and GitHub and list my tasks" prompt. Claude Code, Claude Opus 5.5, Anthropic, 22 Dec. 2026, claude.com/claude-code.
 - "Simplify onboarding before campus and add optional résumé dictation" prompt. Codex, OpenAI, 27 Dec. 2026, openai.com/codex. Used for: setup flow and résumé input.

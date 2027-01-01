@@ -65,7 +65,7 @@ const guide = [
 const outreachGuide = [
   {
     Icon: GraduationCap,
-    title: "Explore research beyond Atria’s partners",
+    title: "Explore research beyond MentorshipMatch’s partners",
     detail:
       "Browse professors by field and see what they study. Look for someone whose work connects to a project, class, or question you want to explore.",
   },
@@ -73,13 +73,13 @@ const outreachGuide = [
     Icon: PenLine,
     title: "Write a personal introduction",
     detail:
-      "Atria can draft an email using your interests and projects. Edit it in your own voice or start with a message you’ve written.",
+      "You start with a short email filled in from your profile. Rewrite it in your own voice.",
   },
   {
     Icon: Mail,
-    title: "Send it from your own email",
+    title: "Send it",
     detail:
-      "Save your draft to the Outbox, then open it in your email app and send it directly to the professor.",
+      "Ask an admin to check your email and send it for you, or save it to your Outbox and send it from your own email app.",
   },
 ];
 

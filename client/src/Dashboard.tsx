@@ -40,6 +40,9 @@ const locations = [
   [58.5, 71.8],
 ];
 const STILL_KEY = "atria.still";
+/** How long the flight back from a hall waits for the 3D scene, and how long a flight can take. */
+const SCENE_LIMIT = 2000;
+const FLIGHT_LIMIT = 2400;
 
 type HallScreen = typeof import("./centers/Center").Center;
 
@@ -168,6 +171,8 @@ function Campus({
       if (!canvas || canvas.dataset.ready === "fallback") return done();
       if (canvas.dataset.ready !== "yes") return;
       observer.disconnect();
+      clearTimeout(timeout);
+      timeout = window.setTimeout(done, FLIGHT_LIMIT);
       canvas.closest("main")?.setAttribute("data-flying", "true");
       canvas.dispatchEvent(
         new CustomEvent("travel", {
@@ -181,7 +186,8 @@ function Campus({
         attributes: true,
         attributeFilter: ["data-ready"],
       });
-    const timeout = window.setTimeout(done, reverse ? 8000 : 2400);
+    // A slow computer may need many seconds for the 3D scene. Skip the flight then.
+    let timeout = window.setTimeout(done, SCENE_LIMIT);
     start();
     return () => {
       cancelled = true;
@@ -239,7 +245,7 @@ function Campus({
   }, [ready, signedIn]);
 
   useEffect(() => {
-    document.title = (open ? titles[page] + " · " : "") + "Atria";
+    document.title = (open ? titles[page] + " · " : "") + "MentorshipMatch";
     const key = (e: KeyboardEvent) => {
       if (travel || e.key !== "Escape") return;
       setMenu(false);
@@ -309,7 +315,9 @@ function Campus({
       </div>
       {!open && ready && (
         <header className="campus-greeting">
-          <h1>{firstName ? "Hi, " + firstName : "Welcome to Atria"}</h1>
+          <h1>
+            {firstName ? "Hi, " + firstName : "Welcome to MentorshipMatch"}
+          </h1>
         </header>
       )}
       {!open && <Credits />}

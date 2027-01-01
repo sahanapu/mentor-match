@@ -193,7 +193,7 @@ pub fn compose(
                 return Some((
                     email(booking.student_id)?,
                     format!("Meeting confirmed with {mentor}"),
-                    "Open Meetings in Atria for the time and session link.".into(),
+                    "Open Meetings in MentorshipMatch for the time and session link.".into(),
                 ));
             }
             let student = name(booking.student_id)?;
@@ -245,13 +245,13 @@ pub fn compose(
             Some((
                 email(reader)?,
                 format!("Your session with {other} starts in an hour"),
-                "Open Meetings in Atria a few minutes early and choose Join.".into(),
+                "Open Meetings in MentorshipMatch a few minutes early and choose Join.".into(),
             ))
         }
         // The account and its sessions are already gone, so there is no name to give.
         EmailKind::AccountClosed => Some((
             email(ref_id)?,
-            "Your Atria session was cancelled".into(),
+            "Your MentorshipMatch session was cancelled".into(),
             "Someone you were going to meet deleted their account, so that session is off. Log in to see the sessions you still have.".into(),
         )),
         EmailKind::ResumeAsked => {

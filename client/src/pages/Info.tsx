@@ -1,4 +1,4 @@
-/** Pages anyone can read: about Atria, works cited, and "not found". */
+/** Pages anyone can read: about MentorshipMatch, works cited, and "not found". */
 import { useEffect, type ReactNode } from "react";
 import source from "../../../docs/WORKS-CITED.md?raw";
 import { citations, italics } from "../lib/citations";
@@ -14,10 +14,10 @@ export function Page({
   children: ReactNode;
 }) {
   useEffect(() => {
-    document.title = title + " · Atria";
+    document.title = title + " · MentorshipMatch";
   }, [title]);
   return (
-    <Frame back="Go to Atria">
+    <Frame back="Go to MentorshipMatch">
       <div className="reading">
         <div className="heading">
           <h1>{title}</h1>
@@ -30,12 +30,12 @@ export function Page({
 
 export function About() {
   return (
-    <Page title="About Atria">
+    <Page title="About MentorshipMatch">
       <section className="pane">
         <h2>What it is</h2>
         <p>
-          Atria helps students find a mentor who fits what they're working on.
-          Each building on the campus does one job.
+          MentorshipMatch helps students find a mentor who fits what they're
+          working on. Each building on the campus does one job.
         </p>
         <p>
           <b>{places[0]}</b> ranks mentors by how much their skills, interests
@@ -57,8 +57,8 @@ export function About() {
       <section className="pane">
         <h2>Staying safe</h2>
         <p>
-          Keep messages and meetings on Atria. Don't share your address, phone
-          number or passwords.
+          Keep messages and meetings on MentorshipMatch. Don't share your
+          address, phone number or passwords.
         </p>
         <p>
           If something feels wrong, choose Report on the message, review or

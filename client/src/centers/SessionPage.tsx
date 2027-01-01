@@ -62,7 +62,7 @@ export function SessionPage({
           : `${name} can't make this time`,
   }[status];
   useEffect(() => {
-    document.title = b.topic + " · Atria";
+    document.title = b.topic + " · MentorshipMatch";
   }, [b.topic]);
   return (
     <>
@@ -115,7 +115,7 @@ export function SessionPage({
                 <button
                   onClick={() =>
                     download(
-                      "atria-session.ics",
+                      "mentorshipmatch-session.ics",
                       "text/calendar",
                       calendarFile(
                         [{ session: b, name }],
