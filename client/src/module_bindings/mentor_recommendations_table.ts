@@ -24,7 +24,7 @@ export default __t.row({
   expertise: __t.u32(),
   topic: __t.u32(),
   career: __t.u32(),
-  reason: __t.string(),
+  reasons: __t.array(__t.string()),
   popular: __t.bool(),
   full: __t.bool(),
 });

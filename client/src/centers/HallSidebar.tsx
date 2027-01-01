@@ -18,7 +18,7 @@ import {
   type ReactNode,
 } from "react";
 
-import { AtriaLogo } from "../ui/AtriaLogo";
+import { Logo } from "../ui/Logo";
 import { centerSlugs, places } from "../places";
 
 import "./hall-sidebar.css";
@@ -88,16 +88,17 @@ function HallSidebar({ center }: { center: number }) {
   return (
     <aside
       className="hall-sidebar"
+      aria-label="MentorshipMatch"
       data-open={open}
       onKeyDown={(event) => {
         if (event.key === "Escape") setOpen(false);
       }}
     >
       <a className="hall-brand" href={campus}>
-        <AtriaLogo /> Atria
+        <Logo /> MentorshipMatch
       </a>
       <a className="hall-back" href={campus}>
-        <ArrowLeft aria-hidden="true" /> Go back to the campus
+        <ArrowLeft aria-hidden="true" /> Campus
       </a>
       <button
         className="hall-toggle"
@@ -113,9 +114,8 @@ function HallSidebar({ center }: { center: number }) {
           if ((event.target as Element).closest("a")) setOpen(false);
         }}
         className="hall-building-panel"
-        aria-label="Visit another building"
+        aria-label="Buildings"
       >
-        <h2>Visit another building</h2>
         {places.map((name, index) => {
           const Icon = icons[index];
           const slug = centerSlugs[index];

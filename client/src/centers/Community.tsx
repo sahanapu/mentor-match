@@ -10,7 +10,7 @@ import { MentorDetail } from "./MentorDetail";
 import { useTable } from "spacetimedb/react";
 import { tables } from "../module_bindings";
 import { Composer, Mailbox } from "./Composer";
-import { AtriaLogo } from "../ui/AtriaLogo";
+import { Logo } from "../ui/Logo";
 import { HallLayout } from "./HallSidebar";
 import { Heading } from "./Heading";
 
@@ -26,7 +26,7 @@ export function Community() {
   if (recipient && live.role === "Student")
     return (
       <HallLayout center={3}>
-        <Heading title={places[3]} kind="Professor" />
+        <Heading title={places[3]} />
         <Composer key={recipient.key} person={recipient} />
       </HallLayout>
     );
@@ -36,11 +36,10 @@ export function Community() {
       <>
         <header className="hall-profile-header">
           <a className="hall-brand" href="/dashboard?fromHall=community">
-            <AtriaLogo /> Atria
+            <Logo /> MentorshipMatch
           </a>
-          <Heading title={places[3]} kind="Professor" />
-          <Go className="back mentor-list-back" to={{ tab: "professors" }}>
-            <ArrowLeft aria-hidden="true" /> Back to professor list
+          <Go className="back" to={{ tab: "professors" }}>
+            <ArrowLeft aria-hidden="true" /> All professors
           </Go>
         </header>
         <MentorDetail key={selected.key} person={selected} people={people} />
@@ -54,7 +53,7 @@ export function Community() {
   const folders = [
     {
       id: "review",
-      label: "Sent to Atria",
+      label: "In review",
       Icon: Send,
       count: reviews.filter(
         (r) =>
@@ -86,7 +85,7 @@ export function Community() {
   const navigation = <Tabs tabs={tabs} current={tab} />;
   return (
     <HallLayout center={3}>
-      <Heading title={places[3]} kind="Professor" />
+      <Heading title={places[3]} matching={tab !== "messages"} />
       {tab === "messages" ? (
         <>
           <h2>Email</h2>

@@ -183,19 +183,6 @@
   .notice .dot {
     margin-left: 0.6em;
   }
-  .offline {
-    position: absolute;
-    top: 14px;
-    left: 50%;
-    transform: translateX(-50%);
-    margin: 0;
-    z-index: 12;
-    padding: 0.7em 1.2em;
-    border-radius: 20px;
-    background: #1a1a1a;
-    color: white;
-  }
-
   /* The loading screen covers the campus until the 3D scene is ready. A form that is already open
    doesn't need the scene, so it stays usable on slow devices. */
   main > .panel {
@@ -375,7 +362,9 @@ main > .panel[data-panel="profile"] form > button.primary {
   position: sticky;
   bottom: 0;
   z-index: 2;
-  box-shadow: 0 0 0 10px #f7f8fa;
+  box-shadow:
+    0 0 0 10px #f7f8fa,
+    0 20px 0 10px #f7f8fa;
   min-height: 46px;
 }
 .quick-messages .quick-contact {

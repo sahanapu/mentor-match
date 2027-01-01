@@ -100,8 +100,8 @@ export function Imports() {
           />
         </label>
         <small>
-          The first row must name the columns: {list.columns}. Put ; between
-          several interests or skills.
+          Keep the row of column names at the top. Put ; between several
+          interests or skills.
         </small>
         {records.length > 0 && (
           <div

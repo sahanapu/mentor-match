@@ -9,7 +9,7 @@ import { Credits } from "./Credits";
 
 export function Frame({
   className = "",
-  back = "Go back to Atria",
+  back = "Go back to MentorshipMatch",
   children,
 }: {
   className?: string;
@@ -20,12 +20,14 @@ export function Frame({
   return (
     <div className={"atria " + className}>
       <div className="wrap">
-        <a
-          className="back"
-          href={hall ? "/dashboard?fromHall=" + hall : "/dashboard"}
-        >
-          <ArrowLeft /> {back}
-        </a>
+        <nav className="backNav" aria-label="Back">
+          <a
+            className="back"
+            href={hall ? "/dashboard?fromHall=" + hall : "/dashboard"}
+          >
+            <ArrowLeft /> {back}
+          </a>
+        </nav>
         <main>{children}</main>
         <Credits />
       </div>

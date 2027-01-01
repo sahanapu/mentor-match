@@ -226,7 +226,7 @@ function VideoCall({
                   target="_blank"
                   rel="noreferrer"
                 >
-                  Open the backup room ↗
+                  Open the backup room
                 </a>
               ) : (
                 <button
@@ -376,6 +376,17 @@ function Sound({ stream }: { stream?: MediaStream }) {
     audio.current.srcObject = stream ?? null;
     if (stream) void play();
   }, [stream]);
+  // A browser can hold sound back until someone clicks or types. Any click will do, so a person
+  // who doesn't see the button still hears the other one.
+  useEffect(() => {
+    if (!blocked) return;
+    document.addEventListener("click", play);
+    document.addEventListener("keydown", play);
+    return () => {
+      document.removeEventListener("click", play);
+      document.removeEventListener("keydown", play);
+    };
+  }, [blocked]);
   return (
     <>
       <audio ref={audio} />

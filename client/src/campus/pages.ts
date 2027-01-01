@@ -22,7 +22,7 @@ export const titles = [
   "Settings",
   "Log Out",
   "My Profile",
-  "Welcome to Atria",
+  "Welcome to MentorshipMatch",
   "Set up your profile",
 ];
 
@@ -35,5 +35,5 @@ export const panelFromUrl = () => {
 /** Where to go after logging in. Only our own pages, so a link can't send people away. */
 export const nextFromUrl = () => {
   const next = new URLSearchParams(location.search).get("next") ?? "";
-  return /^\/(centers\/|admin)/.test(next) ? next : "";
+  return /^\/(centers\/|meeting\?|admin)/.test(next) ? next : "";
 };

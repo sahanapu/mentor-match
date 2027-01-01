@@ -7,6 +7,7 @@ import { connectionBuilder } from "./lib/conn";
 import { LiveProvider, useLive } from "./lib/live";
 import { Crash } from "./ui/Crash";
 import { checkSubmission } from "./lib/moderation";
+import { Offline } from "./ui/Offline";
 import { Toast } from "./ui/Toast";
 
 type Load = () => Promise<{ default: ComponentType }>;
@@ -33,6 +34,10 @@ const screens: [RegExp, Load][] = [
     () => import("./pages/Info").then((m) => ({ default: m.About })),
   ],
   [
+    /^\/privacy\/?$/,
+    () => import("./pages/Privacy").then((m) => ({ default: m.Privacy })),
+  ],
+  [
     /^\/works-cited\/?$/,
     () => import("./pages/Info").then((m) => ({ default: m.WorksCited })),
   ],
@@ -46,9 +51,12 @@ const Screen = lazy(load ?? missing);
 const MentorHome = lazy(() => import("./account/MentorHome"));
 function Router() {
   const { me, profile } = useLive();
+  // The new password form lives on the campus screen, so a mentor with a reset link goes there.
+  const resetting = location.pathname.startsWith("/reset") && !!location.hash;
   if (
     me?.role.tag === "Mentor" &&
     profile?.onboarded &&
+    !resetting &&
     /^\/(dashboard|campus|invite|reset|centers\/.*)?\/?$/.test(
       location.pathname,
     )
@@ -75,6 +83,7 @@ createRoot(document.getElementById("root")!).render(
           <Router />
         </Suspense>
       </Crash>
+      <Offline />
       <Toast />
     </LiveProvider>
   </SpacetimeDBProvider>,

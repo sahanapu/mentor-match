@@ -12,7 +12,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { places } from "../places";
-import { AtriaLogo } from "../ui/AtriaLogo";
+import { Logo } from "../ui/Logo";
 import { Avatar } from "../ui/Avatar";
 import { P, titles } from "./pages";
 
@@ -102,11 +102,11 @@ export function Rail({
       </button>
       <button
         className="brand"
-        aria-label="Atria campus"
+        aria-label="MentorshipMatch campus"
         onClick={() => go(navigation ? 0 : P.campus)}
       >
-        <AtriaLogo />
-        <span>Atria</span>
+        <Logo />
+        <span>MentorshipMatch</span>
       </button>
       <nav id="campus-menu" aria-label="Campus menu">
         {(navigation
@@ -148,7 +148,6 @@ export function Rail({
           aria-current={
             page === (navigation?.profile ?? P.profile) ? "page" : undefined
           }
-          aria-label={person ? "My Profile" : "Log in"}
           title={person ? "My Profile" : "Log in"}
           onClick={() =>
             go(navigation?.profile ?? (person ? P.profile : P.auth))

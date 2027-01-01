@@ -3,8 +3,8 @@
   inset: 0;
   min-height: 0;
   padding: 0;
-  background: linear-gradient(145deg, #fff 18%, #f8faff 58%, #e9effa);
-  color: #1e293b;
+  background: var(--paper);
+  color: var(--ink);
   font:
     15px/1.45 Inter,
     system-ui,
@@ -63,14 +63,9 @@
   inset: 0;
   display: grid;
   place-items: center;
-  border-radius: 24px;
-  border: 1px solid #d6e0ef;
-  background: radial-gradient(
-    ellipse at 45% 34%,
-    #fff,
-    #f6f8fc 68%,
-    #e7eef9
-  );
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--quiet);
   overflow: hidden;
 }
 .call-tile .portrait {
@@ -80,8 +75,8 @@
   height: auto;
   aspect-ratio: 1;
   border-radius: 50%;
-  background-color: #dbe5ff;
-  color: #1e3357;
+  background-color: #dcd9d0;
+  color: var(--ink);
   font-size: 32px;
   font-weight: 600;
 }
@@ -148,7 +143,7 @@
   margin-top: 12px;
   border-radius: 32px;
   background: #fff;
-  box-shadow: 0 5px 24px #24416b20;
+  border: 1px solid var(--line);
 }
 .atria .meeting-shell :is(.call-top, .call-dock) button {
   display: inline-flex;
@@ -159,15 +154,15 @@
   min-width: 44px;
   height: 44px;
   padding: 0 12px;
-  background: #e8eef8;
+  background: var(--quiet);
   border: 0;
-  border-radius: 24px;
-  color: #243651;
+  border-radius: 12px;
+  color: var(--ink);
   box-shadow: none;
 }
 .atria .call-dock button[aria-pressed="true"] {
-  background: #c6deff;
-  color: #132d52;
+  background: var(--ink);
+  color: white;
 }
 .atria .call-dock button:nth-child(-n + 2)[aria-pressed="false"] {
   background: #ffdad7;
@@ -191,18 +186,18 @@
   bottom: 110%;
   right: 0;
   background: #fff;
-  box-shadow: 0 5px 24px #24416b20;
+  border: 1px solid var(--line);
   padding: 10px;
-  border-radius: 18px;
+  border-radius: 12px;
   width: max-content;
   max-width: 90vw;
   flex-wrap: wrap;
 }
 .atria .call-panel {
   width: min(350px, 38vw);
-  border-radius: 22px;
+  border-radius: 12px;
   background: white;
-  color: #191e29;
+  color: var(--ink);
   overflow: auto;
   padding: 18px;
 }

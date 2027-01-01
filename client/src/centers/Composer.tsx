@@ -45,17 +45,17 @@ export function Composer({ person }: { person: Person }) {
         onSubmit={(event) => {
           event.preventDefault();
           const submitter = (event.nativeEvent as SubmitEvent).submitter;
-          const viaAtria = submitter?.getAttribute("value") === "review";
+          const forReview = submitter?.getAttribute("value") === "review";
           void run(
             () =>
-              (viaAtria ? review : save)({
+              (forReview ? review : save)({
                 professorId: person.id,
                 toEmail: to,
                 subject,
                 body,
               }),
             () =>
-              go({ tab: "messages", folder: viaAtria ? "review" : "outbox" }),
+              go({ tab: "messages", folder: forReview ? "review" : "outbox" }),
           );
         }}
       >
@@ -91,15 +91,18 @@ export function Composer({ person }: { person: Person }) {
         <footer>
           <button className="dark" disabled={busy} value="review">
             <Send />
-            {previous ? "Resubmit to Atria" : "Send to Atria for review"}
+            {previous
+              ? "Send again for review"
+              : "Send to MentorshipMatch for review"}
           </button>
           <button disabled={busy} value="save">
             Save to Outbox
           </button>
         </footer>
         <small>
-          Allow 1–2 days for Atria to review and send your email. To send it
-          yourself, save it to Outbox.
+          An admin reads your email before MentorshipMatch sends it, usually
+          within 2 days. The professor sees your address, {live.me.email}, and
+          replies there. To send it yourself, save it to Outbox.
         </small>
       </form>
     </>
@@ -134,13 +137,13 @@ export function Mailbox({
         people.find((p) => p.id === d.professorId)?.name || d.toEmail;
       const decision = decisions.find((r) => r.draftId === d.id);
       const status = decision?.reason
-        ? "Rejected"
+        ? "Turned down"
         : decision?.sending
           ? "Sending"
           : admin || (review && !review.sent)
             ? "Awaiting review"
             : review?.sent
-              ? "Sent by Atria"
+              ? "Sent by MentorshipMatch"
               : d.opened
                 ? "Opened in email app"
                 : "Draft";
@@ -182,7 +185,7 @@ export function Mailbox({
           >
             <b>{d.name}</b>
             <span>
-              <strong>{d.subject}</strong> — {d.body.replace(/\s+/g, " ")}
+              <strong>{d.subject}</strong> {d.body.replace(/\s+/g, " ")}
             </span>
             <small>{d.status}</small>
             <time>{showDay(d.createdAt)}</time>
@@ -202,6 +205,8 @@ export function Mailbox({
     );
   const d = selected;
   const draftId = d.id;
+  const listed = live.professors.find((p) => p.id === d.professorId)?.email;
+  const waiting = d.review && !d.review.sent && !d.decision?.reason;
   return (
     <article className="mailbox letter">
       <Go className="back" to={mailbox}>
@@ -213,12 +218,17 @@ export function Mailbox({
         To {d.toEmail} · {showDay(d.createdAt)} · {d.status}
       </div>
       {admin && <small>Submitted by {live.nameOf(d.studentId)}</small>}
+      {admin && listed && listed !== d.toEmail && (
+        <small>
+          Check the address. The one we have for this professor is {listed}.
+        </small>
+      )}
       <div className="mail-body">{d.body}</div>
       <Problem text={error} />
       {admin ? (
         <>
           <label>
-            Reason for rejection
+            What to change
             <textarea
               rows={2}
               maxLength={600}
@@ -252,25 +262,26 @@ export function Mailbox({
                 )
               }
             >
-              Reject with reason
+              Turn down
             </button>
           </footer>
         </>
       ) : d.decision?.reason ? (
         <>
           <p>
-            <strong>Reason for rejection</strong> · {d.decision.reason}
+            <strong>What to change</strong> · {d.decision.reason}
           </p>
           <Go className="dark" to={{ compose: d.professorId, revise: draftId }}>
-            Edit and resubmit
+            Edit and send again
           </Go>
         </>
       ) : d.decision?.sending ? (
-        <p>Sending through Atria…</p>
+        <p>Sending through MentorshipMatch…</p>
       ) : d.review && !d.review.sent ? (
         <>
           <p>
-            Allow 1–2 days for review. To send it yourself, move it to Outbox.
+            An admin usually reads it within 2 days. To send it yourself, move
+            it to Outbox.
           </p>
           <button
             disabled={busy}
@@ -296,11 +307,11 @@ export function Mailbox({
               )
             }
           >
-            Open in my email ↗
+            Open in my email
           </button>
         )
       )}
-      {!admin && !d.review && (
+      {!admin && !waiting && (
         <button
           disabled={busy}
           onClick={() =>
@@ -310,7 +321,7 @@ export function Mailbox({
             )
           }
         >
-          Delete draft
+          Delete
         </button>
       )}
     </article>

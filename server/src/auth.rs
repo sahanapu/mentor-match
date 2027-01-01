@@ -66,6 +66,7 @@ pub struct MyAccount {
     pub status: AccountStatus,
     /// False for someone who has only ever used Google or Apple.
     pub has_password: bool,
+    pub created_at: Timestamp,
 }
 
 /// Role guard. Every reducer that needs a signed-in user calls this first.
@@ -364,5 +365,6 @@ pub fn my_account(ctx: &ViewContext) -> Option<MyAccount> {
         role: me.role,
         status: me.status,
         has_password: me.password_hash.is_some(),
+        created_at: me.created_at,
     })
 }

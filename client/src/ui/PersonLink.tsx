@@ -5,7 +5,8 @@ import { Go } from "../lib/query";
 const HALL = "/centers/mentorship";
 
 /**
- * Someone's name, linked to their profile. Plain text when they left Atria.
+ * Someone's name, linked to their profile. Plain text when they left MentorshipMatch, and for mentors
+ * unless the link has its own words.
  *
  *   <PersonLink id={post.authorId} />
  *   <PersonLink id={entry.studentId}>See their profile</PersonLink>
@@ -19,7 +20,7 @@ export function PersonLink({
 }) {
   const { profileOf, nameOf, role } = useMember();
   const profile = profileOf(id);
-  if(role==="Mentor")return <>{children??nameOf(id)}</>;
+  if (role === "Mentor" && !children) return <>{nameOf(id)}</>;
   if (!profile) return <>{nameOf(id)}</>;
   // Inside the hall the page is already loaded. From anywhere else it's a normal link.
   if (location.pathname.startsWith(HALL))

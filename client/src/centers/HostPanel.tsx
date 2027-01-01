@@ -9,6 +9,7 @@ import { useMember } from "../lib/live";
 import { PersonLink } from "../ui/PersonLink";
 import { Problem } from "../ui/Problem";
 import { Report } from "../ui/Report";
+import { ProjectView } from "./ProjectEntry";
 
 export function HostPanel({ contest }: { contest: Competition }) {
   const live = useMember();
@@ -23,7 +24,17 @@ export function HostPanel({ contest }: { contest: Competition }) {
     .filter((s) => s.link)
     .sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || Number(a.id - b.id));
   const closed = contest.status.tag === "Closed";
-  const spotsLeft = contest.spots - entries.filter((s) => s.selected).length;
+  // Saying no to an invitation gives the spot back.
+  const saidNo = (studentId: bigint) => {
+    const invites = live.requests.filter(
+      (r) =>
+        r.invited && r.studentId === studentId && r.mentorId === contest.hostId,
+    );
+    const latest = invites.sort((a, b) => Number(b.id - a.id))[0];
+    return latest?.status.tag === "Declined";
+  };
+  const taken = entries.filter((s) => s.selected && !saidNo(s.studentId));
+  const spotsLeft = contest.spots - taken.length;
   const unscored = submitted.filter((s) => s.score === undefined).length;
   return (
     <>
@@ -36,6 +47,7 @@ export function HostPanel({ contest }: { contest: Competition }) {
           entry={entry}
           closed={closed}
           canInvite={host && spotsLeft > 0}
+          declined={host && entry.selected && saidNo(entry.studentId)}
         />
       ))}
       {!submitted.length && <p>No submissions yet.</p>}
@@ -77,15 +89,18 @@ function Entry({
   entry,
   closed,
   canInvite,
+  declined,
 }: {
   entry: Submission;
   closed: boolean;
   canInvite: boolean;
+  declined: boolean;
 }) {
   const live = useMember();
   const score = useReducer(reducers.scoreSubmission);
   const invite = useReducer(reducers.inviteEntrant);
   const { busy, error, run } = useAction();
+  const project = live.projects.find((p) => p.submissionId === entry.id);
   const scored = entry.score !== undefined;
   // Only decided once, so saving a score doesn't fold the card you're working in.
   const [open, setOpen] = useState(!scored);
@@ -94,20 +109,27 @@ function Entry({
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
         {live.nameOf(entry.studentId)}
         {scored && " · " + entry.score + "/100"}
-        {entry.selected && " · Invited"}
+        {entry.selected &&
+          (declined ? " · Declined your invite" : " · Invited")}
         {open ? " · Hide" : " · Review"}
       </button>
       <div className="stack" hidden={!open}>
         <PersonLink id={entry.studentId}>See their profile</PersonLink>
-        <p className="written">{entry.summary}</p>
-        <a
-          className="textLink"
-          href={entry.link}
-          target="_blank"
-          rel="noreferrer"
-        >
-          {entry.link}
-        </a>
+        {project ? (
+          <ProjectView project={project} />
+        ) : (
+          <>
+            <p className="written">{entry.summary}</p>
+            <a
+              className="textLink"
+              href={entry.link}
+              target="_blank"
+              rel="noreferrer"
+            >
+              {entry.link}
+            </a>
+          </>
+        )}
         {closed ? (
           scored && <p className="written">{entry.feedback}</p>
         ) : (

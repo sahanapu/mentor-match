@@ -54,7 +54,11 @@ export function ReviewForm({
       )
       .map((c) => (1n << 63n) | c.id),
   ]);
+  const mentorship = live.requests.find((r) => r.id === booking.requestId);
+  // An ended mentorship has no open chat, so there is no message left to ask for.
+  const canWrite = !mentorship || mentorship.status.tag === "Accepted";
   if (
+    canWrite &&
     !live.messages.some(
       (m) => m.senderId === live.me.id && threads.has(m.requestId),
     )

@@ -25,4 +25,5 @@ export default __t.row({
     return AccountStatus;
   },
   hasPassword: __t.bool().name("has_password"),
+  createdAt: __t.timestamp().name("created_at"),
 });

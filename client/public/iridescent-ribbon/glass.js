@@ -139,6 +139,9 @@ canvas.addEventListener('pointerleave',release)
 canvas.addEventListener('pointercancel',release)
 reduced.addEventListener('change',release)
 let last=0,frame=0,clock=0
+// Milliseconds of slow frames in a row. A computer that can't keep up gets a still ribbon.
+let slow=0
+const still=()=>reduced.matches||slow>1500
 function wake(){
  if(!frame&&!document.hidden) frame=requestAnimationFrame(draw)
 }
@@ -161,7 +164,9 @@ document.addEventListener('visibilitychange',()=>{
 function draw(ms){
  frame=0
  if(last && ms-last<15){wake();return}
- const dt=last?Math.min(.05,(ms-last)/1000):.016
+ const gap=last?ms-last:16
+ const dt=Math.min(.05,gap/1000)
+ slow=gap>50?slow+gap:0
  last=ms
  if(!reduced.matches)clock+=dt*.25
  gl.uniform2f(pointer,x,y)
@@ -172,7 +177,7 @@ function draw(ms){
  gl.uniform1f(time,clock)
  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
  gl.drawElements(gl.TRIANGLES,indices.length,gl.UNSIGNED_SHORT,0)
- if(!reduced.matches)wake()
+ if(!still())wake()
 }
 reduced.addEventListener('change',wake)
 addEventListener('resize',resize)

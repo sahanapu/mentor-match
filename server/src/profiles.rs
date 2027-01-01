@@ -452,6 +452,7 @@ pub struct MentorPortfolio {
     pub years_experience: u8,
 }
 
+/// Every mentor's portfolio, for people who are logged in.
 #[spacetimedb::view(accessor = mentor_portfolios, public)]
 pub fn mentor_portfolios(ctx: &ViewContext) -> Vec<MentorPortfolio> {
     if viewer(ctx).is_none() {
@@ -464,6 +465,7 @@ pub fn mentor_portfolios(ctx: &ViewContext) -> Vec<MentorPortfolio> {
         .collect()
 }
 
+/// Replace the caller's own portfolio. A line of work history can end with a small logo.
 #[spacetimedb::reducer]
 pub fn save_mentor_portfolio(
     ctx: &ReducerContext,
@@ -506,6 +508,7 @@ pub fn save_mentor_portfolio(
     Ok(())
 }
 
+/// The small logo next to a mentor's name, such as their company's.
 #[spacetimedb::table(accessor = mentor_logo)]
 pub struct MentorLogo {
     #[primary_key]
@@ -513,6 +516,7 @@ pub struct MentorLogo {
     pub image: String,
 }
 
+/// The logo of each mentor whose profile the caller can see.
 #[spacetimedb::view(accessor = mentor_logos, public)]
 pub fn mentor_logos(ctx: &ViewContext) -> Vec<MentorLogo> {
     profiles(ctx)
@@ -522,6 +526,7 @@ pub fn mentor_logos(ctx: &ViewContext) -> Vec<MentorLogo> {
         .collect()
 }
 
+/// Change the caller's own logo. An empty image removes it.
 #[spacetimedb::reducer]
 pub fn set_mentor_logo(ctx: &ReducerContext, image: String) -> Result<(), String> {
     let mentor_id = require_role(ctx, &[Role::Mentor])?.id;

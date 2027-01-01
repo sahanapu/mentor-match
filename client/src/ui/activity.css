@@ -1,16 +1,3 @@
-.atria-rain {
-  inset: 0;
-  position: fixed;
-  pointer-events: none;
-  z-index: 2147483646;
-  overflow: hidden;
-}
-.atria-rain i {
-  position: absolute;
-  width: 8px;
-  height: 14px;
-  top: -20px;
-}
 .atria-alerts {
   position: fixed;
   z-index: 2147483645;
@@ -25,11 +12,10 @@
 .atria-alerts > div {
   display: flex;
   align-items: flex-start;
-  background: #fffffff5;
-  backdrop-filter: blur(18px);
-  box-shadow: 0 8px 36px #14223824;
-  border: 1px solid #e9e9ef;
-  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 6px 24px #1a1a191f;
+  border: 1px solid #e0ddd5;
+  border-radius: 12px;
 }
 .atria-alerts a {
   flex: 1;
@@ -78,9 +64,16 @@
 
 @media (pointer: coarse), (max-width: 760px) {
   /* Keep iOS from zooming into small form fields during editing. */
-  body :is(input, textarea, select) { font-size: 16px !important; }
-  :is(button, a, input, select, textarea) { scroll-margin-block: 16px; }
-  button, a { touch-action: manipulation; }
+  body :is(input, textarea, select) {
+    font-size: 16px !important;
+  }
+  :is(button, a, input, select, textarea) {
+    scroll-margin-block: 16px;
+  }
+  button,
+  a {
+    touch-action: manipulation;
+  }
 }
 @media (max-width: 600px) {
   .atria-alerts {
@@ -90,12 +83,22 @@
     width: calc(100vw - 20px);
     pointer-events: none;
   }
-  .atria-alerts :is(a, button) { pointer-events: auto; }
-  body:has(:is(input,textarea):focus) .atria-alerts { visibility: hidden; }
+  .atria-alerts :is(a, button) {
+    pointer-events: auto;
+  }
+  body:has(:is(input, textarea):focus) .atria-alerts {
+    visibility: hidden;
+  }
 }
 @media (max-width: 720px) {
   body:has(.conference-mailbox, .quick-messages) .atria-alerts {
     top: max(8px, env(safe-area-inset-top));
     bottom: auto;
+  }
+}
+@media (max-width: 600px) {
+  /* Below the menu button, so an alert never covers it. */
+  body:has(.rail) .atria-alerts {
+    top: calc(74px + env(safe-area-inset-top));
   }
 }

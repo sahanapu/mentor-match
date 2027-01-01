@@ -88,7 +88,7 @@ export const toMentor = (r: Record<string, string>) => ({
 });
 
 export const PROFESSOR_COLUMNS =
-  "Name, University, Field, Research topic, Skills, Career, Bio, Email, Format";
+  "Name, University, Field, Research topic, Skills, Career, Bio, Email, Format, Website";
 
 export const toProfessor = (r: Record<string, string>) => ({
   name: r.name ?? "",
@@ -100,4 +100,5 @@ export const toProfessor = (r: Record<string, string>) => ({
   bio: r.bio ?? "",
   email: r.email ?? "",
   format: toFormat(r.format),
+  website: r.website ?? "",
 });

@@ -16,27 +16,18 @@ const halls = [MentorshipHall, CompetitionCenter, ConferenceCenter, Community];
 
 /** Shows its children only to signed-in people who finished setup. Others go log in. */
 export function MembersOnly({ children }: { children: ReactNode }) {
-  const { ready, me, profile, connectionError, isActive } = useLive();
+  const { ready, me, profile, connectionError, loggedOut } = useLive();
   const allowed =
     !!me && !!profile && (profile.onboarded || me.role.tag === "Admin");
   useEffect(() => {
     if (ready && !allowed)
       location.replace(
         "/dashboard?next=" +
-          encodeURIComponent(location.pathname + location.search),
+          encodeURIComponent(location.pathname + location.search) +
+          (loggedOut ? "&out" : ""),
       );
-  }, [ready, allowed]);
-  if (allowed)
-    return (
-      <>
-        {!isActive && (
-          <p className="offlineBar" role="status">
-            You're offline. Trying to reconnect…
-          </p>
-        )}
-        {children}
-      </>
-    );
+  }, [ready, allowed, loggedOut]);
+  if (allowed) return <>{children}</>;
   return (
     <p className="blank" role="status">
       {connectionError
@@ -81,7 +72,7 @@ export function Center() {
     index >= 0 && !walking ? objective(index, location.search) : -1,
   );
   useEffect(() => {
-    document.title = (places[index] ?? "Not found") + " · Atria";
+    document.title = (places[index] ?? "Not found") + " · MentorshipMatch";
   }, [index]);
   return (
     <VisitHall.Provider value={visit}>

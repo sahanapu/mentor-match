@@ -1,111 +1,67 @@
+/** How much happened in each of the last eight weeks, one kind of activity at a time. */
 import { useState } from "react";
+import { DAY } from "../lib/time";
 
-type Point = { label: string; count: number; comparison: number };
+const WEEKS = 8;
+
 export function ActivityChart({
-  weeks,
-  metric,
-  compare,
+  series,
+  now,
 }: {
-  weeks: Point[];
-  metric: string;
-  compare: string;
+  /** When each thing happened, in milliseconds, under the name to show for it. */
+  series: Record<string, number[]>;
+  now: number;
 }) {
-  const [focus, select] = useState<number>();
-  const index = focus ?? weeks.length - 1;
-  const current = weeks[index];
-  const max = Math.max(1, ...weeks.flatMap((w) => [w.count, w.comparison]));
-  const step = 600 / (weeks.length - 1);
-  const y = (value: number) => 177 - (158 * value) / max;
-  function curve(key: "count" | "comparison") {
-    return weeks
-      .map((w, i) =>
-        i === 0
-          ? "M0 " + y(w[key])
-          : `C${(i - 0.55) * step} ${y(weeks[i - 1][key])},${(i - 0.45) * step} ${y(w[key])},${i * step} ${y(w[key])}`,
-      )
-      .join(" ");
-  }
+  const names = Object.keys(series);
+  const [name, pick] = useState(names[0]);
+  // Weeks start on Monday. Noon keeps a clock change from moving the date.
+  const monday = new Date(now);
+  monday.setHours(12, 0, 0, 0);
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+  const weeks = Array.from({ length: WEEKS }, (_, i) => {
+    const middle = +monday - (WEEKS - 1 - i) * 7 * DAY;
+    const start = new Date(middle).setHours(0, 0, 0, 0);
+    const end = new Date(middle + 7 * DAY).setHours(0, 0, 0, 0);
+    return {
+      label: new Date(start).toLocaleDateString(undefined, {
+        month: "short",
+        day: "numeric",
+      }),
+      count: series[name].filter((at) => at >= start && at < end).length,
+    };
+  });
+  const most = Math.max(1, ...weeks.map((week) => week.count));
   return (
-    <div className="trend">
-      <div className="trend-key">
-        <strong>{current.label}</strong>
-        <span>
-          {metric} <b>{current.count}</b>
-        </span>
-        <span>
-          {compare} <b>{current.comparison}</b>
-        </span>
-      </div>
-      <div className="trend-area">
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 600 184"
-          preserveAspectRatio="none"
+    <section className="mh-card">
+      <div className="mh-toolbar">
+        <h2>Last {WEEKS} weeks</h2>
+        <select
+          aria-label="Activity to show"
+          value={name}
+          onChange={(event) => pick(event.target.value)}
         >
-          <defs>
-            <linearGradient id="activity-fill" x2="0" y2="1">
-              <stop stopColor="#9281fa" stopOpacity=".42" />
-              <stop offset="1" stopColor="#9281fa" stopOpacity=".02" />
-            </linearGradient>
-          </defs>
-          {[19, 58, 98, 138, 177].map((v) => (
-            <path
-              key={v}
-              d={`M0 ${v}H600`}
-              stroke="#e2e2ed"
-              strokeDasharray="3 5"
-            />
+          {names.map((option) => (
+            <option key={option}>{option}</option>
           ))}
-          <path
-            d={curve("count") + " L600 177 H0Z"}
-            fill="url(#activity-fill)"
-          />
-          <path
-            d={curve("comparison")}
-            fill="none"
-            stroke="#23ad9c"
-            strokeDasharray="6 5"
-            strokeWidth="2.2"
-            vectorEffect="non-scaling-stroke"
-          />
-          <path
-            d={curve("count")}
-            fill="none"
-            stroke="#7361ed"
-            strokeWidth="2.7"
-            vectorEffect="non-scaling-stroke"
-          />
-          <path
-            d={`M${index * step} 0V177`}
-            stroke="#aba2ef"
-            strokeDasharray="4 4"
-          />
-        </svg>
-        {weeks.map((w, i) => (
-          <button
-            key={w.label}
-            aria-label={`${w.label}, ${w.count} ${metric}, ${w.comparison} ${compare}`}
-            onPointerEnter={() => select(i)}
-            onClick={() => select(i)}
-            onFocus={() => select(i)}
-            aria-pressed={index === i}
-            style={{
-              left: (i * 100) / (weeks.length - 1) + "%",
-              top: (y(w.count) * 100) / 184 + "%",
-            }}
-          />
-        ))}
+        </select>
       </div>
-      <div className="trend-labels">
-        {weeks.map((w, i) => (
-          <small
-            key={w.label}
-            style={{ left: (i * 100) / (weeks.length - 1) + "%" }}
-          >
-            {w.label}
-          </small>
+      {!weeks.some((week) => week.count) && <p>Nothing in these weeks yet.</p>}
+      <ol
+        hidden={!weeks.some((week) => week.count)}
+        className="weeks-chart"
+        aria-label={name + " by week"}
+      >
+        {weeks.map((week) => (
+          <li key={week.label}>
+            <b>{week.count}</b>
+            <i
+              aria-hidden="true"
+              style={{ height: (100 * week.count) / most + "%" }}
+            />
+            <small>{week.label}</small>
+          </li>
         ))}
-      </div>
-    </div>
+      </ol>
+    </section>
   );
 }

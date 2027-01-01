@@ -55,7 +55,7 @@ export function Reports() {
     ["Requests accepted", sent ? `${accepted} of ${sent}` : 0],
     ["Sessions finished", total((week) => week.sessionsCompleted)],
     ["Average rating", average?.toFixed(1) ?? "None yet"],
-    ["Sessions booked", report.sessionsUpcoming],
+    ["Sessions still open", report.sessionsUpcoming],
     ["Open flags", report.openFlags],
   ];
   const busy = weeks
@@ -63,7 +63,7 @@ export function Reports() {
     .reverse();
   const save = () =>
     download(
-      "atria-reports.csv",
+      "mentorshipmatch-reports.csv",
       "text/csv",
       toCsv([
         ["Week of", ...columns.map(([name]) => name)],
@@ -91,14 +91,14 @@ export function Reports() {
           <Download /> Download as a spreadsheet
         </button>
       </div>
-      <div className="numbers">
+      <dl className="numbers">
         {stats.map(([label, value]) => (
-          <div className="pane" key={label}>
-            <small>{label}</small>
-            <strong>{value}</strong>
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
           </div>
         ))}
-      </div>
+      </dl>
       <div className="charts">
         <Columns
           stacked

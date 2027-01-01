@@ -1,12 +1,3 @@
-.atria.center2 {
-  background: #f6f5f2;
-  color: #222;
-  --ink: #222;
-  --accent: #242424;
-}
-.atria.center2::before {
-  display: none;
-}
 .weekly,
 .call-layout {
   display: grid;
@@ -19,12 +10,9 @@
 .call-layout > section,
 .group-forum .event.post {
   padding: clamp(16px, 1.6vw, 28px);
-  background: #ffffffbc;
-  border: 1px solid white;
-  border-radius: 20px;
-  box-shadow:
-    0 5px 18px #4035260c,
-    0 1px 4px #4138230a;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -47,8 +35,7 @@
 }
 .weekly p,
 .week-nav,
-.week-next small,
-.day-name small {
+.week-next small {
   color: #625e59;
   font-size: 13px;
   line-height: 1.55;
@@ -80,71 +67,10 @@
   font-weight: 500;
   font-size: 13px;
 }
-.week-scroll {
-  overflow: auto;
-}
-.week-days {
-  display: grid;
-  margin: 22px 0 10px;
-}
-.day-name {
-  text-align: center;
-  padding-bottom: 14px;
-  font-size: 14px;
-}
-.day-name small,
-.week-event > * {
-  display: block;
-}
-.week-column,
-.week-hours {
-  position: relative;
-}
-.week-column {
-  border-left: 1px solid #e4e1dc;
-  background: repeating-linear-gradient(#e4e1dc 0 1px, transparent 1px 108px);
-}
-.week-hours small {
-  position: absolute;
-  right: 10px;
-  transform: translateY(-50%);
-  font-size: 11px;
-  color: #625e59;
-}
-.atria .weekly .week-event {
-  display: block;
-  position: absolute;
-  left: 2px;
-  width: calc(100% - 4px);
-  padding: 4px 6px;
-  text-align: left;
-  background: #e4eefb;
-  border: 1px solid #b3c7df;
-  border-radius: 9px;
-  font-size: 12px;
-  overflow: hidden;
-  line-height: 1.2;
-  color: #19222b;
-}
-.week-event > * {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.atria .weekly .hue1 {
-  background: #f6e1ef;
-  border-color: #d9aec9;
-}
-.atria .weekly .hue2 {
-  background: #e5efe3;
-  border-color: #bacfb5;
-}
-.week-event[aria-pressed="true"] {
-  outline: 2px solid #403f4666;
-  z-index: 1;
-}
 .atria .weekly .week-next {
   display: grid;
+  justify-content: start;
+  justify-items: start;
   text-align: left;
   width: 100%;
   padding: 14px 0;
@@ -192,67 +118,6 @@
   margin-top: 0;
   align-items: stretch;
 }
-.atria .call-layout .stage {
-  position: relative;
-  display: grid;
-  place-items: center;
-  min-height: 420px;
-  height: 60vh;
-  overflow: hidden;
-  background: #26272c;
-  border-radius: 20px;
-  border: 5px solid white;
-  box-shadow: var(--glass-shadow);
-}
-.atria .call-layout .stage video {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  max-height: none;
-  object-fit: cover;
-  border-radius: 0;
-}
-.atria .call-layout .stage video.self {
-  inset: auto 4% 20% auto;
-  width: 25%;
-  height: 25%;
-  border: 3px solid white;
-  border-radius: 15px;
-  box-shadow: 0 4px 12px #0003;
-}
-.call-layout .stage [role="status"] {
-  position: absolute;
-  top: 14px;
-  left: 14px;
-  padding: 8px 12px;
-  border-radius: 8px;
-  background: #fffd;
-  color: #222;
-  font-size: 14px;
-}
-.call-controls {
-  position: absolute;
-  bottom: 5%;
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  padding: 10px;
-  border: 1px solid #ffffffa8;
-  background: #ffffff80;
-  backdrop-filter: blur(10px);
-  border-radius: 24px;
-}
-.atria .call-controls button {
-  border-radius: 30px;
-  padding: 12px;
-  background: white;
-  color: #222;
-}
-.atria .call-controls button[aria-pressed="true"] {
-  background: #222;
-  color: white;
-}
 .atria .call-layout .end-call {
   background: #d64138;
   color: white;
@@ -276,14 +141,6 @@
   .atria dialog:has(.call-layout) .sheet {
     padding: 14px;
   }
-  .atria .call-controls button {
-    padding: 8px;
-    font-size: 12px;
-  }
-  .call-controls {
-    gap: 4px;
-    padding: 6px;
-  }
 }
 .meeting-actions {
   display: flex;
@@ -300,9 +157,6 @@
 .meeting-actions a {
   font-size: 13px;
 }
-.weekly section {
-  background: #fff;
-}
 .weekly .week-nav {
   border-bottom: 1px solid #eeeae5;
   padding-bottom: 14px;
@@ -316,47 +170,7 @@
   font-size: 15px;
   font-weight: 500;
 }
-.day-name b {
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: #797876;
-}
-.day-name small {
-  margin: 5px auto 0;
-  width: 30px;
-  line-height: 30px;
-  border-radius: 50%;
-  font-size: 15px;
-  color: #232323;
-  font-weight: 600;
-}
-.day-name[aria-current] small {
-  background: #252525;
-  color: white;
-}
-.atria .weekly .week-event {
-  border: 0;
-  border-left: 3px solid #7398df;
-  box-shadow: 0 2px 4px #00000007;
-}
-.atria .weekly .hue1 {
-  border-color: #cf82aa;
-  color: #702d50;
-}
-.atria .weekly .hue2 {
-  border-color: #79a887;
-  color: #25563a;
-}
-.week-event b {
-  margin: 4px 0;
-}
-.week-event[aria-pressed="true"] {
-  outline: 2px solid currentColor;
-  outline-offset: 1px;
-}
-.host-line,
-.message-host {
+.host-line {
   display: flex;
   align-items: center;
   gap: 9px;
@@ -373,16 +187,9 @@
   padding: 4px 8px;
   border-radius: 8px;
 }
-.atria .message-host {
-  background: #242424;
-  color: white;
-  padding: 12px 16px;
-  border-radius: 10px;
-  justify-content: center;
-}
-.weekly aside section:last-child {
-  max-height: 265px;
-  overflow: auto;
+/* The last meeting in the list, with or without the export button under it. */
+.atria .weekly .week-next:not(:has(~ .week-next)) {
+  border-bottom: 0;
 }
 .atria .weekly aside section:last-child h3 {
   margin-bottom: 2px;
@@ -394,9 +201,8 @@
   height: clamp(510px, calc(100dvh - 165px), 850px);
   margin-top: 24px;
   background: white;
-  border-radius: 20px;
-  box-shadow: 0 6px 30px #3029180a;
-  border: 1px solid #e8e7e4;
+  border-radius: 12px;
+  border: 1px solid var(--line);
   overflow: hidden;
   font-size: 14px;
   position: relative;
@@ -431,7 +237,7 @@
   border-bottom: 1px solid #eee;
   width: 100%;
 }
-.mail-head a {
+.mail-head :is(a, div + button) {
   margin-left: auto;
 }
 .mail-head svg,
@@ -444,7 +250,7 @@
   flex: none;
   border-radius: 50%;
   object-fit: cover;
-  background: #e5edf9;
+  background: var(--quiet);
   display: grid;
   place-items: center;
 }
@@ -455,7 +261,7 @@
 }
 .conference-mailbox small {
   font-size: 11px;
-  color: #74787e;
+  color: #5f6368;
 }
 .atria .conference-mailbox .conference-mail-search {
   display: grid;
@@ -464,7 +270,7 @@
   gap: 9px;
   margin: 14px 12px 6px;
   border-radius: 12px;
-  background: #f5f6f8;
+  background: var(--paper);
   padding: 0 11px;
   color: #777;
 }
@@ -491,7 +297,7 @@
   box-shadow: none;
 }
 .atria .conference-mailbox .conference-mail-search:focus-within {
-  outline: 2px solid #6555be;
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
 .mail-tabs {
@@ -521,7 +327,7 @@
 }
 .mail-list a:hover,
 .conference-mailbox .mail-list a[aria-current] {
-  background: #edf4ff;
+  background: var(--quiet);
 }
 .mail-list a > div {
   flex: 1;
@@ -550,7 +356,7 @@
   align-content: start;
   grid-template-columns: minmax(0, 1fr);
   gap: 18px;
-  background: #f5f6f8;
+  background: var(--paper);
   padding: 22px;
 }
 .conference-mailbox .bubbles > small {
@@ -561,7 +367,6 @@
   border-radius: 16px 16px 16px 4px;
   padding: 13px 16px;
   max-width: 82%;
-  box-shadow: 0 2px 4px #00000006;
 }
 .conference-mailbox .bubble p {
   font-size: 14px;
@@ -571,7 +376,7 @@
 }
 .conference-mailbox .bubble.mine,
 .atria .conference-mailbox .write button {
-  background: #1976ee;
+  background: var(--ink);
   color: white;
   border-radius: 16px 16px 4px;
 }
@@ -586,7 +391,7 @@
   min-width: 0;
   border-radius: 14px;
   margin: 0;
-  background: #f6f7f8;
+  background: var(--paper);
   border: 0;
   font-size: 14px;
 }
@@ -623,7 +428,7 @@
     right: 0;
     top: 76px;
     background: white;
-    box-shadow: 0 8px 24px #0001;
+    border: 1px solid var(--line);
     width: 200px;
     padding-bottom: 20px;
     border-radius: 0 0 16px 16px;
@@ -659,23 +464,9 @@
     margin-top: 6px;
   }
 }
-.week-event b {
-  white-space: normal;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-}
-.week-event small {
-  font-size: 10px;
-}
 .atria .mail-tabs button {
   min-height: 0;
   border-radius: 9px;
-}
-.atria .weekly .week-event {
-  padding: 6px 4px;
-  overflow-wrap: normal;
-  font-size: 11px;
 }
 @media (max-width: 720px) {
   .atria .conference-mailbox .mail-tabs button {
@@ -688,43 +479,7 @@
     height: 32px;
   }
 }
-.mobile-week {
-  display: none;
-}
 @media (max-width: 720px) {
-  .week-scroll {
-    display: none;
-  }
-  .mobile-week {
-    display: grid;
-    gap: 7px;
-    margin-top: 14px;
-  }
-  .atria .mobile-week button {
-    background: #f6f6f6;
-    border: 1px solid transparent;
-    border-radius: 12px;
-    text-align: left;
-    padding: 10px;
-    font-size: 13px;
-    gap: 12px;
-  }
-  .atria .mobile-week button[aria-pressed="true"] {
-    background: #edf4ff;
-    border-color: #94b6e9;
-  }
-  .mobile-week strong {
-    text-align: center;
-    width: 34px;
-  }
-  .mobile-week small {
-    display: block;
-    margin-top: 4px;
-    font-size: 11px;
-  }
-  .mobile-week svg {
-    margin-left: auto;
-  }
   .mail-list a > small {
     display: none;
   }
@@ -735,13 +490,16 @@
 }
 .work-month {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   margin-top: 20px;
   gap: 1px;
-  background: #e6e5e2;
-  border: 1px solid #e6e5e2;
-  border-radius: 14px;
+  background: #fbfaf7;
+  border: 1px solid var(--line);
+  border-radius: 10px;
   overflow: hidden;
+}
+.work-month > * {
+  box-shadow: 0 0 0 1px var(--line);
 }
 .work-month > strong {
   background: #f7f7f6;
@@ -777,10 +535,10 @@
   margin-top: 4px;
   justify-content: stretch;
   text-align: left;
-  background: var(--event-bg, #e0edff);
-  color: var(--event-ink, #113a72);
+  background: var(--event-bg, #e3efe7);
+  color: var(--event-ink, #17442f);
   border: 0;
-  border-left: 3px solid var(--event-edge, #2563cb);
+  border-left: 3px solid var(--event-edge, #2e7d57);
   grid-template-columns: minmax(0, 1fr);
   box-shadow: none;
   font-size: 11px;
@@ -799,72 +557,17 @@
   opacity: 1;
   font-size: inherit;
 }
-.work-month [data-tone="mint"],
-.work-month [data-tone="booked"] {
-  --event-bg: #cdf5e5;
-  --event-ink: #064937;
-  --event-edge: #008466;
-}
-.work-month [data-tone="rose"] {
-  --event-bg: #ffe1ec;
-  --event-ink: #771339;
-  --event-edge: #cf3571;
-}
-.work-month [data-tone="violet"] {
-  --event-bg: #ede5ff;
-  --event-ink: #45217d;
-  --event-edge: #814bd1;
-}
 .work-month [data-tone="pending"] {
-  --event-bg: #fff0ca;
-  --event-ink: #693700;
-  --event-edge: #b36405;
+  --event-bg: #fbf1d9;
+  --event-ink: #5e4100;
+  --event-edge: #b98a1b;
 }
 .atria .work-month button:hover {
   box-shadow: inset 0 0 0 1px currentColor;
 }
 .atria .request-list {
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 460px);
   gap: 12px;
-}
-.meeting-request {
-  display: flex;
-  gap: 18px;
-  align-items: center;
-  flex-wrap: wrap;
-  background: white;
-  padding: 22px;
-  border-radius: 18px;
-  box-shadow: 0 3px 12px #14141408;
-}
-.meeting-request time {
-  display: grid;
-  text-align: center;
-  padding: 10px 16px;
-  border-radius: 14px;
-  background: #f1edfc;
-  color: #524379;
-}
-.meeting-request time b {
-  font-size: 24px;
-}
-.meeting-request div {
-  flex: 1 1 210px;
-  overflow-wrap: anywhere;
-}
-.atria .meeting-request h2 {
-  font-size: 19px;
-  margin: 5px 0;
-}
-.meeting-request p {
-  color: #605e68;
-  font-size: 13px;
-}
-.meeting-request a {
-  background: #242428;
-  color: white;
-  padding: 12px 16px;
-  border-radius: 24px;
 }
 @media (max-width: 600px) {
   .work-month > div {

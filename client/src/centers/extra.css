@@ -14,19 +14,18 @@
     display: block;
     margin-top: 22px;
   }
+  .hall-content > .crumb:first-child,
+  .group-forum > .heading {
+    margin-top: 6px;
+  }
   .textLink {
     overflow-wrap: anywhere;
   }
-  .notice,
-  .offlineBar {
+  .notice {
     padding: 12px 18px;
     margin-bottom: 18px;
     border-radius: 14px;
     background: white;
-  }
-  .offlineBar {
-    background: var(--ink);
-    color: white;
   }
   .stack,
   .slots {
@@ -43,6 +42,41 @@
   }
   .written {
     white-space: pre-line;
+  }
+  /* A résumé can be long, so it scrolls in its own box. */
+  .resume-text {
+    max-height: 420px;
+    overflow: auto;
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: white;
+    font-size: 14px;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+  }
+  details .resume-text {
+    max-height: 220px;
+    margin-top: 10px;
+  }
+  .resume-review {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 20px;
+  }
+  .resume-review > :first-child {
+    grid-column: 1 / -1;
+  }
+  @media (max-width: 760px) {
+    .resume-review {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  #resume-reviews > h2 {
+    margin: 28px 0 14px;
+  }
+  .ask-resume {
+    margin: 8px 16px;
   }
   .personLink {
     text-decoration: underline;
@@ -128,12 +162,31 @@
   .narrow {
     width: 100%;
   }
-  .slots select {
+  .slots select,
+  .mh-card select {
     border: 1px solid var(--line);
     border-radius: 12px;
     padding: 12px;
     background: white;
     width: 100%;
+  }
+  .facts,
+  .facts > div {
+    display: grid;
+  }
+  .facts {
+    margin: 0;
+  }
+  .facts > div {
+    grid-template-columns: 96px minmax(0, 1fr);
+    padding: 9px 0;
+    border-top: 1px solid var(--line);
+  }
+  .facts dt {
+    color: var(--soft);
+  }
+  .facts dd {
+    margin: 0;
   }
   .slotList {
     list-style: none;
@@ -174,7 +227,7 @@
     color: var(--accent);
   }
   .lesson[aria-current="page"] {
-    background: #eef2f6;
+    background: var(--paper);
     font-weight: 620;
   }
   h3 {
@@ -193,30 +246,6 @@
     font-weight: 620;
     margin-bottom: 8px;
   }
-  .stage {
-    position: relative;
-    min-height: 220px;
-    justify-content: center;
-  }
-  .stage video {
-    width: 100%;
-    border-radius: 12px;
-    background: black;
-  }
-  .stage .self {
-    position: absolute;
-    right: 14px;
-    bottom: 14px;
-    width: 28%;
-    border: 2px solid #ffffffb0;
-    transform: scaleX(-1);
-  }
-  .stage video[hidden] {
-    display: none;
-  }
-  .stage .initials {
-    color: #2b3f57;
-  }
   .thread form.write input {
     width: auto;
   }
@@ -224,6 +253,10 @@
     min-height: 0;
     padding: 2px 0;
     border: 0;
+    background: none;
+    color: var(--soft);
+    font-size: 13px;
+    font-weight: 450;
     justify-content: flex-start;
   }
   @media (max-width: 880px) {

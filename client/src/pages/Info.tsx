@@ -1,4 +1,4 @@
-/** Pages anyone can read: about Atria, works cited, and "not found". */
+/** Pages anyone can read: about MentorshipMatch, works cited, and "not found". */
 import { useEffect, type ReactNode } from "react";
 import source from "../../../docs/WORKS-CITED.md?raw";
 import { citations, italics } from "../lib/citations";
@@ -6,32 +6,40 @@ import { contactEmail, credits } from "../lib/credits";
 import { places } from "../places";
 import { Frame } from "../ui/Frame";
 
-function Page({ title, children }: { title: string; children: ReactNode }) {
+export function Page({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
   useEffect(() => {
-    document.title = title + " · Atria";
+    document.title = title + " · MentorshipMatch";
   }, [title]);
   return (
-    <Frame back="Go to Atria">
-      <div className="heading">
-        <h1>{title}</h1>
+    <Frame back="Go to MentorshipMatch">
+      <div className="reading">
+        <div className="heading">
+          <h1>{title}</h1>
+        </div>
+        <div className="stack">{children}</div>
       </div>
-      <div className="narrow stack">{children}</div>
     </Frame>
   );
 }
 
 export function About() {
   return (
-    <Page title="About Atria">
+    <Page title="About MentorshipMatch">
       <section className="pane">
         <h2>What it is</h2>
         <p>
-          Atria helps students find a mentor who fits what they're working on.
-          Each building on the campus does one job.
+          MentorshipMatch helps students find a mentor who fits what they're
+          working on. Each building on the campus does one job.
         </p>
         <p>
-          <b>{places[0]}</b> ranks mentors by shared interests, skills,
-          availability and format, and shows why each one fits.
+          <b>{places[0]}</b> ranks mentors by how much their skills, interests
+          and job have in common with your profile, and lists what you share.
         </p>
         <p>
           <b>{places[1]}</b> has challenges and externships. Mentors can give
@@ -42,15 +50,15 @@ export function About() {
           group discussions.
         </p>
         <p>
-          <b>{places[3]}</b> has discussions, and professors to write to about
+          <b>{places[3]}</b> lists professors, and helps you write to one about
           research.
         </p>
       </section>
       <section className="pane">
         <h2>Staying safe</h2>
         <p>
-          Keep messages and meetings on Atria. Don't share your address, phone
-          number or passwords.
+          Keep messages and meetings on MentorshipMatch. Don't share your
+          address, phone number or passwords.
         </p>
         <p>
           If something feels wrong, choose Report on the message, review or
@@ -75,7 +83,7 @@ export function About() {
           Built for the Business Professionals of America Virtual Web
           Application Team event.
         </p>
-        <dl>
+        <dl className="facts">
           {Object.entries(credits).map(([label, value]) => (
             <div key={label}>
               <dt>{label}</dt>

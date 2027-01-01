@@ -59,7 +59,7 @@ export function Workshops() {
           </div>
         );
       })}
-      <div className="empty pane glass">No workshops yet. Check back soon.</div>
+      <div className="empty pane">No workshops yet. Check back soon.</div>
     </div>
   );
 }

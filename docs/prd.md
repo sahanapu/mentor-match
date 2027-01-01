@@ -127,7 +127,7 @@ TLS everywhere (`wss://`, `https://`). Passwords hashed with argon2id in the mod
 
 ## 3. Data Model
 
-> **Changed Dec 25:** the full, current list of tables and fields is `docs/diagrams/database.md`, which matches the Rust code. The listing below is the original plan. Added since: `resume`, `professor`, `saved_person`, `forum_post`, `forum_reply`, `mentor_invite`, `password_reset`, `provider_login`, `provider_attempt`, `call_signal`, `draft_use` and `email_sent`. `profile` is now private and served by the `profiles` view to signed-in members.
+> **Changed Dec 25:** the full, current list of tables and fields is `docs/diagrams/database.md`, which matches the Rust code. The listing below is the original plan. Added since: `resume`, `professor`, `saved_person`, `forum_post`, `forum_reply`, `mentor_invite`, `password_reset`, `provider_login`, `provider_attempt`, `call_signal`, `draft_use` and `email_sent`. Added Dec 30 and 31: `resume_review` (a student asks a mentor to read their résumé) and `cancellation` (who called a session off). `profile` is now private and served by the `profiles` view to signed-in members.
 
 All tables are private unless marked `public`. Syntax follows SpacetimeDB 2.x as used in the team's existing module (`#[spacetimedb::table(accessor = name, public)]`); confirm `#[auto_inc]`, `#[unique]` and `#[index(btree)]` names against the 2.x docs.
 
@@ -213,14 +213,18 @@ RPC over the SpacetimeDB WebSocket. **Reducers** are transactional writes (all o
 | `request_password_reset` | reducer | email | anyone | Emails a link that works once, for one hour, at most every 5 min. Same answer whether or not the email has an account |
 | `reset_password` | reducer | code, new password | the link's code | Checks the hashed code, logs out other browsers, signs in |
 | `admin_save_reset_code` | reducer | user_id, secret | Admin | Saves the hash of a code the admin's browser made, for a reset link to pass on when email isn't set up. Written to the audit log |
-| `delete_my_account` | reducer | password | signed in, not admins | Deletes the account and everything that depends on it |
+| `delete_my_account` | reducer | password | signed in, not admins | Deletes the account and everything that depends on it. People with a session coming up with them get an email |
 | `update_profile` | reducer | headline, field, org, bio, career_goals, bio_visibility, goals_visibility | owner | Length limits: headline 80, bio 1,000, goals 500 |
 | `set_tags` | reducer | kind (Interest/Skill), names: Vec<String> | owner | Up to 8 of each kind, each 2-40 chars; capitals are ignored when comparing; creates missing `interest` rows |
 | `finish_onboarding` | reducer | - | owner | Refuses until the profile is complete enough. Mentors stay hidden from students until then |
 | `begin_provider_sign_in` / `finish_provider_sign_in` | reducer | nonce / display_name | anyone / the provider's token | Google and Apple sign-in. Checks the token's issuer, audience and one-time code |
 | `use_draft` | reducer | - | Student | Called by the Vercel function. 10 AI drafts in 24 hours |
 | `send_signal` | reducer | booking_id, kind, payload | booking party | Short messages two browsers use to start a direct video call |
-| `create_post` / `create_reply` | reducer | fields | signed in | Outreach Hub discussions |
+| `create_post` / `create_reply` | reducer | fields | signed in | Group forum discussions |
+| `submit_outreach_review` / `withdraw_outreach_review` | reducer | draft fields / draft_id | Student (own) | Sends a letter to the admins for review, or takes it back. Needs a finished profile |
+| `reject_outreach` | reducer | draft_id, reason | Admin | Returns the letter with a reason. Written to the audit log |
+| `approve_outreach` | procedure | draft_id | Admin | POST Resend with `reply_to` set to the student's address, then marks it sent. A send that never finished can be handled again after 10 min. Written to the audit log |
+| `delete_draft` | reducer | draft_id | Student (own) | Any letter except one still waiting for review |
 | `set_mentor_settings` | reducer | accepting, max_open_requests (1-20) | Mentor | |
 | `add_slots` / `remove_slot` | reducer | 1 to 12 times / id | Mentor (own) | 15-120 min, within the next year, no overlap; all of them are saved or none; cannot remove booked |
 | `save_draft` | reducer | mentor_id, project_summary, draft_text | Student | Stores the edited AI draft |
@@ -231,8 +235,12 @@ RPC over the SpacetimeDB WebSocket. **Reducers** are transactional writes (all o
 | `book_session` | reducer | request_id, slot_id, mode | Student (own, Accepted) | Marks slot booked in the same transaction; then client calls `create_video_room` for Video |
 | `create_video_room` | procedure | booking_id, secret | booking party | POST Daily.co `/v1/rooms` (500 ms cap), then writes `video_url` |
 | `cancel_booking` / `complete_booking` | reducer | booking_id | booking party | Cancel frees the slot, and only works before the session starts; complete only after it starts |
+| `respond_proposal` | reducer | booking_id, accept | the one who was asked | Accepting makes it a session and queues reminders for an hour before. Turning it down frees the slot and tells the other person |
+| `ask_resume_review` | reducer | mentor_id, question | Student | Needs a saved résumé. The mentor must be taking requests or already matched. One waiting per mentor, 5 in total |
+| `answer_resume_review` / `decline_resume_review` | reducer | review_id, feedback / review_id | Mentor (own) | Feedback 20-4,000 chars. Both erase the mentor's copy of the résumé |
+| `withdraw_resume_review` | reducer | review_id | Student (own) | Waiting only. Deletes the row |
 | `send_message` | reducer | request_id, body | request parties | Accepted requests only; 1-2,000 chars |
-| `leave_review` | reducer | booking_id, rating, comment, visibility | booking party | Completed bookings only; one per side; updates `profile.avg_rating_x10` |
+| `leave_review` | reducer | booking_id, rating, comment, visibility | booking party | Completed bookings only, after a message in the chat unless that chat is closed; one per side; updates `profile.avg_rating_x10` |
 | `flag_content` | reducer | target_kind, target_id, reason | signed in | Reason 5-500 chars; one open flag per reporter and target |
 | `notify_email` | procedure | kind, ref_id | internal (runs from the `email_job` queue; clients cannot call it) | POST Resend; failure is logged, never blocks the action |
 | `create_competition` / `close_competition` | reducer | fields / id | Mentor, Company | Close awards placement badges (top 3) |
@@ -243,16 +251,16 @@ RPC over the SpacetimeDB WebSocket. **Reducers** are transactional writes (all o
 | `my_account`, `my_requests`, `my_bookings`, `my_messages`, `my_drafts`, `visible_reviews`, `visible_profile_details`, `my_submissions`, `host_submissions`, `my_applications`, `company_applications`, `quiz_prompts`, `my_quiz_attempts`, `mentor_recommendations` | views | - | caller-scoped | Filter by `ctx.sender()` |
 | `admin_users`, `admin_flags`, `admin_audit`, `admin_reports` | views | - | Admin | Reports: signups per week by role, requests sent/accepted, sessions completed, average rating, open flags |
 
-**`mentor_recommendations` scoring** (explainable for judges, code in `server/src/matching.rs`): four scores from 0 to 100, each "what share of their words are also in yours", matching the four numbers on Mustafa's mentor cards. The total is their average.
+**`mentor_recommendations` scoring** (explainable for judges, code in `server/src/matching.rs`): four scores from 0 to 100, each "what share of their words are also in yours". The total averages only the scores with information on both sides, so leaving out a résumé or a career goal doesn't lower it.
 
 | Score | The mentor's words | The student's words |
 |---|---|---|
 | Résumé | skills | résumé |
-| Expertise | field and skills | skills and interests |
-| Topic | interests | interests |
+| Expertise | field and skills | field, skills and interests |
+| Topic | mentoring topics (their field if they have none) | interests and project |
 | Career | job title | career goals |
 
-A `reason` line names the strongest thing they share. Mentors who aren't accepting or are full are marked, not hidden.
+Professors list whole research areas, so theirs weighs the closest area with how many areas fit. A `reasons` list names what the two have in common, strongest first, and is empty when nothing matches. Mentors who aren't accepting or are full are marked, not hidden.
 
 **Vercel function `POST /api/draft-request`**
 ```
@@ -313,11 +321,12 @@ Implementation: `import Anthropic from "@anthropic-ai/sdk"`, `const client = new
 | FR-017 | Recommendations | P1 | Scoring per §4 with reasons | US-004 |
 | FR-018 | AI-drafted request | P1 | Per §4 function; draft saved and editable; fallback path | US-005 |
 | FR-019 | Video rooms | P1 | Procedure creates Daily room; fallback: Jitsi link if the call fails | US-007 |
-| FR-020 | Email notifications | P1 | On request sent, accepted, booking made; never blocks the action. At most one of each kind an hour from the same person to the same person, and 20 a day per sender. No text that a member wrote, except names | US-006 |
+| FR-020 | Email notifications | P1 | On request sent, accepted, meeting asked for, booking made, meeting called off, résumé review asked for and answered, and an hour before a session; never blocks the action. At most one of each kind an hour from the same person to the same person, and 20 a day per sender. No text that a member wrote, except names | US-006 |
 | FR-021 | Competitions | P1 | Create, submit, score, close with placement badges | US-010 |
 | FR-022 | Externships | P2 | Post, apply, decide; live status | US-011 |
 | FR-023 | Skill tracks and badges | P2 | Server-scored quizzes; answers never sent to clients | US-012 |
 | FR-024 | About and help pages | P1 | How it works, safety rules, contact, Works Cited page | - |
+| FR-025 | Résumé reviews | P2 | A student sends a résumé and a question to one mentor, who writes feedback or declines; nobody else can read either | - |
 
 **BPA rubric coverage**
 | Rubric row (WSAP pp. 66-70) | FRs |
@@ -452,10 +461,10 @@ None. The client is a nonprofit and the product is free.
 ## 12. Edge Cases & Error Handling
 - Double booking: two students click the same slot; the reducer transaction lets one win and the other sees "That time was just taken."
 - Mentor reaches capacity while a student composes: `send_request` fails with "This mentor just filled up. Here are similar mentors."
-- Draft API slow or down: 8 s client timeout, empty editor, message per §4.
+- Draft API slow or down: writing and sending never wait for it. A draft that comes back after the student started typing is offered beside their note, and never replaces it. After 30 s, the message per §4. (Changed Dec 31: this used to be an 8 s limit.)
 - Daily or Resend failure or 500 ms timeout: booking still succeeds; Jitsi fallback link; email failure logged in `audit_log` as system.
 - Suspended user mid-session: sessions deleted, client shows "Your account is suspended" on next action.
-- Lost connection: banner "Reconnecting...", actions disabled, automatic backoff reconnect.
+- Lost connection: a line on every page says "You're offline. Reconnecting…", and it reconnects by itself. Pressing a button says that nothing was sent, and the form keeps its text.
 - Review spam: one per booking side; flagged reviews hidden from public once an admin removes them.
 - Competition deadline passes during upload: reducer checks `ctx.timestamp` against deadline.
 - Invalid or very long input anywhere: reducer rejects with a field-specific message; nothing partial is written.

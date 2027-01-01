@@ -322,7 +322,12 @@ export function MatchFields({ form, role }: Props) {
   const mentor = role === "Mentor";
   return (
     <>
-      {role === "Student" && <ResumeFields form={form} />}
+      {role === "Student" && (
+        <>
+          <h3>Résumé</h3>
+          <ResumeFields form={form} />
+        </>
+      )}
       <TagInput
         label={mentor ? "Mentoring topics" : "Interests"}
         hint={

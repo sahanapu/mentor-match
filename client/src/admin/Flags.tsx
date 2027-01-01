@@ -21,9 +21,7 @@ export function Flags() {
       {rows.map((flag) => (
         <Card key={String(flag.id)} flag={flag} />
       ))}
-      {!rows.length && (
-        <div className="empty pane">Nothing has been reported.</div>
-      )}
+      {!rows.length && <p className="blank">Nothing has been reported.</p>}
     </div>
   );
 }
@@ -40,7 +38,8 @@ function Card({ flag }: { flag: Flag }) {
   return (
     <div className="pane">
       <small>
-        {flag.targetKind.tag} · {showTime(flag.createdAt)}
+        {flag.targetKind.tag.replace("ResumeReview", "Résumé review")} ·{" "}
+        {showTime(flag.createdAt)}
       </small>
       <b>{flag.reason}</b>
       <p className="quoted">{flag.snapshot}</p>

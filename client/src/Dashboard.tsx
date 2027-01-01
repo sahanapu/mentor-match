@@ -25,20 +25,24 @@ import { ConferenceMessages } from "./centers/ConferenceMessages";
 import { Rail } from "./campus/Rail";
 import { Glass } from "./Glass";
 import { Credits } from "./ui/Credits";
-import { useUnread } from "./lib/chats";
+import { unreadChats } from "./lib/chats";
 import { asMember, useLive, useNow } from "./lib/live";
 import { notices } from "./lib/notices";
 import { counts, levelFor } from "./lib/progress";
-import { useRecord, objectives, useObjective } from "./lib/objectives";
+import { doneCount, useObjective } from "./lib/objectives";
 import { places } from "./places";
 
+/** Where each label goes on the flat picture, in percent. The 3D scene places its own. */
 const locations = [
-  [413, 190],
-  [221, 230],
-  [604, 230],
-  [421, 314],
+  [56.3, 22.9],
+  [31.7, 51.5],
+  [82.6, 47.6],
+  [58.5, 71.8],
 ];
 const STILL_KEY = "atria.still";
+/** How long the flight back from a hall waits for the 3D scene, and how long a flight can take. */
+const SCENE_LIMIT = 2000;
+const FLIGHT_LIMIT = 2400;
 
 type HallScreen = typeof import("./centers/Center").Center;
 
@@ -66,26 +70,25 @@ export function App() {
   if (!live.ready || auth || setup) {
     return (
       <main className="login-screen" aria-busy={!live.ready}>
-        <iframe
-          className="ribbon"
-          src="/iridescent-ribbon/index.html"
-          title="Iridescent ribbon"
-          aria-hidden="true"
-          tabIndex={-1}
-        />
-        {!live.ready ? (
-          live.connectionError && (
-            <p role="status" style={{ zIndex: 1 }}>
-              Reconnecting…
-            </p>
-          )
-        ) : (
-          <div className="login-card">
-            <div className="study-photo" />
-            <section className="panel">
-              {auth ? <AuthPanel /> : <Onboarding />}
-            </section>
-          </div>
+        {/* Nothing shows until the server says who this is. Someone already signed in goes
+            straight to their page, without starting the ribbon's 3D drawing first. */}
+        {live.ready && (
+          <>
+            <iframe
+              className="ribbon"
+              src="/iridescent-ribbon/index.html"
+              title="Iridescent ribbon"
+              aria-hidden="true"
+              tabIndex={-1}
+            />
+            <div className="login-card">
+              <div className="study-photo" />
+              <section className="panel">
+                {auth ? <AuthPanel /> : <Onboarding />}
+              </section>
+            </div>
+            <Credits />
+          </>
         )}
       </main>
     );
@@ -104,22 +107,15 @@ function Campus({
   const now = useNow();
   const { me, profile, ready } = live;
   // Visitors see every building at its first full size.
-  const finished = useRecord(me?.id, "objectives");
-  const read = useRecord(me?.id, "read");
   const levels = member
     ? counts(member).map((count, i) =>
-        levelFor(
-          Math.max(
-            count,
-            objectives[i].filter((_, j) => finished[i + "-" + j]).length,
-          ),
-        ),
+        levelFor(Math.max(count, doneCount(live, i))),
       )
     : [2, 2, 2, 2];
   const dots: Record<number, number> = {
-    [P.messages]: useUnread(member),
+    [P.messages]: unreadChats(member),
     [P.notices]: member
-      ? notices(member, now).filter((n) => !read[n.id]).length
+      ? notices(member, now).filter((n) => !n.read).length
       : 0,
   };
   const camera = useCamera();
@@ -175,6 +171,8 @@ function Campus({
       if (!canvas || canvas.dataset.ready === "fallback") return done();
       if (canvas.dataset.ready !== "yes") return;
       observer.disconnect();
+      clearTimeout(timeout);
+      timeout = window.setTimeout(done, FLIGHT_LIMIT);
       canvas.closest("main")?.setAttribute("data-flying", "true");
       canvas.dispatchEvent(
         new CustomEvent("travel", {
@@ -188,7 +186,8 @@ function Campus({
         attributes: true,
         attributeFilter: ["data-ready"],
       });
-    const timeout = window.setTimeout(done, reverse ? 8000 : 2400);
+    // A slow computer may need many seconds for the 3D scene. Skip the flight then.
+    let timeout = window.setTimeout(done, SCENE_LIMIT);
     start();
     return () => {
       cancelled = true;
@@ -246,7 +245,7 @@ function Campus({
   }, [ready, signedIn]);
 
   useEffect(() => {
-    document.title = (open ? titles[page] + " · " : "") + "Atria";
+    document.title = (open ? titles[page] + " · " : "") + "MentorshipMatch";
     const key = (e: KeyboardEvent) => {
       if (travel || e.key !== "Escape") return;
       setMenu(false);
@@ -264,7 +263,11 @@ function Campus({
       // Storage is blocked. The choice lasts until the page reloads.
     }
   }
-  const firstName = profile?.displayName.split(" ")[0];
+  // A company keeps its whole name: "Hi, Blue Coast".
+  const firstName =
+    profile?.role.tag === "Company"
+      ? profile.displayName
+      : profile?.displayName.split(" ")[0];
   return (
     <main
       className={still ? "still" : ""}
@@ -296,21 +299,15 @@ function Campus({
               key={i}
               style={
                 {
-                  "--x": x / 7.5 + "%",
-                  "--y": y / 4.22 + "%",
+                  "--x": x + "%",
+                  "--y": y + "%",
                 } as CSSProperties
               }
             >
-              {!open ? (
+              {!open && (
                 <Glass className="landmark">
                   <button onClick={() => go(i)}>{places[i]}</button>
                 </Glass>
-              ) : (
-                <button
-                  className="hit"
-                  aria-label={places[i]}
-                  onClick={() => go(i)}
-                />
               )}
             </div>
           ))}
@@ -319,7 +316,7 @@ function Campus({
       {!open && ready && (
         <header className="campus-greeting">
           <h1>
-            {firstName ? "Welcome Back, " + firstName : "Welcome to Atria"}
+            {firstName ? "Hi, " + firstName : "Welcome to MentorshipMatch"}
           </h1>
         </header>
       )}
@@ -399,11 +396,6 @@ function Campus({
             )}
           </Glass>
         </>
-      )}
-      {live.connectionError && !live.isActive && (
-        <p className="offline" role="status">
-          We can't reach the server. Trying again…
-        </p>
       )}
       <div className="campus-loading" role="status" aria-label="Loading campus">
         <span className="campus-spinner" aria-hidden="true" />

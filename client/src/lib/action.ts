@@ -1,7 +1,16 @@
 import { useRef, useState } from "react";
 
+/** What the SDK's own errors mean for the person who pressed the button. */
+const plain: Record<string, string> = {
+  DisconnectedError: "You're offline, so nothing was sent. Try again soon.",
+  UnknownCallResultError:
+    "The connection dropped. Check if that went through before you try again.",
+  InternalError: "Something went wrong. Try again.",
+};
+
 /** The message to show a person for anything that was thrown. */
 export function messageOf(error: unknown) {
+  if (error instanceof Error && error.name in plain) return plain[error.name];
   const text = error instanceof Error ? error.message : String(error);
   return text || "Something went wrong. Try again.";
 }

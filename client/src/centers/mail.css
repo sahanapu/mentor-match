@@ -5,7 +5,7 @@
   gap: 16px;
   margin-top: 16px;
 }
-.outreach-messages .mailbox {
+.atria .outreach-messages .mailbox {
   min-width: 0;
   margin: 0;
 }
@@ -14,8 +14,9 @@
   flex-direction: column;
   gap: 4px;
   padding: 8px;
-  background: #ffffffa8;
-  border-radius: 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
 }
 .mail-folders a {
   display: flex;
@@ -26,10 +27,10 @@
   font-size: 14px;
 }
 .mail-folders a:hover {
-  background: #fff;
+  background: var(--paper);
 }
 .mail-folders a[aria-current="page"] {
-  background: #202126;
+  background: var(--ink);
   color: white;
 }
 @media (max-width: 750px) {
@@ -44,12 +45,11 @@
 
 .atria .mailbox {
   margin: 16px 0;
-  background: #ffffffdb;
-  border: 1px solid white;
-  border-radius: 22px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
   overflow: hidden;
-  box-shadow: var(--glass-shadow);
-  color: #202126;
+  color: var(--ink);
   &.letter {
     display: grid;
     gap: 18px;
@@ -64,8 +64,8 @@
     display: flex;
     align-items: center;
     gap: 18px;
-    color: #61636c;
-    border-bottom: 1px solid #dedfe4;
+    color: var(--soft);
+    border-bottom: 1px solid var(--line);
   }
   input,
   textarea {
@@ -73,7 +73,7 @@
     background: transparent;
     padding: 14px 4px;
     width: 100%;
-    color: #202126;
+    color: var(--ink);
     border-radius: 0;
   }
   textarea,
@@ -82,8 +82,15 @@
     font-size: 16px;
     white-space: pre-wrap;
     font-weight: 400;
-    min-height: 36vh;
     resize: vertical;
+  }
+  > textarea {
+    min-height: 36vh;
+    padding: 12px;
+  }
+  /* Buttons under a letter keep their own width. */
+  &.letter > :is(button, a) {
+    justify-self: start;
   }
   footer {
     display: flex;
@@ -92,19 +99,19 @@
   }
   small,
   time {
-    color: #61636c;
+    color: var(--soft);
     font-size: 13px;
   }
   .mail-search {
-    width: min(580px, calc(100% - 40px));
+    width: calc(100% - 32px);
     height: 46px;
     display: flex;
     align-items: center;
-    margin: 14px 20px;
+    margin: 16px;
     padding: 0 16px;
     border: 0;
-    background: #f2f3f6;
-    border-radius: 32px;
+    background: var(--paper);
+    border-radius: 10px;
   }
   .mail-row {
     display: grid;
@@ -112,10 +119,10 @@
     align-items: center;
     padding: 20px;
     gap: 18px;
-    border-top: 1px solid #eee;
+    border-top: 1px solid var(--line);
   }
   .mail-row:hover {
-    background: #f6f6fa;
+    background: var(--paper);
   }
   .mail-row :is(span, b) {
     white-space: nowrap;
@@ -123,17 +130,17 @@
     overflow: hidden;
   }
   .mail-row span {
-    color: #71737a;
+    color: var(--soft);
   }
   .mail-row strong {
-    color: #202126;
+    color: var(--ink);
   }
   .mail-empty {
     display: grid;
     justify-items: center;
     gap: 14px;
     padding: 64px 14px;
-    color: #65656a;
+    color: var(--soft);
   }
   @media (max-width: 750px) {
     .mail-row {
@@ -154,12 +161,12 @@
   grid-template-columns: minmax(72px, auto) minmax(0, 1fr);
   padding: 0 12px;
   border-radius: 10px;
-  border: 1px solid #dedfe4;
+  border: 1px solid var(--line);
   font-weight: 600;
   background: white;
 }
 .atria .mailbox.letter label:focus-within {
-  border-color: #57585d;
+  border-color: var(--ink);
 }
 .atria .mailbox.letter label :is(input, textarea) {
   font-weight: 400;

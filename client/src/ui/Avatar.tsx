@@ -1,3 +1,14 @@
+/** "AC" for Alexandra Chen. A title such as "Dr." doesn't count. */
+export function initialsOf(name: string) {
+  const names = name
+    .replace(/^(Dr|Prof)\.? /, "")
+    .split(" ")
+    .filter(Boolean);
+  return (names.length > 1 ? [names[0], names[names.length - 1]] : names)
+    .map((word) => word[0].toUpperCase())
+    .join("");
+}
+
 /** A person's photo, or their initials when they have none. */
 export function Avatar({
   name,
@@ -8,15 +19,6 @@ export function Avatar({
   photo?: string;
   className?: "portrait" | "face";
 }) {
-  const names = name
-    .replace(/^(Dr|Prof)\.? /, "")
-    .split(" ")
-    .filter(Boolean);
-  const initials = (
-    names.length > 1 ? [names[0], names[names.length - 1]] : names
-  )
-    .map((word) => word[0].toUpperCase())
-    .join("");
   return (
     <span
       aria-hidden
@@ -31,7 +33,7 @@ export function Avatar({
           : undefined
       }
     >
-      {!photo && initials}
+      {!photo && initialsOf(name)}
     </span>
   );
 }

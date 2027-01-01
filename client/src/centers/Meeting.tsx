@@ -16,7 +16,7 @@ export default function Meeting() {
   const booking = rows.find((row) => row.id === id);
   const [left, leave] = useState(false);
   useEffect(() => {
-    document.title = (booking?.topic ?? "Meeting") + " · Atria";
+    document.title = (booking?.topic ?? "Meeting") + " · MentorshipMatch";
   }, [booking?.topic]);
   const back = <a href="/centers/conferences?tab=meetings">Back to meetings</a>;
   if (!live.ready || !ready) return <p role="status">Opening meeting…</p>;

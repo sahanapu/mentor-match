@@ -4,12 +4,17 @@
 
 mod accounts;
 mod admin;
+mod cancellations;
+mod leaving;
 mod matching;
 mod mentorship;
+mod mine;
+mod outreach;
 mod programs;
 mod providers;
 mod recovery;
 mod removal;
+mod resumes;
 mod safety;
 
 use crate::auth::{my_account, register};

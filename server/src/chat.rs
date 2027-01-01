@@ -44,6 +44,62 @@ pub fn send_message(ctx: &ReducerContext, request_id: u64, body: String) -> Resu
     Ok(())
 }
 
+/// When someone last read a chat, so the unread dot is the same on every device. Private.
+#[spacetimedb::table(accessor = chat_seen)]
+pub struct ChatSeen {
+    #[primary_key]
+    #[auto_inc]
+    pub id: u64,
+    #[index(btree)]
+    pub user_id: u64,
+    /// The same key as `Message::request_id`.
+    #[index(btree)]
+    pub chat_id: u64,
+    pub seen_at: Timestamp,
+}
+
+/// Whether this person is one of the two people in a chat.
+fn in_chat(ctx: &ReducerContext, chat_id: u64, user_id: u64) -> bool {
+    if chat_id & DIRECT != 0 {
+        let chat = ctx.db.direct_chat().id().find(chat_id ^ DIRECT);
+        return chat.is_some_and(|c| c.student_id == user_id || c.mentor_id == user_id);
+    }
+    let request = ctx.db.mentor_request().id().find(chat_id);
+    request.is_some_and(|request| request.includes(user_id))
+}
+
+/// Note that the caller has read a chat up to now.
+#[spacetimedb::reducer]
+pub fn mark_chat_seen(ctx: &ReducerContext, chat_id: u64) -> Result<(), String> {
+    let me = require_user(ctx)?;
+    if !in_chat(ctx, chat_id, me.id) {
+        return Err("That isn't your chat.".into());
+    }
+    let seen = ctx.db.chat_seen();
+    let old = seen.user_id().filter(me.id).find(|s| s.chat_id == chat_id);
+    if let Some(mut row) = old {
+        row.seen_at = ctx.timestamp;
+        seen.id().update(row);
+    } else {
+        seen.insert(ChatSeen {
+            id: 0,
+            user_id: me.id,
+            chat_id,
+            seen_at: ctx.timestamp,
+        });
+    }
+    Ok(())
+}
+
+/// When the caller last read each of their chats.
+#[spacetimedb::view(accessor = my_chats_seen, public)]
+pub fn my_chats_seen(ctx: &ViewContext) -> Vec<ChatSeen> {
+    match viewer(ctx) {
+        Some(me) => ctx.db.chat_seen().user_id().filter(me.id).collect(),
+        None => Vec::new(),
+    }
+}
+
 /// Messages in the caller's own chats.
 #[spacetimedb::view(accessor = my_messages, public)]
 pub fn my_messages(ctx: &ViewContext) -> Vec<Message> {
@@ -58,9 +114,11 @@ pub fn my_messages(ctx: &ViewContext) -> Vec<Message> {
         .collect()
 }
 
-// Direct chats have their own participant list. The high bit separates their
-// message keys from auto-incremented mentorship request IDs.
+/// Direct chats share the message table with mentorships. This bit marks a message as belonging
+/// to a direct chat, so the two kinds of id never mix.
 pub const DIRECT: u64 = 1 << 63;
+
+/// A conversation between a student and a mentor who have no mentorship yet.
 #[spacetimedb::table(accessor = direct_chat)]
 pub struct DirectChat {
     #[primary_key]
@@ -72,6 +130,7 @@ pub struct DirectChat {
     pub mentor_id: u64,
 }
 
+/// The direct conversations the caller is part of.
 #[spacetimedb::view(accessor = my_direct_chats, public)]
 pub fn my_direct_chats(ctx: &ViewContext) -> Vec<DirectChat> {
     let Some(me) = viewer(ctx) else { return vec![] };
@@ -83,6 +142,7 @@ pub fn my_direct_chats(ctx: &ViewContext) -> Vec<DirectChat> {
         .collect()
 }
 
+/// Message someone without a mentorship. Only a student can start the conversation.
 #[spacetimedb::reducer]
 pub fn send_direct(ctx: &ReducerContext, recipient_id: u64, body: String) -> Result<(), String> {
     use crate::auth::{require_ready, user_account, AccountStatus};

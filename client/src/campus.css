@@ -73,6 +73,19 @@ canvas {
 .world {
   background: #f8f8f8;
 }
+/* Without a graphics chip, a picture of the scene takes its place. On wide screens it keeps its
+   shape and fills the window, so each label stays on its building. */
+.world:has(canvas[data-ready="fallback"]) {
+  background: #f8f8f8 url("/campus-flat.webp") center / cover;
+}
+@media (min-aspect-ratio: 13/11) {
+  .world:has(canvas[data-ready="fallback"]) {
+    inset: 50% auto auto 50%;
+    width: max(100vw, 177.78vh);
+    height: max(100vh, 56.25vw);
+    transform: translate(-50%, -50%);
+  }
+}
 .plot {
   position: absolute;
   left: 0;
@@ -83,14 +96,6 @@ canvas:not([data-ready="yes"]) ~ .plot {
   top: var(--y);
   transform: none !important;
   visibility: visible !important;
-}
-.hit {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-  width: 1px;
-  height: 1px;
-  padding: 0;
 }
 .glass {
   border-radius: 24px;
@@ -209,7 +214,7 @@ h1 svg {
   aspect-ratio: 1;
   border-radius: 50%;
   box-shadow: 0 0 0 2px #ffffffae;
-  background: url(/faces.jpg) 0 0/200% 200%;
+  background: #e8eaee;
 }
 .toast button {
   padding: 1.12em 1.4em;
@@ -401,11 +406,6 @@ header {
     0 0 5px #fff,
     0 0 10px white;
 }
-footer {
-  text-shadow:
-    0 1px 4px #141414,
-    0 0 10px #171717;
-}
 button {
   text-shadow: inherit;
 }
@@ -418,12 +418,6 @@ button {
 }
 .panel article {
   background: #ffffffe5;
-}
-canvas[data-ready="fallback"] ~ .plot .hit {
-  width: 14vw;
-  height: 10vh;
-  pointer-events: auto;
-  transform: translate(-50%, -70%);
 }
 header,
 .toast {
@@ -472,7 +466,8 @@ main[data-exploring="true"] :is(header, .toast) {
   margin: 0;
   font-size: clamp(21px, 2.5vw, 40px);
   font-weight: 600;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.025em;
+  word-spacing: 0.06em;
 }
 .rail,
 .rail.show {
@@ -966,10 +961,21 @@ main.login-screen {
   inset: 0;
   display: grid;
   place-items: center;
+  align-content: safe center;
+  gap: 14px;
   overflow: auto;
   padding: 24px 16px;
   color: #111;
   background: white;
+}
+/* Below the card, not over it: on a phone the card is taller than the screen. */
+.login-screen > .fine {
+  position: relative;
+  right: auto;
+  bottom: auto;
+  width: auto;
+  max-width: 100%;
+  text-align: center;
 }
 .login-screen .ribbon {
   position: fixed;
@@ -1008,7 +1014,7 @@ main.login-screen {
 .login-screen h1 {
   margin: 0;
   font-size: clamp(28px, 3vw, 38px);
-  letter-spacing: -0.055em;
+  letter-spacing: -0.03em;
   line-height: 1.2;
 }
 .login-screen .panel p {
@@ -1224,12 +1230,12 @@ main.login-screen {
   background: #111;
   border-radius: 10px;
 }
-.login-screen .panel .resume-actions {
+.resume-actions {
   display: flex;
   align-items: center;
   gap: 10px;
 }
-.login-screen .panel .resume-actions .resume-mic {
+.panel .resume-actions .resume-mic {
   min-width: 46px;
   width: 46px;
   height: 46px;
@@ -1246,7 +1252,7 @@ main.login-screen {
   white-space: nowrap;
 }
 .resume-upload svg { flex: none; }
-.login-screen .panel .resume-actions .resume-mic[aria-pressed="true"] {
+.panel .resume-actions .resume-mic[aria-pressed="true"] {
   background: #444;
 }
 .login-screen .panel .resume-actions ~ label textarea {

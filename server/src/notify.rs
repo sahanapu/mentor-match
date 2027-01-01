@@ -5,10 +5,12 @@
 
 use crate::admin::{audit, TargetKind};
 use crate::auth::{user_account, AccountStatus};
-use crate::booking::booking;
+use crate::booking::{booking, BookingStatus};
+use crate::cancellations::{asker_of, cancellation};
 use crate::profiles::profile;
 use crate::recovery::email_link;
 use crate::requests::{mentor_request, RequestStatus};
+use crate::resume_reviews::{resume_review, ResumeReviewStatus};
 use spacetimedb::{ProcedureContext, ReducerContext, ScheduleAt};
 use spacetimedb::{SpacetimeType, Table, Timestamp};
 use std::time::Duration;
@@ -25,6 +27,14 @@ pub enum EmailKind {
     RequestAccepted,
     BookingMade,
     PasswordReset,
+    // New kinds go at the end, so a database that is already running can be upgraded.
+    MeetingAsked,
+    MeetingOff,
+    RemindStudent,
+    RemindMentor,
+    ResumeAsked,
+    ResumeAnswered,
+    AccountClosed,
 }
 
 /// An email waiting to go out. Private; SpacetimeDB deletes the row after it runs.
@@ -80,14 +90,30 @@ pub fn tell(ctx: &ReducerContext, kind: EmailKind, ref_id: u64, sender_id: u64, 
     queue_email(ctx, kind, ref_id);
 }
 
-/// Queue an email. Skipped when email is not set up, so local testing sends nothing.
+/// Remind both people an hour before a session. Skipped when it starts sooner than that,
+/// because they just agreed on it. `compose` drops the reminder if the session is called off.
+pub fn remind(ctx: &ReducerContext, booking_id: u64, starts_at: Timestamp) {
+    if starts_at <= ctx.timestamp + HOUR {
+        return;
+    }
+    for kind in [EmailKind::RemindStudent, EmailKind::RemindMentor] {
+        queue_at(ctx, kind, booking_id, starts_at - HOUR);
+    }
+}
+
+/// Send an email right away.
 pub fn queue_email(ctx: &ReducerContext, kind: EmailKind, ref_id: u64) {
+    queue_at(ctx, kind, ref_id, ctx.timestamp);
+}
+
+/// Queue an email. Skipped when email is not set up, so local testing sends nothing.
+fn queue_at(ctx: &ReducerContext, kind: EmailKind, ref_id: u64, at: Timestamp) {
     if ctx.env.get("RESEND_API_KEY").is_none() {
         return;
     }
     ctx.db.email_job().insert(EmailJob {
         scheduled_id: 0,
-        scheduled_at: ctx.timestamp.into(),
+        scheduled_at: at.into(),
         kind,
         ref_id,
     });
@@ -104,7 +130,9 @@ pub fn compose(
 ) -> Option<(String, String, String)> {
     let email = |user_id: u64| {
         let account = ctx.db.user_account().id().find(user_id)?;
-        (account.status == AccountStatus::Active).then_some(account.email)
+        // Sample people have made-up `.test` addresses, which no email can reach.
+        let real = !account.email.ends_with(".test");
+        (account.status == AccountStatus::Active && real).then_some(account.email)
     };
     let name = |user_id: u64| {
         ctx.db
@@ -165,7 +193,7 @@ pub fn compose(
                 return Some((
                     email(booking.student_id)?,
                     format!("Meeting confirmed with {mentor}"),
-                    "Open Meetings in Atria for the time and session link.".into(),
+                    "Open Meetings in MentorshipMatch for the time and session link.".into(),
                 ));
             }
             let student = name(booking.student_id)?;
@@ -173,6 +201,78 @@ pub fn compose(
                 email(booking.mentor_id)?,
                 format!("{student} booked a session"),
                 format!("Log in to see what {student} wants to talk about, and when."),
+            ))
+        }
+        EmailKind::MeetingAsked => {
+            let booking = ctx.db.booking().id().find(ref_id)?;
+            if booking.status != BookingStatus::Proposed {
+                return None;
+            }
+            let asker = asker_of(ctx, &booking);
+            let other = name(asker)?;
+            Some((
+                email(booking.other(asker))?,
+                format!("{other} asked to meet"),
+                format!("Log in to see the time {other} suggested, then accept or decline."),
+            ))
+        }
+        EmailKind::MeetingOff => {
+            let booking = ctx.db.booking().id().find(ref_id)?;
+            let off = ctx.db.cancellation().booking_id().find(ref_id)?;
+            let other = name(off.by_id)?;
+            let subject = if off.confirmed {
+                format!("Your session with {other} was cancelled")
+            } else {
+                format!("{other} can't make the time you suggested")
+            };
+            Some((
+                email(booking.other(off.by_id))?,
+                subject,
+                "Log in to find another time.".into(),
+            ))
+        }
+        EmailKind::RemindStudent | EmailKind::RemindMentor => {
+            let booking = ctx.db.booking().id().find(ref_id)?;
+            if booking.status != BookingStatus::Scheduled || booking.starts_at <= ctx.timestamp {
+                return None;
+            }
+            let reader = if kind == EmailKind::RemindStudent {
+                booking.student_id
+            } else {
+                booking.mentor_id
+            };
+            let other = name(booking.other(reader))?;
+            Some((
+                email(reader)?,
+                format!("Your session with {other} starts in an hour"),
+                "Open Meetings in MentorshipMatch a few minutes early and choose Join.".into(),
+            ))
+        }
+        // The account and its sessions are already gone, so there is no name to give.
+        EmailKind::AccountClosed => Some((
+            email(ref_id)?,
+            "Your MentorshipMatch session was cancelled".into(),
+            "Someone you were going to meet deleted their account, so that session is off. Log in to see the sessions you still have.".into(),
+        )),
+        EmailKind::ResumeAsked => {
+            let review = ctx.db.resume_review().id().find(ref_id)?;
+            if review.status != ResumeReviewStatus::Waiting {
+                return None;
+            }
+            let student = name(review.student_id)?;
+            Some((
+                email(review.mentor_id)?,
+                format!("{student} asked you to read their résumé"),
+                format!("Log in to read {student}'s résumé and question, then write back."),
+            ))
+        }
+        EmailKind::ResumeAnswered => {
+            let review = ctx.db.resume_review().id().find(ref_id)?;
+            let mentor = name(review.mentor_id)?;
+            Some((
+                email(review.student_id)?,
+                format!("{mentor} reviewed your résumé"),
+                "Log in to read the feedback.".into(),
             ))
         }
     }

@@ -2,7 +2,7 @@
 
 use crate::auth::{require_ready, require_role, viewer};
 use crate::curriculum::{award_badge, BadgeKind};
-use crate::requests::{create_request, live_request, RequestStatus};
+use crate::requests::{create_request, live_request, mentor_request, RequestStatus};
 use crate::{check, Role};
 use spacetimedb::{ReducerContext, SpacetimeType, Table, Timestamp, ViewContext};
 
@@ -91,6 +91,7 @@ pub fn create_competition(ctx: &ReducerContext, input: CompetitionInput) -> Resu
     create_judged_competition(ctx, input, Vec::new())
 }
 
+/// Start a competition and name other mentors who can help score it.
 #[spacetimedb::reducer]
 pub fn create_judged_competition(
     ctx: &ReducerContext,
@@ -135,7 +136,7 @@ pub fn create_judged_competition(
 }
 
 /// Load a competition students can still enter.
-fn open_competition(ctx: &ReducerContext, id: u64) -> Result<Competition, String> {
+pub fn open_competition(ctx: &ReducerContext, id: u64) -> Result<Competition, String> {
     let competition = ctx
         .db
         .competition()
@@ -146,57 +147,6 @@ fn open_competition(ctx: &ReducerContext, id: u64) -> Result<Competition, String
         return Err("This competition is closed.".into());
     }
     Ok(competition)
-}
-
-/// The caller's entry in a competition, if they registered.
-fn entry_of(ctx: &ReducerContext, competition_id: u64, student_id: u64) -> Option<Submission> {
-    let entries = ctx.db.submission().competition_id().filter(competition_id);
-    entries
-        .into_iter()
-        .find(|entry| entry.student_id == student_id)
-}
-
-/// Sign up for a competition before the deadline.
-#[spacetimedb::reducer]
-pub fn register_entry(ctx: &ReducerContext, competition_id: u64) -> Result<(), String> {
-    let me = require_ready(ctx, &[Role::Student])?;
-    open_competition(ctx, competition_id)?;
-    if entry_of(ctx, competition_id, me.id).is_some() {
-        return Err("You already registered.".into());
-    }
-    ctx.db.submission().insert(Submission {
-        id: 0,
-        competition_id,
-        student_id: me.id,
-        link: None,
-        summary: String::new(),
-        score: None,
-        feedback: String::new(),
-        selected: false,
-        placement: None,
-        created_at: ctx.timestamp,
-    });
-    Ok(())
-}
-
-/// Hand in a project. One entry per student, and it can't be changed after.
-#[spacetimedb::reducer]
-pub fn submit_entry(
-    ctx: &ReducerContext,
-    competition_id: u64,
-    link: String,
-    summary: String,
-) -> Result<(), String> {
-    let me = require_role(ctx, &[Role::Student])?;
-    open_competition(ctx, competition_id)?;
-    let mut entry = entry_of(ctx, competition_id, me.id).ok_or("Register first.")?;
-    if entry.link.is_some() {
-        return Err("You already submitted a project.".into());
-    }
-    entry.link = Some(check::https_link("Project link", &link)?);
-    entry.summary = check::text("Description", &summary, 10, 1_000)?;
-    ctx.db.submission().id().update(entry);
-    Ok(())
 }
 
 /// Load an entry and its competition, and check that the caller hosts it.
@@ -257,6 +207,15 @@ pub fn score_submission(
     Ok(())
 }
 
+/// Whether the student said no to this host's latest invitation, which frees the spot.
+fn turned_down(ctx: &ReducerContext, student_id: u64, host_id: u64) -> bool {
+    let requests = ctx.db.mentor_request().student_id().filter(student_id);
+    requests
+        .filter(|request| request.invited && request.mentor_id == host_id)
+        .max_by_key(|request| request.id)
+        .is_some_and(|request| request.status == RequestStatus::Declined)
+}
+
 /// Invite a scored entrant to mentorship. The student answers it like any request.
 #[spacetimedb::reducer]
 pub fn invite_entrant(ctx: &ReducerContext, submission_id: u64) -> Result<(), String> {
@@ -268,7 +227,9 @@ pub fn invite_entrant(ctx: &ReducerContext, submission_id: u64) -> Result<(), St
         return Err("You already invited this student.".into());
     }
     let entries = ctx.db.submission().competition_id().filter(competition.id);
-    let used = entries.filter(|other| other.selected).count();
+    let used = entries
+        .filter(|other| other.selected && !turned_down(ctx, other.student_id, competition.host_id))
+        .count();
     if used >= competition.spots as usize {
         return Err("Every mentorship spot is taken.".into());
     }
@@ -350,7 +311,7 @@ pub fn my_submissions(ctx: &ViewContext) -> Vec<Submission> {
 /// Entries in competitions the caller hosts.
 #[spacetimedb::view(accessor = host_submissions, public)]
 pub fn host_submissions(ctx: &ViewContext) -> Vec<Submission> {
-    let Some(me) = viewer(ctx) else {
+    let Some(me) = viewer(ctx).filter(|me| matches!(me.role, Role::Mentor | Role::Company)) else {
         return Vec::new();
     };
     ctx.db
@@ -370,6 +331,7 @@ pub fn host_submissions(ctx: &ViewContext) -> Vec<Submission> {
         .collect()
 }
 
+/// A mentor who helps score a competition that someone else hosts.
 #[spacetimedb::table(accessor = competition_judge, public)]
 pub struct CompetitionJudge {
     #[primary_key]
@@ -381,6 +343,7 @@ pub struct CompetitionJudge {
     pub judge_id: u64,
 }
 
+/// Add or remove a judge. Only the host can, and only while the competition is open.
 #[spacetimedb::reducer]
 pub fn set_judge(
     ctx: &ReducerContext,
@@ -400,12 +363,12 @@ pub fn set_judge(
     if contest.host_id != me.id || contest.status != CompetitionStatus::Open {
         return Err("Only the host can manage judges on an open competition.".into());
     }
-    let judges = ctx
+    let mut judges = ctx
         .db
         .competition_judge()
         .competition_id()
         .filter(competition_id);
-    if let Some(row) = judges.filter(|r| r.judge_id == judge_id).next() {
+    if let Some(row) = judges.find(|r| r.judge_id == judge_id) {
         if !assigned {
             ctx.db.competition_judge().id().delete(row.id);
         }

@@ -1,9 +1,9 @@
-/** Ask someone to be your mentor. An AI can write the first draft; the student edits it. */
-import { useState } from "react";
+/** Ask someone to be your mentor. Where it is set up, an AI can write a first draft to edit. */
+import { useRef, useState } from "react";
 import { useReducer } from "spacetimedb/react";
 import { reducers } from "../module_bindings";
 import { useAction } from "../lib/action";
-import { draftRequest } from "../lib/draft";
+import { canDraftNotes, draftRequest } from "../lib/draft";
 import { useMember } from "../lib/live";
 import type { Person } from "../lib/people";
 import { go } from "../lib/query";
@@ -19,7 +19,10 @@ export function RequestForm({ person }: { person: Person }) {
   const drafting = useAction();
   const [project, setProject] = useState(live.detail?.project ?? "");
   const [note, setNote] = useState("");
-  const canDraft = project.trim().length >= MIN_PROJECT;
+  const box = useRef<HTMLTextAreaElement>(null);
+  // An AI draft that came back after the student had started writing.
+  const [spare, setSpare] = useState("");
+  const enough = project.trim().length >= MIN_PROJECT;
   return (
     <form
       onSubmit={(e) => {
@@ -53,6 +56,7 @@ export function RequestForm({ person }: { person: Person }) {
       <label>
         Your note
         <textarea
+          ref={box}
           rows={8}
           required
           minLength={20}
@@ -62,37 +66,60 @@ export function RequestForm({ person }: { person: Person }) {
           onChange={(e) => setNote(e.target.value)}
         />
       </label>
-      <button
-        type="button"
-        disabled={drafting.busy || !canDraft}
-        onClick={() =>
-          void drafting.run(async () =>
-            setNote(
-              await draftRequest({
-                mentorName: person.name,
-                mentorField: person.field,
-                mentorInterests: person.topic.split(", ").slice(0, 8),
-                studentInterests: live.tagsOf(live.me.id, "Interest"),
-                projectSummary: project.trim(),
-                goal: (live.detail?.careerGoals ?? "").slice(0, 300),
-              }),
-            ),
-          )
-        }
-      >
-        {drafting.busy
-          ? "Writing a draft…"
-          : note
-            ? "Replace with an AI draft"
-            : "Draft it with AI"}
-      </button>
-      <small>
-        {canDraft
-          ? "AI writes a first draft. Edit it so it sounds like you."
-          : `Write at least ${MIN_PROJECT} characters about your work to get an AI draft.`}
-      </small>
+      {canDraftNotes && (
+        <>
+          <button
+            type="button"
+            disabled={drafting.busy || !enough}
+            onClick={() =>
+              void drafting.run(async () => {
+                setSpare("");
+                const draft = await draftRequest({
+                  mentorName: person.name,
+                  mentorField: person.field,
+                  mentorInterests: person.topic.split(", ").slice(0, 8),
+                  studentInterests: live.tagsOf(live.me.id, "Interest"),
+                  projectSummary: project.trim(),
+                  goal: (live.detail?.careerGoals ?? "").slice(0, 300),
+                });
+                // Never write over words the student typed while they waited.
+                if (box.current?.value === note) setNote(draft);
+                else setSpare(draft);
+              })
+            }
+          >
+            {drafting.busy
+              ? "Writing a draft…"
+              : note
+                ? "Replace with an AI draft"
+                : "Draft it with AI"}
+          </button>
+          <small>
+            {drafting.busy
+              ? "You can keep writing. Your words stay."
+              : enough
+                ? "AI writes a first draft. Edit it so it sounds like you."
+                : `Write at least ${MIN_PROJECT} characters about your work to get an AI draft.`}
+          </small>
+          {spare && (
+            <details open>
+              <summary>Your AI draft is ready</summary>
+              <p className="written">{spare}</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setNote(spare);
+                  setSpare("");
+                }}
+              >
+                Use it instead of my note
+              </button>
+            </details>
+          )}
+        </>
+      )}
       <Problem text={drafting.error || sending.error} />
-      <button className="dark" disabled={sending.busy || drafting.busy}>
+      <button className="dark" disabled={sending.busy}>
         {sending.busy ? "Sending…" : "Send request"}
       </button>
     </form>

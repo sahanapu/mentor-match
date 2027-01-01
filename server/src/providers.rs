@@ -94,7 +94,7 @@ pub fn finish_provider_sign_in(ctx: &ReducerContext, display_name: String) -> Re
         // Connecting it in Settings must not quietly switch to the other account.
         Some(known) if session.as_ref().is_some_and(|s| s.user_id != known.user_id) => {
             return Err(format!(
-                "That {provider:?} account is connected to a different Atria account."
+                "That {provider:?} account is connected to a different MentorshipMatch account."
             ));
         }
         Some(known) => known.user_id,

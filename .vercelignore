@@ -1,0 +1,6 @@
+# The Vercel tool doesn't read .gitignore. Without this it uploads thousands of Rust build files.
+# The site needs server/assets, which has the word list that client and server share.
+/server/*
+!/server/assets
+dist
+*.log

@@ -1,183 +1,115 @@
-import { useState, useEffect, useRef } from "react";
-import { Search, Info, Send, CalendarDays, SquarePen } from "lucide-react";
+/** The inbox: every mentorship chat and direct chat, live for both people. */
+import { useEffect, useState } from "react";
+import { Search, Info, CalendarDays, SquarePen } from "lucide-react";
+import { chats } from "../lib/chats";
 import { useMember } from "../lib/live";
 import { Go, useQuery } from "../lib/query";
-import { otherPerson } from "../lib/people";
+import { initialsOf } from "../ui/Avatar";
+import { PersonLink } from "../ui/PersonLink";
 import { Thread } from "../ui/Thread";
-import { demoMentors } from "./demos";
 
-const starters: Record<string, string[]> = {
-  "demo-1": [
-    "How’s the portfolio coming along?",
-    "I’ve narrowed it down to two projects. Should I include the early sketches?",
-    "Yes, especially the checkout flow. Show me what changed after your first usability test.",
-  ],
-  "demo-3": [
-    "Did you finish cleaning the survey data?",
-    "Yes! There are a few outliers in the last group.",
-    "Keep them in for now. Bring both charts so we can compare the scales.",
-  ],
-  "demo-11": [
-    "Have you drafted the interview guide?",
-    "I have six questions so far.",
-    "Let’s start with the last time someone used the product. That usually gets a good story.",
-  ],
-  "demo-5": ["Can you send a clip of the gripper test before our session?"],
-  "demo-2": ["Try the logo in black and white before we choose a palette."],
+const labels = {
+  Accepted: "Mentorship",
+  Direct: "Direct message",
+  Ended: "Closed conversation",
 };
-const people: Record<string, { name: string; field: string; photo: string }> = {
-  alex: { name: "Alex Morgan", field: "Mentor", photo: "/mentor0.jpg" },
-  jordan: { name: "Jordan Lee", field: "Mentor", photo: "/mentor1.jpg" },
-  maya: { name: "Maya Patel", field: "Mentor", photo: "/mentor2.jpg" },
-  ...demoMentors,
-};
-function saved(storage: string): string[] {
-  return JSON.parse(localStorage.getItem(storage) ?? "[]");
-}
-function Avatar({ name, photo }: { name: string; photo?: string }) {
-  const [failed, set] = useState(false);
-  return photo && !failed ? (
-    <img className="mail-face" src={photo} alt="" onError={() => set(true)} />
+
+function Face({ name, photo }: { name: string; photo?: string }) {
+  const [broken, setBroken] = useState("");
+  return photo && photo !== broken ? (
+    <img
+      className="mail-face"
+      src={photo}
+      alt=""
+      onError={() => setBroken(photo)}
+    />
   ) : (
-    <span className="mail-face">{name.slice(0, 1)}</span>
+    <span className="mail-face initials">{initialsOf(name)}</span>
   );
 }
+
 export function ConferenceMessages({ compact = false }: { compact?: boolean }) {
+  const live = useMember();
+  const query = useQuery();
   const [picked, pick] = useState("");
-  const live = useMember(),
-    query = useQuery(),
-    sample = query.get("sample"),
-    prefix = "atria-chat-" + live.me.id + "-";
-  const [search, find] = useState(""),
-    [filter, setFilter] = useState("All"),
-    [info, toggle] = useState(() => window.innerWidth > 1190);
-  const [, refresh] = useState(0);
+  const [search, find] = useState("");
+  const [filter, setFilter] = useState("All");
+  const [info, toggle] = useState(false);
   const mentor = live.role === "Mentor";
-  const contact = query.id("direct");
-  const direct = live.directChats.map((c) => ({
-    ...c,
-    id: (1n << 63n) | c.id,
-    status: { tag: "Direct" as const },
-  }));
+  // Links to one conversation: `with` is its id, `direct` is a mentor to write to.
+  const wanted = compact ? "" : query.get("with");
+  const contact = compact ? undefined : query.id("direct");
+  const list = chats(live);
   if (
-    !compact &&
     live.role === "Student" &&
-    contact &&
+    contact !== undefined &&
     live.profileOf(contact)?.role.tag === "Mentor" &&
-    !direct.some((c) => c.mentorId === contact)
-  ) {
-    direct.push({
-      id: 0n,
-      mentorId: contact,
-      studentId: live.me.id,
-      status: { tag: "Direct" },
-    });
-  }
-  const chats = [
-    ...live.requests.filter((r) =>
-      ["Accepted", "Ended"].includes(r.status.tag),
-    ),
-    ...direct,
-  ]
-    .map((r) => {
-      const id = otherPerson(r, live.me.id),
-        p = live.profileOf(id);
-      const history = live.messages
-        .filter((m) => m.requestId === r.id)
-        .sort((a, b) => Number(b.id - a.id));
-      const last = history[0];
-      return {
-        key: String(r.id),
-        request: r,
-        name: live.nameOf(id),
-        photo: p?.photoUrl,
-        field: p?.field,
-        history: history.map((m) => m.body),
-        preview: last?.body || "Start a conversation",
-        time: last?.sentAt.toDate(),
-      };
-    })
-    .sort((a, b) => (b.time?.getTime() || 0) - (a.time?.getTime() || 0));
-  const demos = Object.keys(people)
-    .filter(
-      (k) => k === sample || starters[k] || localStorage.getItem(prefix + k),
-    )
-    .map((k) => ({
-      ...people[k],
-      key: k,
-      request: undefined,
-      time: undefined,
-      history: [...(starters[k] ?? []), ...saved(prefix + k)],
-      preview:
-        saved(prefix + k).at(-1) ??
-        starters[k]?.at(-1) ??
-        "Start a conversation",
-    }));
-  const rows = [...chats, ...demos];
-  // Keep an incoming message from switching the recipient of an open draft.
-  useEffect(() => {
-    if (!picked && chats.length && !sample && !contact && !query.get("with"))
-      pick(chats[0].key);
-  }, [picked, chats, sample, contact, query]);
-  const current =
-    (!compact && contact
-      ? chats.find(
-          (c) =>
-            c.request.status.tag === "Direct" && c.request.mentorId === contact,
-        )
-      : undefined) ??
-    rows.find(
-      (c) =>
-        c.key === (compact ? picked : sample || query.get("with") || picked),
-    ) ??
-    rows[0];
-  const term = search.trim().toLowerCase();
-  const visible = rows.filter(
-    (c) =>
-      (filter === "All" || (filter === "Live") === !!c.request) &&
-      [c.name, c.field, ...c.history].some((text) =>
-        text?.toLowerCase().includes(term),
-      ),
-  );
-  if (
-    !compact &&
-    (contact || query.get("with")) &&
-    (!current.request ||
-      (contact
-        ? current.request.status.tag !== "Direct" ||
-          current.request.mentorId !== contact
-        : current.key !== query.get("with")))
+    !list.some((c) => c.kind === "Direct" && c.other === contact)
   )
+    // The server makes this chat when the first message is sent.
+    list.unshift({ id: 0n, other: contact, kind: "Direct", unread: false });
+  const rows = list.map((chat) => {
+    const person = live.profileOf(chat.other);
+    return {
+      ...chat,
+      key: String(chat.id),
+      name: live.nameOf(chat.other),
+      photo: person?.photoUrl,
+      field: person?.field ?? "",
+      to:
+        chat.id === 0n
+          ? { tab: "messages", direct: chat.other }
+          : { tab: "messages", with: chat.id },
+    };
+  });
+  // Keep an incoming message from switching the recipient of an open draft.
+  const first = rows[0]?.key;
+  useEffect(() => {
+    if (!picked && first && !wanted && contact === undefined) pick(first);
+  }, [picked, first, wanted, contact]);
+  const current =
+    contact !== undefined
+      ? rows.find((c) => c.kind === "Direct" && c.other === contact)
+      : wanted
+        ? rows.find((c) => c.key === wanted)
+        : (rows.find((c) => c.key === picked) ?? rows[0]);
+
+  if (!current && (wanted || contact !== undefined))
     return (
       <p role="status">
         This conversation is unavailable.{" "}
         <Go to={{ tab: "messages" }}>Open inbox</Go>
       </p>
     );
-  const thread = current.request ? (
+  if (!current)
+    return (
+      <div className="blank">
+        <p>
+          {mentor
+            ? "No messages yet. When a student writes to you, the conversation shows up here."
+            : "No messages yet. Open a mentor's profile and choose Message."}
+        </p>
+        {live.role === "Student" && (
+          <a className="textLink" href="/centers/mentorship">
+            Find a mentor
+          </a>
+        )}
+      </div>
+    );
+
+  const thread = (
     <Thread
       key={current.key}
-      recipientId={
-        current.request.status.tag === "Direct"
-          ? otherPerson(current.request, live.me.id)
-          : undefined
-      }
-      requestId={current.request.id}
-      closed={current.request.status.tag === "Ended"}
-    />
-  ) : (
-    <DemoChat
-      key={current.key}
-      storage={prefix + current.key}
-      initial={starters[current.key] ?? []}
-      changed={() => refresh((n) => n + 1)}
+      requestId={current.id}
+      recipientId={current.kind === "Direct" ? current.other : undefined}
+      closed={current.kind === "Ended"}
     />
   );
   if (compact)
     return (
       <div className="quick-messages">
         <div className="quick-contact">
-          <Avatar key={current.key} name={current.name} photo={current.photo} />
+          <Face name={current.name} photo={current.photo} />
           <select
             aria-label="Conversation"
             value={current.key}
@@ -186,34 +118,40 @@ export function ConferenceMessages({ compact = false }: { compact?: boolean }) {
             {rows.map((c) => (
               <option key={c.key} value={c.key}>
                 {c.name}
-                {c.request
-                  ? c.request.status.tag === "Ended"
-                    ? " · Closed"
-                    : ""
-                  : " · Demo"}
+                {c.unread && c !== current ? " · New" : ""}
+                {c.kind === "Ended" ? " · Closed" : ""}
               </option>
             ))}
           </select>
         </div>
-        {!current.request && <small>Demo · Saved on this device</small>}
         {thread}
-        <a
-          href={
-            "/centers/conferences?tab=messages&" +
-            (current.request ? "with=" : "sample=") +
-            current.key
-          }
-        >
-          Open full inbox →
+        <a href={"/centers/conferences?tab=messages&with=" + current.key}>
+          Open full inbox
         </a>
       </div>
     );
+
+  const term = search.trim().toLowerCase();
+  const matching = (id: bigint) =>
+    term
+      ? live.messages.find(
+          (m) => m.requestId === id && m.body.toLowerCase().includes(term),
+        )?.body
+      : undefined;
+  const visible = rows.filter(
+    (c) =>
+      // Opening a chat reads it, so the open one stays in the Unread list.
+      (filter === "All" || c.unread || c === current) &&
+      (!term ||
+        (c.name + " " + c.field).toLowerCase().includes(term) ||
+        matching(c.id)),
+  );
   return (
     <div className={"conference-mailbox" + (info ? " expanded" : "")}>
       <nav aria-label="Conversations">
         <div className="mail-head">
           <strong>Inbox</strong>
-          {!mentor && (
+          {live.role === "Student" && (
             <a href="/centers/mentorship" aria-label="Find a mentor">
               <SquarePen size={17} />
             </a>
@@ -230,7 +168,7 @@ export function ConferenceMessages({ compact = false }: { compact?: boolean }) {
           />
         </div>
         <div className="mail-tabs">
-          {["All", "Live", "Demo"].map((t) => (
+          {["All", "Unread"].map((t) => (
             <button
               key={t}
               aria-pressed={filter === t}
@@ -245,32 +183,27 @@ export function ConferenceMessages({ compact = false }: { compact?: boolean }) {
             <Go
               key={c.key}
               aria-current={c === current ? "page" : undefined}
-              to={
-                c.request
-                  ? c.request.id === 0n
-                    ? { tab: "messages", direct: c.request.mentorId }
-                    : { tab: "messages", with: c.request.id }
-                  : { tab: "messages", sample: c.key }
-              }
+              to={c.to}
             >
-              <Avatar name={c.name} photo={c.photo} />
+              <Face name={c.name} photo={c.photo} />
               <div>
                 <b>{c.name}</b>
                 <small>
-                  {(term &&
-                    c.history.find((body) =>
-                      body.toLowerCase().includes(term),
-                    )) ||
-                    c.preview}
+                  {matching(c.id) ??
+                    (c.last
+                      ? (c.last.senderId === live.me.id ? "You: " : "") +
+                        c.last.body
+                      : "Start a conversation")}
                 </small>
               </div>
               <small>
-                {c.request
-                  ? c.time?.toLocaleDateString(undefined, {
-                      month: "short",
-                      day: "numeric",
-                    })
-                  : "Demo"}
+                {c.unread && c !== current && (
+                  <i className="dot" role="img" aria-label="New" />
+                )}{" "}
+                {c.last?.sentAt.toDate().toLocaleDateString(undefined, {
+                  month: "short",
+                  day: "numeric",
+                })}
               </small>
             </Go>
           ))}
@@ -279,16 +212,10 @@ export function ConferenceMessages({ compact = false }: { compact?: boolean }) {
       </nav>
       <section>
         <div className="mail-head">
-          <Avatar key={current.key} name={current.name} photo={current.photo} />
+          <Face name={current.name} photo={current.photo} />
           <div>
             <b>{current.name}</b>
-            <small>
-              {current.request
-                ? current.request.status.tag === "Ended"
-                  ? "Closed conversation"
-                  : "Connected"
-                : "Demo · Saved on this device"}
-            </small>
+            <small>{labels[current.kind]}</small>
           </div>
           {!mentor && (
             <Go aria-label="View meetings" to={{ tab: "meetings" }}>
@@ -310,80 +237,25 @@ export function ConferenceMessages({ compact = false }: { compact?: boolean }) {
           <div className="mail-head">
             <strong>Contact details</strong>
           </div>
-          <Avatar key={current.key} name={current.name} photo={current.photo} />
-          <b>{current.name}</b>
+          <Face name={current.name} photo={current.photo} />
+          <b>
+            <PersonLink id={current.other} />
+          </b>
           <small>{current.field}</small>
           <hr />
-          {!mentor &&
-            (current.request ? (
-              current.request.status.tag === "Accepted" && (
-                <Go to={{ tab: "schedule", with: current.request.id }}>
-                  Schedule a meeting →
-                </Go>
-              )
-            ) : (
-              <a href={"/centers/mentorship?sample=" + current.key}>
-                View profile →
-              </a>
-            ))}
-          {!mentor && <Go to={{ tab: "meetings" }}>Weekly calendar →</Go>}
+          {!mentor && current.kind === "Accepted" && (
+            <Go to={{ tab: "schedule", with: current.id }}>
+              Schedule a meeting
+            </Go>
+          )}
+          {!mentor && <Go to={{ tab: "meetings" }}>Calendar</Go>}
+          {mentor && current.kind !== "Direct" && (
+            <a href={"/centers/mentorship?with=" + current.id}>
+              Mentorship details
+            </a>
+          )}
         </aside>
       )}
-    </div>
-  );
-}
-function DemoChat({
-  storage,
-  initial,
-  changed,
-}: {
-  storage: string;
-  initial: string[];
-  changed: () => void;
-}) {
-  const [draft, setDraft] = useState("");
-  const messages = saved(storage);
-  const list = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (list.current) list.current.scrollTop = list.current.scrollHeight;
-  }, [messages.length]);
-  return (
-    <div className="thread">
-      <div className="bubbles" role="log" ref={list}>
-        <small>Demo conversation</small>
-        {[...initial, ...messages].map((text, i) => (
-          <div
-            key={i}
-            className={"bubble" + (i >= initial.length || i % 2 ? " mine" : "")}
-          >
-            <p>{text}</p>
-          </div>
-        ))}
-      </div>
-      <form
-        className="write"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!draft.trim()) return;
-          localStorage.setItem(
-            storage,
-            JSON.stringify([...messages, draft.trim()]),
-          );
-          changed();
-          setDraft("");
-        }}
-      >
-        <input
-          aria-label="Message"
-          placeholder="Write a message…"
-          value={draft}
-          maxLength={2000}
-          onChange={(e) => setDraft(e.target.value)}
-        />
-        <button aria-label="Send" disabled={!draft.trim()}>
-          <Send size={17} />
-        </button>
-      </form>
     </div>
   );
 }

@@ -1,6 +1,8 @@
 /** The Notifications panel: what is waiting for this person, and what changed. */
 import type { Member } from "./live";
 import { places } from "../places";
+import { seenAt } from "./chats";
+import { hasMark } from "./objectives";
 import { DAY, ms, showSoon } from "./time";
 
 export type Notice = {
@@ -11,6 +13,8 @@ export type Notice = {
   /** True when the person has to do something. */
   todo: boolean;
   at: number;
+  /** True once they opened it, or read the chat it is about. */
+  read: boolean;
 };
 
 const [hall, contests, conference] = places;
@@ -18,9 +22,11 @@ const [hall, contests, conference] = places;
 export function notices(
   live: Member,
   now: number,
-  first = Number(localStorage.getItem("atria-welcome-" + live.me.id)) || now,
+  first = ms(live.me.createdAt),
 ): Notice[] {
   const { me, nameOf } = live;
+  // Mentors have their own dashboard in place of the campus, so some links differ.
+  const mentor = live.role === "Mentor";
   const list: Notice[] = [];
   const add = (
     todo: boolean,
@@ -29,31 +35,18 @@ export function notices(
     title: string,
     detail: string,
     href: string,
-  ) => list.push({ id, title, detail, href, todo, at });
+    read = hasMark(live, "AlertRead", id),
+  ) => list.push({ id, title, detail, href, todo, at, read });
 
   add(
     false,
     "welcome",
     first,
-    "🎉 Congratulations on creating your account!",
-    "Welcome to Atria. See your first objectives.",
-    "/dashboard?panel=progress",
-  );
-  add(
-    false,
-    "mentors",
-    first - 1,
-    "👋 Meet your mentors",
-    "Explore profiles in Mentorship Hall.",
-    "/centers/mentorship",
-  );
-  add(
-    false,
-    "challenges",
-    first - 2,
-    "🏆 Try a challenge",
-    "Browse challenges and mentorship awards.",
-    "/centers/competitions",
+    "Welcome to MentorshipMatch",
+    mentor
+      ? "Start by setting the hours students can book."
+      : "Your first steps are in My Progress.",
+    mentor ? "/dashboard?tab=availability" : "/dashboard?panel=progress",
   );
   for (const m of live.messages)
     if (m.senderId !== me.id)
@@ -64,6 +57,8 @@ export function notices(
         nameOf(m.senderId) + " sent you a message",
         m.body.slice(0, 100),
         "/centers/conferences?tab=messages&with=" + m.requestId,
+        ms(m.sentAt) <= seenAt(live, m.requestId) ||
+          hasMark(live, "AlertRead", "message" + m.id),
       );
   const mine = new Map(
     live.posts.filter((p) => p.authorId === me.id).map((p) => [p.id, p.title]),
@@ -120,12 +115,49 @@ export function notices(
       );
     }
   }
+  for (const r of live.resumeReviews) {
+    const status = r.status.tag;
+    if (r.mentorId === me.id && status === "Waiting")
+      add(
+        true,
+        "resume" + r.id,
+        ms(r.createdAt),
+        nameOf(r.studentId) + " asked you to read their résumé",
+        r.question,
+        "/dashboard?tab=resumes&item=" + r.id,
+      );
+    if (r.studentId === me.id && r.answeredAt)
+      add(
+        false,
+        "feedback" + r.id,
+        ms(r.answeredAt),
+        nameOf(r.mentorId) +
+          (status === "Answered"
+            ? " reviewed your résumé"
+            : " can't review your résumé right now"),
+        r.feedback.slice(0, 100) || "You can ask another mentor",
+        "/centers/mentorship?tab=requests#resume-reviews",
+      );
+  }
   for (const b of live.bookings) {
     const other = nameOf(b.studentId === me.id ? b.mentorId : b.studentId);
     const when = showSoon(b.startsAt, now);
     const page = "/centers/conferences?item=" + b.id;
+    const off = live.cancellations.find((c) => c.bookingId === b.id);
+    if (off && off.byId !== me.id && now - ms(off.at) < 14 * DAY)
+      add(
+        false,
+        "off" + b.id,
+        ms(off.at),
+        off.confirmed
+          ? other + " cancelled your session"
+          : other + " can't make the time you suggested",
+        b.topic + " · " + when,
+        page,
+      );
     if (
       b.status.tag === "Proposed" &&
+      ms(b.startsAt) > now &&
       (live.studentSent(b.id) ? b.mentorId : b.studentId) === me.id
     )
       add(
@@ -157,13 +189,16 @@ export function notices(
         soon,
         "confirmed" + b.id,
         ms(b.createdAt),
-        "📅 Meeting confirmed with " + other,
+        "Meeting confirmed with " + other,
         b.topic + " · " + when,
         page,
       );
   }
   const titleOf = (id: bigint) =>
     live.competitions.find((c) => c.id === id)?.title ?? contests;
+  // Scores are final once a competition closes.
+  const isOpen = (id: bigint) =>
+    live.competitions.some((c) => c.id === id && c.status.tag === "Open");
   for (const s of live.mySubmissions)
     if (s.score !== undefined)
       add(
@@ -175,14 +210,16 @@ export function notices(
         "/centers/competitions?item=" + s.competitionId,
       );
   for (const s of live.hostSubmissions)
-    if (s.link && s.score === undefined)
+    if (s.link && s.score === undefined && isOpen(s.competitionId))
       add(
         true,
         "entry" + s.id,
         ms(s.createdAt),
         nameOf(s.studentId) + " submitted a project",
         titleOf(s.competitionId),
-        "/centers/competitions?item=" + s.competitionId,
+        (mentor
+          ? "/dashboard?tab=competitions&item="
+          : "/centers/competitions?item=") + s.competitionId,
       );
   for (const a of live.companyApplications)
     if (a.status.tag === "Submitted")

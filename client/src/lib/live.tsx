@@ -11,6 +11,16 @@ import type { ReactNode } from "react";
 import { useSpacetimeDB, useTable } from "spacetimedb/react";
 import { tables } from "../module_bindings";
 
+/**
+ * True when the server ended a session this page was using: the account was suspended, or the
+ * person logged out everywhere else. Choosing Log out loads a new page, so it stays false.
+ */
+function useLoggedOut(ready: boolean, signedIn: boolean) {
+  const [was, setWas] = useState(false);
+  if (signedIn && !was) setWas(true);
+  return was && ready && !signedIn;
+}
+
 function useRows() {
   const { isActive, connectionError } = useSpacetimeDB();
   const [accounts, accountReady] = useTable(tables.myAccount);
@@ -28,15 +38,22 @@ function useRows() {
   const [settings] = useTable(tables.mentorSettings);
   const [slots] = useTable(tables.availabilitySlot);
   const [proposals] = useTable(tables.myStudentProposals);
-  const studentSent = (id: bigint) => proposals.some(row => row.bookingId === id);
+  const studentSent = (id: bigint) =>
+    proposals.some((row) => row.bookingId === id);
   const [bookings] = useTable(tables.myBookings);
+  const [cancellations] = useTable(tables.myCancellations);
+  const [resumeReviews] = useTable(tables.myResumeReviews);
   const [directChats] = useTable(tables.myDirectChats);
   const [judges] = useTable(tables.competitionJudge);
   const [messages] = useTable(tables.myMessages);
+  const [chatsSeen] = useTable(tables.myChatsSeen);
+  const [marks, marksReady] = useTable(tables.myMarks);
   const [reviews] = useTable(tables.visibleReviews);
   const [competitions] = useTable(tables.competition);
   const [mySubmissions] = useTable(tables.mySubmissions);
   const [hostSubmissions] = useTable(tables.hostSubmissions);
+  const [projects, projectsReady] = useTable(tables.entryProjects);
+  const [savedCompetitions] = useTable(tables.mySavedCompetitions);
   const [externships] = useTable(tables.externship);
   const [myApplications] = useTable(tables.myApplications);
   const [companyApplications] = useTable(tables.companyApplications);
@@ -48,13 +65,16 @@ function useRows() {
   const [badges] = useTable(tables.badge);
   const [posts] = useTable(tables.posts);
   const [replies] = useTable(tables.replies);
+  const [likes] = useTable(tables.replyLikes);
 
   const me = accounts[0];
+  const loggedOut = useLoggedOut(accountReady, !!me);
   const profileOf = (id: bigint) => profiles.find((p) => p.userId === id);
   const names = new Map(interests.map((i) => [i.id, i.name]));
   return {
     isActive,
     connectionError,
+    loggedOut,
     /** True once the server has said who is signed in and sent their profile. */
     ready: accountReady && (!me || profilesReady),
     /**
@@ -84,13 +104,23 @@ function useRows() {
     slots,
     bookings,
     studentSent,
+    cancellations,
+    resumeReviews,
     messages,
+    chatsSeen,
+    marks,
+    /** True once finished objectives and read alerts are here, so none is counted twice. */
+    marksReady,
     directChats,
     judges,
     reviews,
     competitions,
     mySubmissions,
     hostSubmissions,
+    projects,
+    /** True once saved projects are here. A form that opened early would start empty. */
+    projectsReady,
+    savedCompetitions,
     externships,
     myApplications,
     companyApplications,
@@ -102,6 +132,7 @@ function useRows() {
     badges,
     posts,
     replies,
+    likes,
     profileOf,
     nameOf: (id: bigint) => profileOf(id)?.displayName ?? "Former member",
     tagsOf: (id: bigint, kind: "Interest" | "Skill") =>

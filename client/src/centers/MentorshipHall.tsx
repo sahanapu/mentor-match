@@ -1,13 +1,11 @@
-import { demoCompetitions } from "./demos";
-import { rankMentor } from "../lib/mentorFit";
-import { ArrowLeft, Clock3, Star } from "lucide-react";
+/** Mentorship Hall: find a mentor, answer requests, and open a mentorship or a profile. */
+import { ArrowLeft } from "lucide-react";
 import { useMember, useNow } from "../lib/live";
 import {
   availability,
   hallMentors,
   isLocalMockMentor,
-  metrics,
-  matchPrompts,
+  isSample,
   universityLogo,
   smartPeopleSearch,
   type Person,
@@ -15,24 +13,19 @@ import {
 import { Go, useQuery } from "../lib/query";
 import { ms } from "../lib/time";
 import { places } from "../places";
-import { AtriaLogo } from "../ui/AtriaLogo";
+import { Logo } from "../ui/Logo";
 import { Avatar } from "../ui/Avatar";
 import { Heading } from "./Heading";
 import { HallLayout } from "./HallSidebar";
-import { DemoMatchBadge, MatchRing } from "./MatchRing";
 import { MemberPage } from "./MemberPage";
-import {
-  MentorDetail,
-  SampleMentor,
-  sampleMentor,
-  sampleMentorKeys,
-} from "./MentorDetail";
+import { MentorDetail } from "./MentorDetail";
 import { matchesMentor, MentorFilters } from "./MentorFilters";
 import { MentorshipPage, Mentorships } from "./MentorshipPage";
 import { MentorRequests, StudentRequests } from "./Requests";
 import { latestRequest } from "./requestState";
 import { Save } from "./Save";
 import { Tabs, usePeople, type Tab } from "./Tools";
+import { Workshops } from "./Workshops";
 
 export function MentorshipHall() {
   const live = useMember();
@@ -40,11 +33,9 @@ export function MentorshipHall() {
   const query = useQuery();
   const id = query.id("item") ?? query.id("person");
   const people = hallMentors(live, now);
-  const sampleKey = sampleMentorKeys.find((key) => key === query.get("sample"));
   const picked = people.find((p) => p.id === id);
   const member = id === undefined ? undefined : live.profileOf(id);
   if (
-    sampleKey ||
     picked ||
     (member && !isLocalMockMentor(member.userId, member.displayName))
   ) {
@@ -52,16 +43,13 @@ export function MentorshipHall() {
       <>
         <header className="hall-profile-header">
           <a className="hall-brand" href="/dashboard?fromHall=mentorship">
-            <AtriaLogo /> Atria
+            <Logo /> MentorshipMatch
           </a>
-          <Heading title={places[0]} />
-          <Go className="back mentor-list-back" to={{ tab: "discover" }}>
-            <ArrowLeft aria-hidden="true" /> Back to mentor list
+          <Go className="back" to={{ tab: "discover" }}>
+            <ArrowLeft aria-hidden="true" /> All mentors
           </Go>
         </header>
-        {sampleKey ? (
-          <SampleMentor sampleKey={sampleKey} />
-        ) : picked ? (
+        {picked ? (
           <MentorDetail person={picked} people={people} />
         ) : (
           member && <MemberPage profile={member} />
@@ -87,23 +75,26 @@ export function MentorshipHall() {
     label: live.role === "Mentor" ? "My students" : "My mentors",
   };
   const saved: Tab = { id: "saved", label: "Saved" };
+  const workshops: Tab = { id: "workshops", label: "Workshops" };
   const tabs =
     live.role === "Mentor"
-      ? [requests, active, discover, saved]
+      ? [requests, active, discover, saved, workshops]
       : live.role === "Student"
-        ? [discover, requests, active, saved]
-        : [discover, saved];
+        ? [discover, requests, active, saved, workshops]
+        : [discover, saved, workshops];
   const tab = tabs.find((t) => t.id === query.get("tab"))?.id ?? tabs[0].id;
   return (
     <HallLayout center={0}>
-      <Heading title={places[0]} />
+      <Heading title={places[0]} matching />
       {id !== undefined && (
-        <p className="notice">That person isn't on Atria anymore.</p>
+        <p className="notice">That person isn't on MentorshipMatch anymore.</p>
       )}
       <div className="mentorship-tabs">
         <Tabs tabs={tabs} current={tab} />
       </div>
-      {tab === "active" ? (
+      {tab === "workshops" ? (
+        <Workshops />
+      ) : tab === "active" ? (
         <Mentorships />
       ) : tab === "requests" ? (
         live.role === "Mentor" ? (
@@ -120,10 +111,9 @@ export function MentorshipHall() {
       )}
       {live.role === "Student" && (
         <p className="refer">
-          Can’t find a professor you like on our platform?{" "}
+          Looking for a professor?{" "}
           <a href="/centers/community?tab=professors">
-            Explore our curated database of professors you can reach out to
-            through Atria!
+            Write to one from Outreach Hub.
           </a>
         </p>
       )}
@@ -131,24 +121,7 @@ export function MentorshipHall() {
   );
 }
 
-function Directory({
-  tab,
-  people: members,
-}: {
-  tab: string;
-  people: Person[];
-}) {
-  const now = useNow();
-  const live = useMember();
-  const all =
-    tab === "discover"
-      ? [
-          ...members,
-          ...sampleMentorKeys
-            .filter((key) => !members.length || key.startsWith("demo-"))
-            .map((key) => rankMentor(live, sampleMentor(key, now), now)),
-        ]
-      : members;
+function Directory({ tab, people: all }: { tab: string; people: Person[] }) {
   const { people, tools, chips } = usePeople(
     all,
     "Search names, fields, skills…",
@@ -164,7 +137,7 @@ function Directory({
       {chips}
       <div className="people">
         {people.map((p) => (
-          <MentorCard key={p.key} person={p} sample={p.id === 0n} />
+          <MentorCard key={p.key} person={p} />
         ))}
       </div>
       {!people.length && (
@@ -180,144 +153,67 @@ function Directory({
   );
 }
 
-export function MentorCard({
-  person: p,
-  sample = false,
-}: {
-  person: Person;
-  sample?: boolean;
-}) {
+export function MentorCard({ person: p }: { person: Person }) {
   const live = useMember();
   const now = useNow();
   const outreach = p.kind === "Professor";
-  const prompts = matchPrompts(live, p);
   const logo = universityLogo(p.org);
-  const status =
-    sample || outreach ? undefined : latestRequest(live, p.id)?.status.tag;
-  const hasMatch =
-    sample ||
-    live.recommendations.some(
-      (r) => r.kind.tag === p.kind && r.targetId === p.id,
-    );
-  const contest =
-    sample || outreach
-      ? undefined
-      : live.competitions.find(
-          (c) =>
-            c.hostId === p.id &&
-            c.spots > 0 &&
-            c.status.tag === "Open" &&
-            ms(c.deadline) > now,
-        );
-  const demo = sample && demoCompetitions.find((c) => c.key === p.key);
-  const eventHref = demo
-    ? "/centers/competitions?demo=" + demo.key
-    : contest
-      ? "/centers/competitions?item=" + contest.id
-      : undefined;
+  const status = outreach ? undefined : latestRequest(live, p.id)?.status.tag;
+  const contest = outreach
+    ? undefined
+    : live.competitions.find(
+        (c) =>
+          c.hostId === p.id &&
+          c.spots > 0 &&
+          c.status.tag === "Open" &&
+          ms(c.deadline) > now,
+      );
+  /** One line on where things stand, only when there is something to say. */
+  const note =
+    status && status !== "Withdrawn"
+      ? ({ Pending: "Request sent", Accepted: "Your mentor" }[
+          status as string
+        ] ?? status)
+      : contest
+        ? "Hosting " + contest.title
+        : p.full && !outreach
+          ? "Not taking requests"
+          : "";
   return (
-    <div
-      className={
-        "card mentor-directory-card" +
-        (eventHref ? " hosting-card" : "") +
-        (sample ? " demo-score-card" : "")
-      }
-    >
-      <Go
-        to={
-          outreach
-            ? { tab: "professors", faculty: p.id }
-            : sample
-              ? { sample: p.key }
-              : { item: p.id }
-        }
-      >
+    <div className="card mentor-card">
+      <Go to={outreach ? { tab: "professors", faculty: p.id } : { item: p.id }}>
         <div className="identity">
           <Avatar name={p.name} photo={p.photo} />
-          <div className="mentor-card-name">
+          <div>
             <h2>{p.name}</h2>
-            {sample && <small>Demo profile</small>}
-            <p>{p.field}</p>
-            {p.org && (
-              <small>
-                {logo && <img className="school-mark" alt="" src={logo} />}
-                {p.org}
-              </small>
-            )}
+            <p>{outreach ? p.career || p.field : p.field}</p>
+            <small>
+              {logo && <img className="school-mark" alt="" src={logo} />}
+              {isSample(p) ? "Fictional profile" : p.org}
+            </small>
           </div>
-          {!sample && !eventHref && hasMatch && <MatchRing score={p.total} />}
         </div>
-        {!outreach && (!eventHref || sample) && (
-          <div className="availability">
-            <span>
-              <Clock3 aria-hidden="true" />
-              {eventHref ? p.mode : availability(p.slots)[0] + " · " + p.mode}
-            </span>
-            {p.rating > 0 ? (
-              <b>
-                <Star className="mentor-rating-star" aria-hidden="true" />
-                <span aria-label={`${p.rating.toFixed(1)} out of 5 stars`}>
-                  {p.rating.toFixed(1)}
-                </span>
-              </b>
-            ) : (
-              <small>No ratings yet</small>
-            )}
-          </div>
-        )}
         <p className="mentor-overview">
-          {p.bio || p.headline || p.career || p.field || "No overview yet."}
+          {outreach
+            ? p.topic.split(/;\s*/).slice(0, 3).join(", ")
+            : p.bio || p.headline || p.career}
         </p>
-        {eventHref ? (
-          <strong>{demo ? demo.title : contest?.title}</strong>
-        ) : hasMatch ? (
-          <ul className="mentor-match-bars" aria-label="Match breakdown">
-            {metrics.map((label, index) => {
-              const score = p.parts[index];
-              if (prompts[index])
-                return (
-                  <li key={label} className="match-missing">
-                    <span>{label}</span>
-                    <em>{prompts[index]}</em>
-                  </li>
-                );
-              return (
-                <li key={label}>
-                  <span>{label}</span>
-                  <span className="mentor-match-track" aria-hidden="true">
-                    <span style={{ width: `${score}%` }} />
-                  </span>
-                  <b>{score}%</b>
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <small>Match unavailable</small>
-        )}
-        {outreach ? (
-          <div className="mentor-card-status">{p.career}</div>
-        ) : (
-          !sample &&
-          !eventHref && (
-            <div className="mentor-card-status">
-              {status && status !== "Withdrawn"
-                ? status
-                : p.full
-                  ? "Not taking requests"
-                  : "Direct mentorship"}
-              {p.popular && <small>Highly requested</small>}
-            </div>
-          )
-        )}
+        <div className="mentor-foot">
+          {p.reasons[0] && <span>{p.reasons[0]}</span>}
+          <small>
+            {[
+              live.role === "Student" && p.total > 0 && `${p.total}% match`,
+              !outreach && availability(p.slots)[0],
+              !outreach && p.mode,
+              p.rating > 0 && `${p.rating.toFixed(1)} stars`,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </small>
+          {note && <b>{note}</b>}
+        </div>
       </Go>
-      {sample && <DemoMatchBadge score={p.total} />}
-      {eventHref && (
-        <a className="dark competition-link" href={eventHref}>
-          View competition →
-        </a>
-      )}
-      {!sample && <Save person={p} />}
+      <Save person={p} />
     </div>
   );
 }

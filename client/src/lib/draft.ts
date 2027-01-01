@@ -1,5 +1,8 @@
 import { loadToken } from "./tokenStore";
 
+/** The button only shows where the site has a drafting key. See .env.example. */
+export const canDraftNotes = import.meta.env.VITE_REQUEST_DRAFTS === "on";
+
 /** Ask our Vercel function (api/draft-request.ts) for a first draft of a request note. */
 export type DraftInput = {
   mentorName: string;

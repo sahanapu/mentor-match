@@ -1,18 +1,27 @@
 .atria.admin {
   .numbers {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(148px, 1fr));
-    gap: 14px;
-    margin-bottom: 20px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px 44px;
+    margin: 4px 0 26px;
   }
   .tableWrap {
     overflow-x: auto;
     padding: 8px 18px;
-    border-radius: 20px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
     background: white;
   }
   form .tableWrap {
     padding: 0;
+    border: 0;
+  }
+  /* Phones scroll the table sideways instead of breaking words in half. */
+  @media (max-width: 700px) {
+    .tableWrap td,
+    .tableWrap th {
+      white-space: nowrap;
+    }
   }
   table {
     width: 100%;
@@ -33,7 +42,7 @@
   th {
     font-size: 12px;
     overflow-wrap: normal;
-    color: #56677a;
+    color: var(--soft);
   }
   tr:last-child td {
     border-bottom: 0;
@@ -44,7 +53,7 @@
   .quoted {
     padding: 12px 14px;
     border-radius: 12px;
-    background: #f2f5f9;
+    background: var(--paper);
   }
   .sheet select {
     border: 1px solid var(--line);
@@ -53,14 +62,15 @@
     background: white;
     width: 100%;
   }
-  .numbers .pane {
-    gap: 6px;
-    padding: 18px 16px;
+  .numbers dt {
+    font-size: 13px;
+    color: var(--soft);
   }
-  .numbers strong {
-    font-size: 25px;
+  .numbers dd {
+    margin: 2px 0 0;
+    font-size: 24px;
     line-height: 1.2;
-    letter-spacing: -0.04em;
+    letter-spacing: -0.02em;
     font-weight: 620;
   }
 
@@ -71,14 +81,14 @@
 
   /* The charts. Each column is a button, so it works with a finger and with a keyboard. */
   .charts {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px;
-    margin-bottom: 20px;
+    columns: 2;
+    column-gap: 14px;
+    margin-bottom: 6px;
   }
   .chart {
-    margin: 0;
+    margin: 0 0 14px;
     gap: 14px;
+    break-inside: avoid;
   }
   .chart h2 {
     font-size: 18px;
@@ -113,10 +123,10 @@
     position: absolute;
     left: 0;
     right: 0;
-    border-top: 1px solid #e6ebf1;
+    border-top: 1px solid var(--line);
   }
   .mark:first-child {
-    border-color: #b9c4d0;
+    border-color: #a5a29a;
   }
   .mark b {
     position: absolute;
@@ -126,7 +136,7 @@
     line-height: 16px;
     font-weight: 500;
     white-space: nowrap;
-    color: #56677a;
+    color: var(--soft);
     font-variant-numeric: tabular-nums;
   }
   .bars {
@@ -149,7 +159,7 @@
   }
   .bars button:hover,
   .bars button:focus-visible {
-    background: #213d590d;
+    background: var(--quiet);
   }
   .bars button:active {
     transform: none;
@@ -174,7 +184,6 @@
     width: 76%;
     border-radius: 0;
     /* The gap between two parts, without making the column taller. */
-    box-shadow: inset 0 2px white;
   }
   .stacked button i:last-child {
     border-radius: 4px 4px 0 0;
@@ -191,7 +200,7 @@
     border-radius: 12px;
     background: white;
     border: 1px solid var(--line);
-    box-shadow: 0 8px 24px #17263b24;
+    box-shadow: 0 6px 24px #1a1a191f;
     font-size: 13px;
     pointer-events: none;
   }
@@ -202,7 +211,7 @@
   .weeks {
     display: flex;
     font-size: 11px;
-    color: #56677a;
+    color: var(--soft);
   }
   .weeks span {
     flex: 1;
@@ -237,15 +246,15 @@
   .bar i {
     height: 18px;
     border-radius: 0 4px 4px 0;
-    background: #2454b8;
+    background: var(--ink);
     transition: width 0.3s ease-out;
   }
   .stars li:hover i {
-    background: #17263b;
+    background: var(--ink);
   }
   @media (max-width: 900px) {
     .charts {
-      grid-template-columns: minmax(0, 1fr);
+      columns: 1;
     }
   }
   @media (prefers-reduced-motion: reduce) {

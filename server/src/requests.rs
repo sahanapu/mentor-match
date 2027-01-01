@@ -233,17 +233,23 @@ pub fn end_mentorship(ctx: &ReducerContext, request_id: u64) -> Result<(), Strin
     if request.status != RequestStatus::Accepted {
         return Err("This mentorship isn't active.".into());
     }
-    finish(ctx, request, RequestStatus::Ended);
+    // The two may also have planned a meeting outside the mentorship. That one is off too.
+    use crate::chat::{direct_chat, DIRECT};
+    let chats = ctx.db.direct_chat().student_id().filter(request.student_id);
+    for chat in chats.filter(|chat| chat.mentor_id == request.mentor_id) {
+        close_sessions(ctx, DIRECT | chat.id, me.id);
+    }
+    finish(ctx, request, RequestStatus::Ended, me.id);
     Ok(())
 }
 
-/// Give a request its last status and close its open sessions.
-fn finish(ctx: &ReducerContext, mut request: MentorRequest, status: RequestStatus) {
+/// Give a request its last status and close its open sessions. `by_id` is who ended it.
+fn finish(ctx: &ReducerContext, mut request: MentorRequest, status: RequestStatus, by_id: u64) {
     let request_id = request.id;
     request.status = status;
     request.responded_at = Some(ctx.timestamp);
     ctx.db.mentor_request().id().update(request);
-    close_sessions(ctx, request_id);
+    close_sessions(ctx, request_id, by_id);
 }
 
 /// End everything one person has going, when they are suspended or change role. What they
@@ -257,7 +263,7 @@ pub fn finish_all(ctx: &ReducerContext, user_id: u64) {
         .filter(user_id)
         .chain(ctx.db.direct_chat().mentor_id().filter(user_id))
     {
-        close_sessions(ctx, DIRECT | chat.id);
+        close_sessions(ctx, DIRECT | chat.id, user_id);
     }
     let sent = ctx.db.mentor_request().student_id().filter(user_id);
     let received = ctx.db.mentor_request().mentor_id().filter(user_id);
@@ -273,7 +279,7 @@ pub fn finish_all(ctx: &ReducerContext, user_id: u64) {
             _ if asker == user_id => RequestStatus::Withdrawn,
             _ => RequestStatus::Declined,
         };
-        finish(ctx, request, status);
+        finish(ctx, request, status, user_id);
     }
 }
 

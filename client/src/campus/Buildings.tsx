@@ -35,6 +35,18 @@ async function flipped(url: string) {
 /** Start the scene without the person's levels if the server takes longer than this. */
 const PATIENCE = 2000;
 
+/**
+ * False when the browser would draw 3D on the processor. The campus then freezes the page for
+ * minutes, so those computers keep the flat picture.
+ */
+function hasGraphicsChip() {
+  const test = document
+    .createElement("canvas")
+    .getContext("webgl2", { failIfMajorPerformanceCaveat: true });
+  test?.getExtension("WEBGL_lose_context")?.loseContext();
+  return !!test;
+}
+
 export function Buildings({
   waiting,
   ...view
@@ -66,6 +78,10 @@ export function Buildings({
   }, [waiting]);
   useEffect(() => {
     if (!begun) return;
+    if (!hasGraphicsChip()) {
+      canvas.current!.dataset.ready = "fallback";
+      return;
+    }
     let cleanup: (() => void) | undefined,
       active = true;
     const sky = innerWidth < 760 ? "/sky-small.webp" : "/sky.webp";

@@ -41,6 +41,7 @@ export function SessionPage({
   const active = live.requests.some(
     (r) => r.id === b.requestId && r.status.tag === "Accepted",
   );
+  const off = live.cancellations.find((c) => c.bookingId === b.id);
   const minutes = Math.round((ms(b.endsAt) - ms(b.startsAt)) / MINUTE);
   const state = {
     Scheduled:
@@ -52,10 +53,16 @@ export function SessionPage({
         ? `Waiting for ${name} to accept this time`
         : `${name} proposed this time`,
     Completed: "Finished",
-    Cancelled: "Cancelled",
+    Cancelled: !off
+      ? "Cancelled"
+      : off.byId === live.me.id
+        ? "You cancelled this"
+        : off.confirmed
+          ? `${name} cancelled this`
+          : `${name} can't make this time`,
   }[status];
   useEffect(() => {
-    document.title = b.topic + " · Atria";
+    document.title = b.topic + " · MentorshipMatch";
   }, [b.topic]);
   return (
     <>
@@ -103,12 +110,12 @@ export function SessionPage({
                     location.origin + sessionPage(b.id),
                   )}
                 >
-                  Add to Google Calendar ↗
+                  Add to Google Calendar
                 </a>
                 <button
                   onClick={() =>
                     download(
-                      "atria-session.ics",
+                      "mentorshipmatch-session.ics",
                       "text/calendar",
                       calendarFile(
                         [{ session: b, name }],

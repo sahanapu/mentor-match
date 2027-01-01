@@ -5,7 +5,8 @@ import { useReducer } from "spacetimedb/react";
 import { reducers } from "../module_bindings";
 import type { ForumPost } from "../module_bindings/types";
 import { useAction } from "../lib/action";
-import { useMember, useNow } from "../lib/live";
+import { useMember, useNow, type Member } from "../lib/live";
+import { isSample } from "../lib/people";
 import { Go, go, useQuery } from "../lib/query";
 import { ms, showSoon } from "../lib/time";
 import { say } from "../lib/toast";
@@ -14,7 +15,6 @@ import { Modal } from "../ui/Modal";
 import { PersonLink } from "../ui/PersonLink";
 import { Problem } from "../ui/Problem";
 import { Report } from "../ui/Report";
-import { examples } from "./forumSamples";
 import "./forum.css";
 import { Find } from "./Tools";
 
@@ -40,6 +40,19 @@ function threaded<T extends { body: string }>(
   return groups.flat();
 }
 
+/** How the forum introduces someone. Made-up members are always labeled. */
+function authorOf(live: Member, id: bigint) {
+  const person = live.profileOf(id);
+  const mentor = person?.role.tag === "Mentor";
+  return {
+    name: live.nameOf(id),
+    photo: person?.photoUrl,
+    role:
+      (mentor ? "Mentor · " + person.field : (person?.role.tag ?? "Member")) +
+      (isSample(person) ? " · Fictional" : ""),
+  };
+}
+
 export function Discussions({ tabs }: { tabs: ReactNode }) {
   const live = useMember();
   const now = useNow();
@@ -50,23 +63,8 @@ export function Discussions({ tabs }: { tabs: ReactNode }) {
   const id = query.id("item");
   const picked = live.posts.find((p) => p.id === id);
 
-  const fields = [
-    ...new Set([...live.posts, ...examples].map((p) => p.field)),
-  ].sort();
+  const fields = [...new Set(live.posts.map((p) => p.field))].sort();
   const [popular, setPopular] = useState(false);
-  const example = examples.find((t) => t.key === query.get("example"));
-  const storageKey = "atria-forum-v1-" + live.me.id;
-  const [local] = useState<Record<string, string[]>>(() => {
-    try {
-      return JSON.parse(localStorage.getItem(storageKey) ?? "{}");
-    } catch {
-      return {};
-    }
-  });
-  const [target, setTarget] = useState("");
-  const replyStarter = useReducer(reducers.createReply);
-  const { busy: posting, error: warning, run: submitReply } = useAction();
-  const starterId = (key: string) => 9000000000000000n + BigInt(key);
   const byPost = new Map<bigint, (typeof live.replies)[number][]>();
   for (const reply of live.replies) {
     const list = byPost.get(reply.postId) ?? [];
@@ -74,45 +72,37 @@ export function Discussions({ tabs }: { tabs: ReactNode }) {
     byPost.set(reply.postId, list);
   }
   for (const list of byPost.values()) list.sort((a, b) => Number(a.id - b.id));
-  function activity(id: bigint, at: number, date = "Starter") {
-    const replies = byPost.get(id) ?? [];
+  const rows = live.posts.map((p) => {
+    const replies = byPost.get(p.id) ?? [];
     const last = replies.at(-1);
     return {
-      count: replies.length,
-      at: last ? ms(last.createdAt) : at,
-      date: last ? "Reply · " + showSoon(last.createdAt, now) : date,
-    };
-  }
-  const rows = [
-    ...live.posts.map((p) => ({
       ...p,
-      key: "live-" + p.id,
-      to: { tab: "forum", item: p.id },
-      author: {
-        name: live.nameOf(p.authorId),
-        photo: live.profileOf(p.authorId)?.photoUrl,
-        role: "Member",
-      },
-      ...activity(p.id, ms(p.createdAt), showSoon(p.createdAt, now)),
-    })),
-    ...examples.map((p) => {
-      const info = activity(starterId(p.key), -Number(p.key));
-      return {
-        ...p,
-        ...info,
-        to: { tab: "forum", example: p.key },
-        count: p.replies.length + info.count,
-      };
-    }),
-  ];
-  const related = (topic: string) => (
+      author: authorOf(live, p.authorId),
+      count: replies.length,
+      at: ms(last?.createdAt ?? p.createdAt),
+      date: last
+        ? "Last reply " +
+          showSoon(last.createdAt, now).replace(/^Today/, "today")
+        : showSoon(p.createdAt, now),
+    };
+  });
+  // Mentors who wrote here most recently, to visit from the side of the page.
+  const mentors = [
+    ...new Set(
+      [...live.replies, ...live.posts]
+        .sort((a, b) => ms(b.createdAt) - ms(a.createdAt))
+        .map((row) => row.authorId)
+        .filter((author) => live.profileOf(author)?.role.tag === "Mentor"),
+    ),
+  ].slice(0, 5);
+  const related = (topic: bigint) => (
     <aside className="forum-side">
       <h3>More discussions</h3>
       {rows
-        .filter((r) => r.title !== topic)
+        .filter((r) => r.id !== topic)
         .slice(0, 4)
         .map((r) => (
-          <Go key={r.key} to={r.to}>
+          <Go key={String(r.id)} to={{ tab: "forum", item: r.id }}>
             <small>{r.field}</small>
             <strong>{r.title}</strong>
           </Go>
@@ -125,114 +115,9 @@ export function Discussions({ tabs }: { tabs: ReactNode }) {
         <div>
           <Discussion post={picked} />
         </div>
-        {related(picked.title)}
+        {related(picked.id)}
       </div>
     );
-  if (example) {
-    const replies = [
-      ...example.replies,
-      ...(byPost.get(starterId(example.key)) ?? []).map((r) => ({
-        body: r.body,
-        replyId: r.id,
-        authorId: r.authorId,
-        author: {
-          name: live.nameOf(r.authorId),
-          role: "Member",
-          photo: live.profileOf(r.authorId)?.photoUrl ?? "",
-        },
-      })),
-      ...(local[example.key] ?? []).map((body) => ({
-        body,
-        author: {
-          name: live.profile.displayName,
-          role: "You · Local draft",
-          photo: live.profile.photoUrl,
-        },
-      })),
-    ];
-    return (
-      <div className="forum-layout">
-        <div className="forum-paper">
-          <Go className="back" to={{ tab: "forum" }}>
-            <ArrowLeft />
-            All discussions
-          </Go>
-          <article>
-            <Byline author={example.author} />
-            <h2>{example.title}</h2>
-            <p>{example.body}</p>
-            <small>{example.field} · Discussion starter</small>
-          </article>
-          <h3>Replies ({replies.length})</h3>
-          {threaded(replies, (r) => r.author.name).map(
-            ({ row: r, index: i, followup: nested }) => {
-              const followup =
-                i === 2 &&
-                i < example.replies.length &&
-                r.author.name === example.author.name;
-              return (
-                <article
-                  className={
-                    "forum-reply" + (followup || nested ? " followup" : "")
-                  }
-                  key={i}
-                >
-                  <Byline author={r.author} />
-                  <p>{r.body}</p>
-                  {"replyId" in r &&
-                    typeof r.replyId === "bigint" &&
-                    "authorId" in r &&
-                    r.authorId !== live.me.id && (
-                      <Report kind="Reply" id={r.replyId} />
-                    )}
-                  <ReplyActions
-                    id={storageKey + "-" + example.key + "-" + i}
-                    respond={() => setTarget(r.author.name)}
-                  />
-                </article>
-              );
-            },
-          )}
-          {target && (
-            <button onClick={() => setTarget("")}>Cancel reply</button>
-          )}
-          <form
-            id="forum-response"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const form = e.currentTarget;
-              const body = String(new FormData(form).get("body")).trim();
-              if (!body) return;
-              void submitReply(
-                () =>
-                  replyStarter({
-                    postId: starterId(example.key),
-                    body: target ? "@" + target + " " + body : body,
-                  }),
-                () => {
-                  setTarget("");
-                  form.reset();
-                },
-              );
-            }}
-          >
-            <label>
-              {target ? "Reply to " + target : "Your reply"}
-              <textarea name="body" rows={3} required maxLength={1000} />
-            </label>
-            <Problem text={warning} />
-            <div className="flex">
-              <small>Visible to members.</small>
-              <button disabled={posting} className="dark">
-                Reply
-              </button>
-            </div>
-          </form>
-        </div>
-        {related(example.title)}
-      </div>
-    );
-  }
   const filtered = rows
     .filter((p) => !field || p.field === field)
     .filter((p) =>
@@ -275,7 +160,11 @@ export function Discussions({ tabs }: { tabs: ReactNode }) {
       <div className="forum-layout">
         <div className="forum-feed">
           {filtered.map((p) => (
-            <Go key={p.key} className="forum-paper" to={p.to}>
+            <Go
+              key={String(p.id)}
+              className="forum-paper"
+              to={{ tab: "forum", item: p.id }}
+            >
               <Byline author={p.author} />
               <h2>{p.title}</h2>
               <p>{p.body}</p>
@@ -290,7 +179,11 @@ export function Discussions({ tabs }: { tabs: ReactNode }) {
             </Go>
           ))}
           {!filtered.length && (
-            <p className="blank">No discussions match your search.</p>
+            <p className="blank">
+              {rows.length
+                ? "No discussions match your search."
+                : "No discussions yet. Start the first one."}
+            </p>
           )}
         </div>
         <aside className="forum-side">
@@ -299,20 +192,26 @@ export function Discussions({ tabs }: { tabs: ReactNode }) {
             .sort((a, b) => b.count - a.count)
             .slice(0, 3)
             .map((r) => (
-              <Go key={r.key} to={r.to}>
+              <Go key={String(r.id)} to={{ tab: "forum", item: r.id }}>
                 <small>
                   {r.author.name} · {r.count} replies
                 </small>
                 <strong>{r.title}</strong>
               </Go>
             ))}
-          {live.role !== "Mentor" && <h3>Mentors in the forum</h3>}
-          {live.role !== "Mentor" &&
-            examples.slice(0, 5).map((t) => (
-              <a key={t.key} href={"/centers/mentorship?sample=demo-" + t.key}>
-                <Byline author={t.replies[0].author} />
-              </a>
-            ))}
+          {live.role !== "Mentor" && mentors.length > 0 && (
+            <>
+              <h3>Mentors in the forum</h3>
+              {mentors.map((mentor) => (
+                <a
+                  key={String(mentor)}
+                  href={"/centers/mentorship?item=" + mentor}
+                >
+                  <Byline author={authorOf(live, mentor)} />
+                </a>
+              ))}
+            </>
+          )}
         </aside>
       </div>
       {writing && (
@@ -340,24 +239,24 @@ function Byline({
   );
 }
 
-function ReplyActions({ id, respond }: { id: string; respond: () => void }) {
-  const [liked, setLiked] = useState(
-    () => localStorage.getItem(id) === "liked",
-  );
+function ReplyActions({ id, respond }: { id: bigint; respond: () => void }) {
+  const { likes } = useMember();
+  const like = useReducer(reducers.likeReply);
+  const { busy, error, run } = useAction();
+  const row = likes.find((l) => l.replyId === id);
+  const liked = !!row?.mine;
   return (
     <div className="reply-actions">
       <button
-        aria-label="Like reply"
+        aria-label={liked ? "Unlike reply" : "Like reply"}
         aria-pressed={liked}
-        onClick={() => {
-          if (liked) localStorage.removeItem(id);
-          else localStorage.setItem(id, "liked");
-          setLiked(!liked);
-        }}
+        disabled={busy}
+        onClick={() => void run(() => like({ replyId: id, liked: !liked }))}
       >
         <Heart fill={liked ? "currentColor" : "none"} />
-        {liked ? "Liked" : "Like"}
+        {row ? `${row.count} ${row.count === 1 ? "like" : "likes"}` : "Like"}
       </button>
+      <Problem text={error} />
       <button
         onClick={() => {
           respond();
@@ -427,8 +326,8 @@ function PostForm({ done }: { done: () => void }) {
         />
       </label>
       <small>
-        Everyone on Atria can read this. Leave out your address, phone number
-        and passwords.
+        Everyone on MentorshipMatch can read this. Leave out your address, phone
+        number and passwords.
       </small>
       <Problem text={error} />
       <button className="dark" disabled={busy}>
@@ -508,7 +407,7 @@ function Discussion({ post }: { post: ForumPost }) {
               </small>
               <p>{r.body}</p>
               <ReplyActions
-                id={"forum-like-" + live.me.id + "-" + r.id}
+                id={r.id}
                 respond={() => setTarget(live.nameOf(r.authorId))}
               />
               {r.authorId !== live.me.id && <Report kind="Reply" id={r.id} />}

@@ -2,7 +2,7 @@
 
 use crate::auth::{require_ready, require_user, viewer};
 use crate::{check, Role};
-use spacetimedb::{ReducerContext, Table, Timestamp, ViewContext};
+use spacetimedb::{ReducerContext, SpacetimeType, Table, Timestamp, ViewContext};
 use std::time::Duration;
 
 const DAY: Duration = Duration::from_secs(24 * 60 * 60);
@@ -63,8 +63,6 @@ pub fn create_post(
     Ok(())
 }
 
-// Stable IDs for the ten built-in discussions, above the generated post range.
-const STARTERS: std::ops::RangeInclusive<u64> = 9_000_000_000_000_001..=9_000_000_000_000_010;
 /// Reply to a discussion.
 #[spacetimedb::reducer]
 pub fn create_reply(ctx: &ReducerContext, post_id: u64, body: String) -> Result<(), String> {
@@ -72,13 +70,11 @@ pub fn create_reply(ctx: &ReducerContext, post_id: u64, body: String) -> Result<
     let mine = ctx.db.forum_reply().author_id().filter(me.id);
     let today = mine.filter(|reply| ctx.timestamp < reply.created_at + DAY);
     check::limit(today.count(), 100, "You can write 100 replies a day.")?;
-    if !STARTERS.contains(&post_id) {
-        ctx.db
-            .forum_post()
-            .id()
-            .find(post_id)
-            .ok_or("Discussion not found.")?;
-    }
+    ctx.db
+        .forum_post()
+        .id()
+        .find(post_id)
+        .ok_or("Discussion not found.")?;
     ctx.db.forum_reply().insert(ForumReply {
         id: 0,
         post_id,
@@ -108,8 +104,87 @@ pub fn delete_post(ctx: &ReducerContext, post_id: u64) -> Result<(), String> {
 
 /// Delete a discussion and its replies. Shared with the admin panel.
 pub fn remove_post(ctx: &ReducerContext, post_id: u64) {
-    ctx.db.forum_reply().post_id().delete(post_id);
+    let replies = ctx.db.forum_reply().post_id().filter(post_id);
+    for reply in replies.collect::<Vec<_>>() {
+        remove_reply(ctx, reply.id);
+    }
     ctx.db.forum_post().id().delete(post_id);
+}
+
+/// Delete a reply and its likes.
+pub fn remove_reply(ctx: &ReducerContext, reply_id: u64) {
+    ctx.db.reply_like().reply_id().delete(reply_id);
+    ctx.db.forum_reply().id().delete(reply_id);
+}
+
+/// One person's like on a reply. Private: others only see the count.
+#[spacetimedb::table(accessor = reply_like)]
+pub struct ReplyLike {
+    #[primary_key]
+    #[auto_inc]
+    pub id: u64,
+    #[index(btree)]
+    pub reply_id: u64,
+    #[index(btree)]
+    pub user_id: u64,
+}
+
+/// Like a reply, or take the like back.
+#[spacetimedb::reducer]
+pub fn like_reply(ctx: &ReducerContext, reply_id: u64, liked: bool) -> Result<(), String> {
+    let me = require_ready(ctx, &Role::ALL)?;
+    ctx.db
+        .forum_reply()
+        .id()
+        .find(reply_id)
+        .ok_or("Reply not found.")?;
+    let likes = ctx.db.reply_like();
+    let old = likes
+        .reply_id()
+        .filter(reply_id)
+        .find(|l| l.user_id == me.id);
+    match (old, liked) {
+        (None, true) => {
+            likes.insert(ReplyLike {
+                id: 0,
+                reply_id,
+                user_id: me.id,
+            });
+        }
+        (Some(like), false) => {
+            likes.id().delete(like.id);
+        }
+        _ => {}
+    }
+    Ok(())
+}
+
+/// How many people liked a reply, and whether the caller is one of them.
+#[derive(SpacetimeType)]
+pub struct ReplyLikes {
+    pub reply_id: u64,
+    pub count: u32,
+    pub mine: bool,
+}
+
+/// Likes on every reply that has any, for signed-in users.
+#[spacetimedb::view(accessor = reply_likes, public)]
+pub fn reply_likes(ctx: &ViewContext) -> Vec<ReplyLikes> {
+    let Some(me) = viewer(ctx) else {
+        return Vec::new();
+    };
+    replies(ctx)
+        .into_iter()
+        .filter_map(|reply| {
+            let likes = ctx.db.reply_like().reply_id().filter(reply.id);
+            let people: Vec<u64> = likes.map(|like| like.user_id).collect();
+            (!people.is_empty()).then(|| ReplyLikes {
+                reply_id: reply.id,
+                count: people.len() as u32,
+                mine: people.contains(&me.id),
+            })
+        })
+        .collect()
 }
 
 /// Every discussion, for signed-in users.
@@ -124,13 +199,8 @@ pub fn posts(ctx: &ViewContext) -> Vec<ForumPost> {
 /// Every reply, for signed-in users.
 #[spacetimedb::view(accessor = replies, public)]
 pub fn replies(ctx: &ViewContext) -> Vec<ForumReply> {
-    if viewer(ctx).is_none() {
-        return vec![];
-    }
     posts(ctx)
         .into_iter()
-        .map(|post| post.id)
-        .chain(STARTERS)
-        .flat_map(|id| ctx.db.forum_reply().post_id().filter(id))
+        .flat_map(|post| ctx.db.forum_reply().post_id().filter(post.id))
         .collect()
 }

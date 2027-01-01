@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { ChevronRight, X } from "lucide-react";
-import { useMember } from "../lib/live";
+import { useReducer, useTable } from "spacetimedb/react";
+import { reducers, tables } from "../module_bindings";
+import { useAction } from "../lib/action";
+import { Problem } from "../ui/Problem";
 import {
   availability,
   fits,
@@ -24,30 +27,8 @@ const supportedFilters = new Set([
   ...groups,
 ]);
 
-type Preset = { name: string; filters: Filters };
-
-function loadPresets(key: string): Preset[] {
-  try {
-    const stored: unknown = JSON.parse(localStorage.getItem(key) ?? "[]");
-    if (!Array.isArray(stored)) return [];
-    return stored.filter(
-      (item) =>
-        item &&
-        typeof item.name === "string" &&
-        item.filters &&
-        Object.values(item.filters).every(
-          (values) =>
-            Array.isArray(values) &&
-            values.every((value) => typeof value === "string"),
-        ),
-    );
-  } catch {
-    return [];
-  }
-}
-
 function matchRange(filters: Filters) {
-  const parts = filters[rangeKey]?.[0]?.match(/^(\d+)–(\d+)% match$/);
+  const parts = filters[rangeKey]?.[0]?.match(/^(\d+)(?:–| to )(\d+)% match$/);
   return parts ? [Number(parts[1]), Number(parts[2])] : [0, 100];
 }
 
@@ -79,9 +60,10 @@ export function MentorFilters({
   value,
   apply,
 }: PeopleFilterProps) {
-  const { me } = useMember();
-  const storageKey = `atria.mentor-filters.${me.id}`;
-  const [presets, setPresets] = useState(() => loadPresets(storageKey));
+  const [presets] = useTable(tables.mySavedFilters);
+  const save = useReducer(reducers.saveFilter);
+  const remove = useReducer(reducers.removeFilter);
+  const { busy, error, run } = useAction();
   const [name, setName] = useState("");
   const [draft, setDraft] = useState(value);
   const [minimum, maximum] = matchRange(draft);
@@ -93,19 +75,10 @@ export function MentorFilters({
     ...new Set(all.map((person) => person.field).filter(Boolean)),
   ].sort();
 
-  function updatePresets(next: Preset[]) {
-    setPresets(next);
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(next));
-    } catch {
-      // Keep the presets usable in this panel when browser storage is unavailable.
-    }
-  }
-
   function setRange(min: number, max: number) {
     setDraft((current) => ({
       ...current,
-      [rangeKey]: min === 0 && max === 100 ? [] : [`${min}–${max}% match`],
+      [rangeKey]: min === 0 && max === 100 ? [] : [`${min} to ${max}% match`],
     }));
   }
 
@@ -159,11 +132,13 @@ export function MentorFilters({
               event.preventDefault();
               const label = name.trim();
               if (!label) return;
-              updatePresets([
-                ...presets.filter((preset) => preset.name !== label),
-                { name: label, filters: draft },
-              ]);
-              setName("");
+              const groups = Object.entries(draft)
+                .filter(([, picks]) => picks.length)
+                .map(([group, picks]) => ({ name: group, picks }));
+              void run(
+                () => save({ name: label, groups }),
+                () => setName(""),
+              );
             }}
           >
             <input
@@ -173,21 +148,22 @@ export function MentorFilters({
               maxLength={48}
               onChange={(event) => setName(event.target.value)}
             />
-            <button type="submit" disabled={!name.trim()}>
+            <button type="submit" disabled={busy || !name.trim()}>
               Save filter
             </button>
           </form>
+          <Problem text={error} />
           {presets.length > 0 && (
             <ul className="mentor-filter-presets">
               {presets.map((preset) => (
-                <li key={preset.name}>
+                <li key={String(preset.id)}>
                   <button
                     onClick={() =>
                       setDraft(
                         Object.fromEntries(
-                          Object.entries(preset.filters).filter(([group]) =>
-                            supportedFilters.has(group),
-                          ),
+                          preset.groups
+                            .filter((group) => supportedFilters.has(group.name))
+                            .map((group) => [group.name, group.picks]),
                         ),
                       )
                     }
@@ -196,11 +172,8 @@ export function MentorFilters({
                   </button>
                   <button
                     aria-label={`Delete ${preset.name}`}
-                    onClick={() =>
-                      updatePresets(
-                        presets.filter(({ name }) => name !== preset.name),
-                      )
-                    }
+                    disabled={busy}
+                    onClick={() => void run(() => remove({ id: preset.id }))}
                   >
                     <X />
                   </button>
@@ -223,12 +196,12 @@ export function MentorFilters({
         <section className="mentor-filter-section">
           <h3>Match score</h3>
           <p className="mentor-filter-range-label">
-            {minimum}% – {maximum}% match
+            {minimum}% to {maximum}% match
           </p>
           <div
             className="mentor-filter-range"
             style={{
-              background: `linear-gradient(to right, #d9dbe0 ${minimum}%, #61666f ${minimum}%, #61666f ${maximum}%, #d9dbe0 ${maximum}%) center / 100% 5px no-repeat`,
+              background: `linear-gradient(to right, #e0ddd5 ${minimum}%, #1a1a19 ${minimum}%, #1a1a19 ${maximum}%, #e0ddd5 ${maximum}%) center / 100% 5px no-repeat`,
             }}
           >
             <input

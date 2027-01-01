@@ -1,9 +1,32 @@
 /* Small additions to Musty's system, used on the campus and in the centers. */
-.initials {
+
+/* The browser's own arrow touches the edge of the box, so every menu uses this one.
+   Each page sets its own menu background, which would remove the arrow without !important. */
+select:not([multiple]) {
+  appearance: none;
+  padding-right: 36px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235c5a55' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+  background-position: right 12px center !important;
+  background-repeat: no-repeat !important;
+  background-size: 16px !important;
+  text-overflow: ellipsis;
+}
+input::file-selector-button {
+  margin-right: 12px;
+  padding: 6px 12px;
+  border: 1px solid #e0ddd5;
+  border-radius: 8px;
+  background: #f6f5f1;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.initials,
+.face.initials {
   display: grid;
   place-content: center;
-  background: #e3e9ef !important;
-  color: #2b3f57;
+  background: #e4e1d9 !important;
+  color: #3a3936;
   font-weight: 620;
   letter-spacing: -0.02em;
 }
@@ -18,7 +41,7 @@
 }
 .tagInput .tagList button {
   background: white;
-  border: 1px solid #213d591c;
+  border: 1px solid #e0ddd5;
   border-radius: 12px;
   min-height: 34px;
   padding: 4px 11px;
@@ -39,7 +62,7 @@ button.quiet {
   border: 0;
   background: none;
   font-size: 12px;
-  color: #56677a;
+  color: #5c5a55;
   text-decoration: underline;
 }
 button:disabled {
@@ -72,7 +95,7 @@ button:disabled {
   width: fit-content;
   padding: 9px 14px;
   border-radius: 16px;
-  background: #eef1f4;
+  background: #f1efe9;
   overflow-wrap: anywhere;
 }
 .bubble p {
@@ -84,7 +107,7 @@ button:disabled {
 }
 .bubble.mine {
   margin-left: auto;
-  background: #1e2a38;
+  background: #1a1a19;
   color: white;
 }
 .bubble.mine small {
@@ -101,6 +124,22 @@ button:disabled {
   flex: 1;
   min-width: 0;
 }
+.offline {
+  position: fixed;
+  z-index: 61;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 18px;
+  border-radius: 20px;
+  background: #1a1a19;
+  color: white;
+  font:
+    15px/1.4 "Inter Variable",
+    sans-serif;
+  white-space: nowrap;
+}
 .toast {
   position: fixed;
   z-index: 60;
@@ -110,8 +149,8 @@ button:disabled {
   width: max-content;
   max-width: 88vw;
   padding: 12px 20px;
-  border-radius: 20px;
-  background: #1a1a1a;
+  border-radius: 10px;
+  background: #1a1a19;
   color: white;
   font:
     15px/1.4 "Inter Variable",
@@ -155,6 +194,22 @@ main > .fine {
   font:
     500 11px/1.5 "Inter Variable",
     sans-serif;
+}
+/* "Report" waits until you point at the message. Touch screens always show it. */
+@media (hover: hover) {
+  .bubble:not(.mine) {
+    position: relative;
+  }
+  .bubble > button.quiet {
+    position: absolute;
+    left: calc(100% + 8px);
+    bottom: 2px;
+    opacity: 0;
+  }
+  .bubble:hover > button.quiet,
+  .bubble > button.quiet:focus-visible {
+    opacity: 1;
+  }
 }
 main > .fine a {
   color: inherit;

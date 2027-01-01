@@ -4,7 +4,8 @@ export function Poster({ id }: { id: bigint }) {
   return (
     <div aria-hidden className={"poster art" + art}>
       <svg viewBox="0 0 300 200">
-        {Array.from({ length: 18 }, (_, n) =>
+        {/* The slanted lines need more copies to reach the right edge. */}
+        {Array.from({ length: art === 1 ? 25 : 18 }, (_, n) =>
           art === 0 ? (
             <ellipse
               key={n}

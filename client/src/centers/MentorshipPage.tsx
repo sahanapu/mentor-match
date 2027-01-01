@@ -8,10 +8,10 @@ import { chats } from "../lib/chats";
 import { useMember, useNow } from "../lib/live";
 import { otherPerson } from "../lib/people";
 import { Go } from "../lib/query";
-import { useSeen } from "../lib/seen";
 import { ms, showDay, showSoon } from "../lib/time";
 import { say } from "../lib/toast";
 import { Avatar } from "../ui/Avatar";
+import { AskResume } from "./AskResume";
 import { PersonLink } from "../ui/PersonLink";
 import { Problem } from "../ui/Problem";
 import { Thread } from "../ui/Thread";
@@ -30,7 +30,10 @@ const nextSession = (bookings: readonly Booking[], id: bigint, now: number) =>
 export function Mentorships() {
   const live = useMember();
   const now = useNow();
-  const active = chats(live, useSeen());
+  const active = chats(live).flatMap((chat) => {
+    const request = live.requests.find((r) => r.id === chat.id);
+    return chat.kind === "Accepted" && request ? [{ ...chat, request }] : [];
+  });
   const ended = live.requests
     .filter((r) => r.status.tag === "Ended")
     .sort((a, b) => Number(b.id - a.id));
@@ -108,7 +111,7 @@ export function MentorshipPage({ request }: { request: MentorRequest }) {
   const mentor = request.mentorId === live.me.id;
   const active = request.status.tag === "Accepted";
   useEffect(() => {
-    document.title = name + " · Atria";
+    document.title = name + " · MentorshipMatch";
   }, [name]);
   return (
     <>
@@ -133,9 +136,12 @@ export function MentorshipPage({ request }: { request: MentorRequest }) {
               </div>
             </div>
             {active ? (
-              <a className="dark" href={bookLink(request)}>
-                {mentor ? "Propose a time" : "Book a session"}
-              </a>
+              <div className="flex">
+                <a className="dark" href={bookLink(request)}>
+                  {mentor ? "Propose a time" : "Book a session"}
+                </a>
+                <AskResume mentorId={other} />
+              </div>
             ) : (
               <p>
                 This mentorship has ended. You can still read your messages and
