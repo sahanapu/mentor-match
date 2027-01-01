@@ -96,7 +96,9 @@ test("mentors get alerts that open their own dashboard", () => {
     cancellations: [],
     resumeReviews: [],
     reviews: [],
-    competitions: [{ id: 3n, hostId: 1n, title: "Design" }],
+    competitions: [
+      { id: 3n, hostId: 1n, title: "Design", status: { tag: "Open" } },
+    ],
     mySubmissions: [],
     hostSubmissions: [
       {

@@ -9,7 +9,7 @@ import type { PrizeKind } from "../module_bindings/types";
 import { useAction } from "../lib/action";
 import { useMember } from "../lib/live";
 import { go } from "../lib/query";
-import { DAY, fromInput, toInput } from "../lib/time";
+import { DAY, endOfDay, fromInput, toInput } from "../lib/time";
 import { Problem } from "../ui/Problem";
 
 const templates = [
@@ -209,7 +209,7 @@ export function CompetitionForm({ done }: { done: () => void }) {
             required
             min={toInput(Date.now())}
             max={toInput(Date.now() + 365 * DAY)}
-            defaultValue={toInput(Date.now() + 14 * DAY)}
+            defaultValue={toInput(endOfDay(Date.now() + 14 * DAY))}
           />
         </label>
         <fieldset className="competition-prizes">
@@ -225,19 +225,29 @@ export function CompetitionForm({ done }: { done: () => void }) {
                   <option value="Other">Something else</option>
                 </select>
               </label>
-              {["First place", "Second place (optional)", "Third place (optional)"].map((label, index) => (
+              {[
+                "First place",
+                "Second place (optional)",
+                "Third place (optional)",
+              ].map((label, index) => (
                 <label key={label}>
                   {label}
                   <input
                     name={["prizeText", "secondPrize", "thirdPrize"][index]}
                     value={prizes[index]}
-                    onChange={(e) => setPrizes(prizes.map((value, place) =>
-                      place === index ? e.target.value : value
-                    ))}
+                    onChange={(e) =>
+                      setPrizes(
+                        prizes.map((value, place) =>
+                          place === index ? e.target.value : value,
+                        ),
+                      )
+                    }
                     required={index === 0}
                     minLength={3}
                     maxLength={200}
-                    placeholder={index === 0 ? "Four weekly mentoring sessions" : undefined}
+                    placeholder={
+                      index === 0 ? "Four weekly mentoring sessions" : undefined
+                    }
                   />
                 </label>
               ))}

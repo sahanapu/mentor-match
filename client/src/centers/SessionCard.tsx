@@ -111,9 +111,10 @@ export function CancelSession({ booking: b }: { booking: Booking }) {
   );
 }
 
-/** Answer a time the mentor suggested. The mentor can only take it back. */
+/** Answer a suggested time. Whoever suggested it can only take it back. */
 export function AnswerProposal({ booking: b }: { booking: Booking }) {
   const live = useMember();
+  const passed = ms(b.startsAt) <= useNow();
   const respond = useReducer(reducers.respondProposal);
   const cancel = useReducer(reducers.cancelBooking);
   const { busy, error, run } = useAction();
@@ -124,6 +125,7 @@ export function AnswerProposal({ booking: b }: { booking: Booking }) {
     );
   return (
     <>
+      {passed && <small>This time passed without an answer.</small>}
       {(live.studentSent(b.id) ? b.studentId : b.mentorId) === live.me.id ? (
         <button
           disabled={busy}
@@ -138,11 +140,17 @@ export function AnswerProposal({ booking: b }: { booking: Booking }) {
         </button>
       ) : (
         <div className="flex">
-          <button className="dark" disabled={busy} onClick={() => answer(true)}>
-            Approve meeting
-          </button>
+          {!passed && (
+            <button
+              className="dark"
+              disabled={busy}
+              onClick={() => answer(true)}
+            >
+              Approve meeting
+            </button>
+          )}
           <button disabled={busy} onClick={() => answer(false)}>
-            Decline
+            {passed ? "Clear it" : "Decline"}
           </button>
         </div>
       )}

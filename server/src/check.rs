@@ -1,5 +1,6 @@
 //! Input checks shared by every reducer. The client checks too, but these are the real ones.
 
+use crate::moderation::inappropriate;
 use spacetimedb::Timestamp;
 use std::time::Duration;
 
@@ -28,10 +29,15 @@ pub fn limit(count: usize, max: usize, message: &str) -> Result<(), String> {
 /// Trim `value` and make sure it has between `min` and `max` characters.
 pub fn text(label: &str, value: &str, min: usize, max: usize) -> Result<String, String> {
     let value = bounded(label, value, min, max)?;
-    if crate::moderation::inappropriate(&value) {
-        return Err(format!(
-            "{label} contains profanity or abusive language. Please rephrase it."
-        ));
+    if inappropriate(&value) {
+        // In a long text such as a résumé, say where to look.
+        let line = value.lines().find(|line| inappropriate(line));
+        let start: String = line.unwrap_or_default().trim().chars().take(60).collect();
+        return Err(if value.lines().count() > 1 && !start.is_empty() {
+            format!("{label} contains profanity or abusive language. Please rephrase the line that starts \"{start}\".")
+        } else {
+            format!("{label} contains profanity or abusive language. Please rephrase it.")
+        });
     }
     Ok(value)
 }

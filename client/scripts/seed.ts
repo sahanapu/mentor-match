@@ -1,6 +1,6 @@
 import { tables, type DbConnection } from "../src/module_bindings";
 import { parseRecords, toMentor, toProfessor } from "../src/lib/csv";
-import { DAY, HOUR } from "../src/lib/time";
+import { DAY, HOUR, endOfDay } from "../src/lib/time";
 import { Timestamp } from "spacetimedb";
 import { connect, isLocal, PASSWORD } from "./connect";
 import {
@@ -64,7 +64,7 @@ export async function seed(host: string, database: string) {
         prizeKind: { tag: "Mentorship" },
         prizeText: "Four mentoring sessions",
         spots: 2,
-        deadline: at(Date.now() + days * DAY),
+        deadline: at(endOfDay(Date.now() + days * DAY)),
       },
     });
   console.log("Mentors, open times and competitions added.");
@@ -85,7 +85,7 @@ export async function seed(host: string, database: string) {
     field: "Climate science",
     weeks: 4,
     remote: true,
-    deadline: at(Date.now() + 20 * DAY),
+    deadline: at(endOfDay(Date.now() + 20 * DAY)),
   });
 
   await addWorkshop(admin);

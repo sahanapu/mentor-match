@@ -37,7 +37,7 @@ pub fn project(link: &str) -> ProjectInput {
     }
 }
 
-fn enter(world: &World, name: &str, competition: u64) {
+pub fn enter(world: &World, name: &str, competition: u64) {
     world
         .run(name, |ctx| register_entry(ctx, competition))
         .unwrap();
@@ -49,7 +49,7 @@ fn enter(world: &World, name: &str, competition: u64) {
 }
 
 /// Max hosts a challenge that Ana and Ben enter. Returns the competition id.
-fn hosted(world: &World, spots: u8) -> u64 {
+pub fn hosted(world: &World, spots: u8) -> u64 {
     world.join("max", Role::Mentor);
     world.join("ana", Role::Student);
     world.join("ben", Role::Student);
@@ -73,7 +73,7 @@ fn hosted(world: &World, spots: u8) -> u64 {
     id
 }
 
-fn score(world: &World, name: &str, entry: u64, points: u8) -> Result<(), String> {
+pub fn score(world: &World, name: &str, entry: u64, points: u8) -> Result<(), String> {
     world.run(name, |ctx| {
         score_submission(ctx, entry, points, "Nice work".into())
     })

@@ -133,6 +133,7 @@
   .forum-feed {
     gap: 0;
     background: #fff;
+    border: 1px solid var(--line);
     border-radius: 12px;
     overflow: hidden;
   }
@@ -141,6 +142,9 @@
     border-bottom: 1px solid var(--line);
     border-radius: 0;
     box-shadow: none;
+  }
+  .forum-feed .forum-paper:last-child {
+    border-bottom: 0;
   }
   .forum-feed .forum-paper:hover {
     background: var(--paper);

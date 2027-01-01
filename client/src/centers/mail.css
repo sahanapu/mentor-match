@@ -5,7 +5,7 @@
   gap: 16px;
   margin-top: 16px;
 }
-.outreach-messages .mailbox {
+.atria .outreach-messages .mailbox {
   min-width: 0;
   margin: 0;
 }
@@ -14,8 +14,9 @@
   flex-direction: column;
   gap: 4px;
   padding: 8px;
-  background: #ffffffa8;
-  border-radius: 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
 }
 .mail-folders a {
   display: flex;
@@ -26,7 +27,7 @@
   font-size: 14px;
 }
 .mail-folders a:hover {
-  background: #fff;
+  background: var(--paper);
 }
 .mail-folders a[aria-current="page"] {
   background: var(--ink);
@@ -81,8 +82,15 @@
     font-size: 16px;
     white-space: pre-wrap;
     font-weight: 400;
-    min-height: 36vh;
     resize: vertical;
+  }
+  > textarea {
+    min-height: 36vh;
+    padding: 12px;
+  }
+  /* Buttons under a letter keep their own width. */
+  &.letter > :is(button, a) {
+    justify-self: start;
   }
   footer {
     display: flex;
@@ -95,11 +103,11 @@
     font-size: 13px;
   }
   .mail-search {
-    width: min(580px, calc(100% - 40px));
+    width: calc(100% - 32px);
     height: 46px;
     display: flex;
     align-items: center;
-    margin: 14px 20px;
+    margin: 16px;
     padding: 0 16px;
     border: 0;
     background: var(--paper);

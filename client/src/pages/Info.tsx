@@ -18,10 +18,12 @@ export function Page({
   }, [title]);
   return (
     <Frame back="Go to Atria">
-      <div className="heading">
-        <h1>{title}</h1>
+      <div className="reading">
+        <div className="heading">
+          <h1>{title}</h1>
+        </div>
+        <div className="stack">{children}</div>
       </div>
-      <div className="narrow stack">{children}</div>
     </Frame>
   );
 }
@@ -81,7 +83,7 @@ export function About() {
           Built for the Business Professionals of America Virtual Web
           Application Team event.
         </p>
-        <dl>
+        <dl className="facts">
           {Object.entries(credits).map(([label, value]) => (
             <div key={label}>
               <dt>{label}</dt>

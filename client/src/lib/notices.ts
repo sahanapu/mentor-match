@@ -157,6 +157,7 @@ export function notices(
       );
     if (
       b.status.tag === "Proposed" &&
+      ms(b.startsAt) > now &&
       (live.studentSent(b.id) ? b.mentorId : b.studentId) === me.id
     )
       add(
@@ -195,6 +196,9 @@ export function notices(
   }
   const titleOf = (id: bigint) =>
     live.competitions.find((c) => c.id === id)?.title ?? contests;
+  // Scores are final once a competition closes.
+  const isOpen = (id: bigint) =>
+    live.competitions.some((c) => c.id === id && c.status.tag === "Open");
   for (const s of live.mySubmissions)
     if (s.score !== undefined)
       add(
@@ -206,7 +210,7 @@ export function notices(
         "/centers/competitions?item=" + s.competitionId,
       );
   for (const s of live.hostSubmissions)
-    if (s.link && s.score === undefined)
+    if (s.link && s.score === undefined && isOpen(s.competitionId))
       add(
         true,
         "entry" + s.id,

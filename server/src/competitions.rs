@@ -2,7 +2,7 @@
 
 use crate::auth::{require_ready, require_role, viewer};
 use crate::curriculum::{award_badge, BadgeKind};
-use crate::requests::{create_request, live_request, RequestStatus};
+use crate::requests::{create_request, live_request, mentor_request, RequestStatus};
 use crate::{check, Role};
 use spacetimedb::{ReducerContext, SpacetimeType, Table, Timestamp, ViewContext};
 
@@ -207,6 +207,15 @@ pub fn score_submission(
     Ok(())
 }
 
+/// Whether the student said no to this host's latest invitation, which frees the spot.
+fn turned_down(ctx: &ReducerContext, student_id: u64, host_id: u64) -> bool {
+    let requests = ctx.db.mentor_request().student_id().filter(student_id);
+    requests
+        .filter(|request| request.invited && request.mentor_id == host_id)
+        .max_by_key(|request| request.id)
+        .is_some_and(|request| request.status == RequestStatus::Declined)
+}
+
 /// Invite a scored entrant to mentorship. The student answers it like any request.
 #[spacetimedb::reducer]
 pub fn invite_entrant(ctx: &ReducerContext, submission_id: u64) -> Result<(), String> {
@@ -218,7 +227,9 @@ pub fn invite_entrant(ctx: &ReducerContext, submission_id: u64) -> Result<(), St
         return Err("You already invited this student.".into());
     }
     let entries = ctx.db.submission().competition_id().filter(competition.id);
-    let used = entries.filter(|other| other.selected).count();
+    let used = entries
+        .filter(|other| other.selected && !turned_down(ctx, other.student_id, competition.host_id))
+        .count();
     if used >= competition.spots as usize {
         return Err("Every mentorship spot is taken.".into());
     }
@@ -300,7 +311,7 @@ pub fn my_submissions(ctx: &ViewContext) -> Vec<Submission> {
 /// Entries in competitions the caller hosts.
 #[spacetimedb::view(accessor = host_submissions, public)]
 pub fn host_submissions(ctx: &ViewContext) -> Vec<Submission> {
-    let Some(me) = viewer(ctx) else {
+    let Some(me) = viewer(ctx).filter(|me| matches!(me.role, Role::Mentor | Role::Company)) else {
         return Vec::new();
     };
     ctx.db

@@ -115,6 +115,14 @@
 .mh-toolbar {
   justify-content: space-between;
 }
+.mentor-home .mh-toolbar select {
+  width: auto;
+  min-height: 38px;
+  padding-block: 0;
+}
+.mentor-home .mh-toolbar + p {
+  margin-top: 10px;
+}
 .mentor-home .mh-toolbar h2 {
   margin: 0;
 }
@@ -134,6 +142,41 @@
 }
 .mentor-home .mh-switch {
   gap: 18px;
+  margin-bottom: 14px;
+}
+/* The profile and the settings bring their own cards, so the page around them stays plain. */
+.mentor-home .mh-edit.panel {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.mentor-home .mh-edit > :is(article, details) {
+  max-width: 660px;
+  padding: 20px 22px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+}
+.mentor-home .mh-edit > details {
+  margin: 0;
+  padding-block: 14px;
+}
+.mentor-home .mh-edit > article {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+.mentor-home .mh-edit > article > strong {
+  font-size: 18px;
+  font-weight: 620;
+}
+.mentor-home .mh-edit > :is(article, details) form {
+  width: 100%;
+  padding: 0;
+  border: 0;
+}
+.mentor-home .mh-edit > details form {
+  margin-top: 12px;
 }
 .mentor-home .mh-switch button {
   min-height: 40px;
@@ -166,6 +209,34 @@
 .mh-edit details {
   margin-bottom: 20px;
   padding-block: 4px;
+}
+/* Buttons that open a file look like the other buttons on these pages. */
+.mentor-home .mh-edit :is(.pick, .logo-upload label) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 42px;
+  padding: 0 15px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  font-weight: 550;
+}
+.mentor-home .mentor-suggestions button {
+  border-radius: 10px;
+}
+.mh-edit .passwordInput {
+  position: relative;
+}
+.mentor-home .passwordInput > button {
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 13px;
+  text-decoration: underline;
 }
 .mh-host {
   display: grid;
@@ -201,8 +272,11 @@
 }
 .mh-session-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
   gap: 12px;
+}
+.mh-meetings .mh-card > h2 {
+  margin-bottom: 14px;
 }
 .mh-session-grid .pane {
   min-width: 0;
@@ -236,6 +310,8 @@
   max-height: 225px;
   overflow: auto;
   gap: 6px;
+  /* Without this the rows squeeze to fit the box instead of scrolling. */
+  grid-auto-rows: max-content;
 }
 .mentor-home .judge-list button {
   display: flex;
@@ -464,6 +540,9 @@
 .weekly-editor p {
   color: var(--soft);
 }
+.weekly-editor p {
+  margin-bottom: 14px;
+}
 .mentor-home .hours-row input[type="time"] {
   background: var(--paper);
   border: none;
@@ -559,8 +638,13 @@
     line-height: 44px;
   }
   .mentor-home .mh-title {
+    display: flex;
+    align-items: center;
     min-height: 44px;
     margin-top: 0;
+  }
+  .mentor-home .mentor-setup {
+    gap: 14px;
   }
   .mentor-home .mh-title h1 {
     font-size: 24px;

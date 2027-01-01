@@ -34,6 +34,7 @@ pub enum EmailKind {
     RemindMentor,
     ResumeAsked,
     ResumeAnswered,
+    AccountClosed,
 }
 
 /// An email waiting to go out. Private; SpacetimeDB deletes the row after it runs.
@@ -247,6 +248,12 @@ pub fn compose(
                 "Open Meetings in Atria a few minutes early and choose Join.".into(),
             ))
         }
+        // The account and its sessions are already gone, so there is no name to give.
+        EmailKind::AccountClosed => Some((
+            email(ref_id)?,
+            "Your Atria session was cancelled".into(),
+            "Someone you were going to meet deleted their account, so that session is off. Log in to see the sessions you still have.".into(),
+        )),
         EmailKind::ResumeAsked => {
             let review = ctx.db.resume_review().id().find(ref_id)?;
             if review.status != ResumeReviewStatus::Waiting {

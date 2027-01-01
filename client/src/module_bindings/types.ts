@@ -259,6 +259,7 @@ export const EmailKind = __t.enum("EmailKind", {
   RemindMentor: __t.unit(),
   ResumeAsked: __t.unit(),
   ResumeAnswered: __t.unit(),
+  AccountClosed: __t.unit(),
 });
 export type EmailKind = __Infer<typeof EmailKind>;
 
@@ -585,6 +586,7 @@ export const ProfessorRow = __t.object("ProfessorRow", {
   get format() {
     return MeetingFormat;
   },
+  website: __t.string(),
 });
 export type ProfessorRow = __Infer<typeof ProfessorRow>;
 

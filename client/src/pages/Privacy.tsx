@@ -56,7 +56,8 @@ export function Privacy() {
         <p>
           <b>The other person</b> sees your messages, meeting notes and
           requests. When a company accepts your application, you see each
-          other's email.
+          other's email. A professor who gets your letter sees your email
+          address too, so they can answer you.
         </p>
         <p>
           <b>Only you</b> can open your résumé text, unless you ask a mentor to

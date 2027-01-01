@@ -235,7 +235,13 @@ function Editor({
                 <legend>Experience {i + 1}</legend>
                 {(["role", "org", "dates"] as const).map((key) => (
                   <label key={key}>
-                    {{ role: "Role", org: "Organization", dates: "Dates" }[key]}
+                    {
+                      {
+                        role: "Role or project",
+                        org: "Organization, or what you did",
+                        dates: "Dates",
+                      }[key]
+                    }
                     <input
                       value={job[key]}
                       required={

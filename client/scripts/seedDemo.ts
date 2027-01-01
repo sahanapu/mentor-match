@@ -13,7 +13,7 @@ import { writePrizes } from "../src/centers/CompetitionPrizes";
 import { unwrap } from "../src/lib/action";
 import { SAMPLE_ORG } from "../src/lib/people";
 import { randomCode } from "../src/lib/randomCode";
-import { DAY, MINUTE } from "../src/lib/time";
+import { DAY, MINUTE, endOfDay } from "../src/lib/time";
 import { connect, isLocal, PASSWORD } from "./connect";
 import { demoMentors } from "./demoMentors";
 import {
@@ -100,12 +100,17 @@ export async function seedDemo(host: string, database: string) {
   if (profiles().some((p) => p.org === SAMPLE_ORG))
     throw new Error("The demo people are already in this database.");
 
-  const rows = demoMentors.map(({ workHistory: _, ...row }) => ({
-    ...row,
-    inviteCode: randomCode(),
-  }));
+  const rows = demoMentors.map(
+    ({ workHistory: _, yearsExperience: __, ...row }) => ({
+      ...row,
+      inviteCode: randomCode(),
+    }),
+  );
   await admin.reducers.adminImportMentors({ rows });
-  for (const [i, { name, workHistory }] of demoMentors.entries()) {
+  for (const [
+    i,
+    { name, workHistory, yearsExperience },
+  ] of demoMentors.entries()) {
     const mentor = await connect(host, database);
     people.set(name, mentor);
     await mentor.reducers.claimInvite({ code: rows[i].inviteCode, password });
@@ -117,7 +122,7 @@ export async function seedDemo(host: string, database: string) {
       mentoringStyle: "",
       workHistory,
       publications: "",
-      yearsExperience: 0,
+      yearsExperience,
     });
     await mentor.reducers.finishOnboarding({});
     // The seven hosts meet students through their challenges instead.
@@ -156,7 +161,7 @@ export async function seedDemo(host: string, database: string) {
         prizeKind: { tag: "Mentorship" },
         prizeText: writePrizes(guide.awards),
         spots: 1,
-        deadline: at(Date.now() + (60 + i * 7) * DAY),
+        deadline: at(endOfDay(Date.now() + (60 + i * 7) * DAY)),
       },
       judgeIds: guide.judges.slice(1).map((n) => idOf(demoMentors[n - 1].name)),
     });

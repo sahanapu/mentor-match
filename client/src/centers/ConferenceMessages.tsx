@@ -4,6 +4,7 @@ import { Search, Info, CalendarDays, SquarePen } from "lucide-react";
 import { chats } from "../lib/chats";
 import { useMember } from "../lib/live";
 import { Go, useQuery } from "../lib/query";
+import { initialsOf } from "../ui/Avatar";
 import { PersonLink } from "../ui/PersonLink";
 import { Thread } from "../ui/Thread";
 
@@ -23,7 +24,7 @@ function Face({ name, photo }: { name: string; photo?: string }) {
       onError={() => setBroken(photo)}
     />
   ) : (
-    <span className="mail-face">{name.slice(0, 1)}</span>
+    <span className="mail-face initials">{initialsOf(name)}</span>
   );
 }
 

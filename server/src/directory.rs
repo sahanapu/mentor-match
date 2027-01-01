@@ -53,6 +53,8 @@ pub struct ProfessorRow {
     pub bio: String,
     pub email: String,
     pub format: MeetingFormat,
+    /// Their university page. Can be empty.
+    pub website: String,
 }
 
 /// A photo from our own site (`/mentor0.jpg`) or a full https link. Empty is fine.
@@ -189,7 +191,16 @@ pub fn admin_import_professors(
     }
     for (index, row) in rows.iter().enumerate() {
         let professor = to_professor(row).map_err(|error| format!("Row {}: {error}", index + 1))?;
-        ctx.db.professor().insert(professor);
+        let professor_id = ctx.db.professor().insert(professor).id;
+        if !row.website.trim().is_empty() {
+            let website = check::https_link("Website", &row.website)
+                .map_err(|error| format!("Row {}: {error}", index + 1))?;
+            ctx.db.faculty_source().insert(FacultySource {
+                professor_id,
+                portrait: String::new(),
+                website,
+            });
+        }
     }
     audit(
         ctx,

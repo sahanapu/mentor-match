@@ -53,6 +53,15 @@ export function Columns({
     (event.currentTarget.children[to] as HTMLElement).focus();
   }
 
+  if (!Math.max(...heights))
+    return (
+      <figure className="pane chart">
+        <figcaption>
+          <h2>{title}</h2>
+          <small>None in this time.</small>
+        </figcaption>
+      </figure>
+    );
   return (
     <figure className="pane chart">
       <figcaption>
@@ -155,30 +164,28 @@ export function Stars({ counts }: { counts: number[] }) {
         <small>
           {total
             ? "How many reviews gave each number of stars"
-            : "Nobody has written a review in this time"}
+            : "No reviews in this time."}
         </small>
       </figcaption>
-      <ul className="stars">
-        {counts
-          .map((count, i) => ({ count, stars: i + 1 }))
-          .reverse()
-          .map(({ count, stars }) => (
-            <li
-              key={stars}
-              title={
-                total
-                  ? `${Math.round((100 * count) / total)}% of reviews`
-                  : undefined
-              }
-            >
-              <span>{stars === 1 ? "1 star" : stars + " stars"}</span>
-              <span className="bar">
-                <i style={{ width: (100 * count) / most + "%" }} />
-                <b>{count}</b>
-              </span>
-            </li>
-          ))}
-      </ul>
+      {total > 0 && (
+        <ul className="stars">
+          {counts
+            .map((count, i) => ({ count, stars: i + 1 }))
+            .reverse()
+            .map(({ count, stars }) => (
+              <li
+                key={stars}
+                title={`${Math.round((100 * count) / total)}% of reviews`}
+              >
+                <span>{stars === 1 ? "1 star" : stars + " stars"}</span>
+                <span className="bar">
+                  <i style={{ width: (100 * count) / most + "%" }} />
+                  <b>{count}</b>
+                </span>
+              </li>
+            ))}
+        </ul>
+      )}
     </figure>
   );
 }

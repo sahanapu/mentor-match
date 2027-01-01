@@ -13,10 +13,10 @@ export const centerSlugs = [
 ];
 
 export const centerDescriptions = [
-  "Exploring a career or looking for feedback on a project? Compare mentors by field and availability, then send a request with the question you want to work through.",
+  "Compare mentors by field and open times, then send one a question about your project or a career.",
   "Find a project to build and compete for time with a mentor.",
   "Check your calendar, message a mentor or join a group discussion.",
-  "A curated directory for students looking to connect with professors outside Atria’s partner network.",
+  "Look up professors by topic, then write to one about their research.",
 ];
 
 /** Shortcuts on each building's panel. */

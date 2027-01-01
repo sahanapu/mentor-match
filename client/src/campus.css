@@ -214,7 +214,7 @@ h1 svg {
   aspect-ratio: 1;
   border-radius: 50%;
   box-shadow: 0 0 0 2px #ffffffae;
-  background: url(/faces.jpg) 0 0/200% 200%;
+  background: #e8eaee;
 }
 .toast button {
   padding: 1.12em 1.4em;
@@ -466,7 +466,8 @@ main[data-exploring="true"] :is(header, .toast) {
   margin: 0;
   font-size: clamp(21px, 2.5vw, 40px);
   font-weight: 600;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.025em;
+  word-spacing: 0.06em;
 }
 .rail,
 .rail.show {
@@ -1013,7 +1014,7 @@ main.login-screen {
 .login-screen h1 {
   margin: 0;
   font-size: clamp(28px, 3vw, 38px);
-  letter-spacing: -0.055em;
+  letter-spacing: -0.03em;
   line-height: 1.2;
 }
 .login-screen .panel p {

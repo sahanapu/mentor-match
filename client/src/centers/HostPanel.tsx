@@ -24,7 +24,17 @@ export function HostPanel({ contest }: { contest: Competition }) {
     .filter((s) => s.link)
     .sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || Number(a.id - b.id));
   const closed = contest.status.tag === "Closed";
-  const spotsLeft = contest.spots - entries.filter((s) => s.selected).length;
+  // Saying no to an invitation gives the spot back.
+  const saidNo = (studentId: bigint) => {
+    const invites = live.requests.filter(
+      (r) =>
+        r.invited && r.studentId === studentId && r.mentorId === contest.hostId,
+    );
+    const latest = invites.sort((a, b) => Number(b.id - a.id))[0];
+    return latest?.status.tag === "Declined";
+  };
+  const taken = entries.filter((s) => s.selected && !saidNo(s.studentId));
+  const spotsLeft = contest.spots - taken.length;
   const unscored = submitted.filter((s) => s.score === undefined).length;
   return (
     <>
@@ -37,6 +47,7 @@ export function HostPanel({ contest }: { contest: Competition }) {
           entry={entry}
           closed={closed}
           canInvite={host && spotsLeft > 0}
+          declined={host && entry.selected && saidNo(entry.studentId)}
         />
       ))}
       {!submitted.length && <p>No submissions yet.</p>}
@@ -78,10 +89,12 @@ function Entry({
   entry,
   closed,
   canInvite,
+  declined,
 }: {
   entry: Submission;
   closed: boolean;
   canInvite: boolean;
+  declined: boolean;
 }) {
   const live = useMember();
   const score = useReducer(reducers.scoreSubmission);
@@ -96,7 +109,8 @@ function Entry({
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
         {live.nameOf(entry.studentId)}
         {scored && " · " + entry.score + "/100"}
-        {entry.selected && " · Invited"}
+        {entry.selected &&
+          (declined ? " · Declined your invite" : " · Invited")}
         {open ? " · Hide" : " · Review"}
       </button>
       <div className="stack" hidden={!open}>

@@ -109,7 +109,8 @@ pub fn close_externship(ctx: &ReducerContext, externship_id: u64) -> Result<(), 
     Ok(())
 }
 
-/// Stop taking applications everywhere, when a company is suspended or changes role.
+/// Stop taking applications everywhere, when a company is suspended or changes role. Nobody is
+/// left to answer the ones that are waiting, so they are declined.
 pub fn stop_offering(ctx: &ReducerContext, company_id: u64) {
     let posted: Vec<_> = ctx
         .db
@@ -118,6 +119,18 @@ pub fn stop_offering(ctx: &ReducerContext, company_id: u64) {
         .filter(company_id)
         .collect();
     for mut post in posted {
+        let sent: Vec<_> = ctx
+            .db
+            .application()
+            .externship_id()
+            .filter(post.id)
+            .collect();
+        for mut application in sent {
+            if application.status == ApplicationStatus::Submitted {
+                application.status = ApplicationStatus::Declined;
+                ctx.db.application().id().update(application);
+            }
+        }
         post.status = ExternshipStatus::Closed;
         ctx.db.externship().id().update(post);
     }
@@ -202,7 +215,7 @@ pub fn my_applications(ctx: &ViewContext) -> Vec<Application> {
 /// Applications to the caller's externships.
 #[spacetimedb::view(accessor = company_applications, public)]
 pub fn company_applications(ctx: &ViewContext) -> Vec<Application> {
-    let Some(me) = viewer(ctx) else {
+    let Some(me) = viewer(ctx).filter(|me| me.role == Role::Company) else {
         return Vec::new();
     };
     ctx.db

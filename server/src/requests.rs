@@ -233,6 +233,12 @@ pub fn end_mentorship(ctx: &ReducerContext, request_id: u64) -> Result<(), Strin
     if request.status != RequestStatus::Accepted {
         return Err("This mentorship isn't active.".into());
     }
+    // The two may also have planned a meeting outside the mentorship. That one is off too.
+    use crate::chat::{direct_chat, DIRECT};
+    let chats = ctx.db.direct_chat().student_id().filter(request.student_id);
+    for chat in chats.filter(|chat| chat.mentor_id == request.mentor_id) {
+        close_sessions(ctx, DIRECT | chat.id, me.id);
+    }
     finish(ctx, request, RequestStatus::Ended, me.id);
     Ok(())
 }

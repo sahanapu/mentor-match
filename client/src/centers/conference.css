@@ -187,9 +187,9 @@
   padding: 4px 8px;
   border-radius: 8px;
 }
-.weekly aside section:last-child {
-  max-height: 265px;
-  overflow: auto;
+/* The last meeting in the list, with or without the export button under it. */
+.atria .weekly .week-next:not(:has(~ .week-next)) {
+  border-bottom: 0;
 }
 .atria .weekly aside section:last-child h3 {
   margin-bottom: 2px;
@@ -237,7 +237,7 @@
   border-bottom: 1px solid #eee;
   width: 100%;
 }
-.mail-head a {
+.mail-head :is(a, div + button) {
   margin-left: auto;
 }
 .mail-head svg,
@@ -493,10 +493,13 @@
   grid-template-columns: repeat(7, minmax(0, 1fr));
   margin-top: 20px;
   gap: 1px;
-  background: var(--line);
+  background: #fbfaf7;
   border: 1px solid var(--line);
   border-radius: 10px;
   overflow: hidden;
+}
+.work-month > * {
+  box-shadow: 0 0 0 1px var(--line);
 }
 .work-month > strong {
   background: #f7f7f6;
@@ -563,7 +566,7 @@
   box-shadow: inset 0 0 0 1px currentColor;
 }
 .atria .request-list {
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 460px);
   gap: 12px;
 }
 @media (max-width: 600px) {

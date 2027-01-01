@@ -39,6 +39,7 @@ pub fn add_professor(world: &World) {
         bio: String::new(),
         email: String::new(),
         format: MeetingFormat::Remote,
+        website: "https://example.edu/people/example".into(),
     };
     world
         .run("admin", |ctx| admin_import_professors(ctx, vec![row]))

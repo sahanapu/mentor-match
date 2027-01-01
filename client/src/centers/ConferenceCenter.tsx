@@ -110,11 +110,11 @@ export function ConferenceCenter() {
         <div className="grid request-list">
           {cards(proposals)}
           {!proposals.length && (
-            <div className="empty pane">
+            <p className="blank">
               {live.role === "Mentor"
                 ? "No times waiting for an answer."
                 : "No meeting requests. Times you ask for, and times a mentor proposes, show up here."}
-            </div>
+            </p>
           )}
         </div>
       )}
@@ -308,6 +308,7 @@ function Week({
           <h3>Up next</h3>
           {upcoming
             .filter((e) => e !== selected)
+            .slice(0, 5)
             .map((e) => (
               <button
                 className="week-next"
@@ -327,7 +328,7 @@ function Week({
               </button>
             ))}
           {!upcoming.some((e) => e !== selected) && (
-            <p>Nothing else scheduled.</p>
+            <p>{selected ? "Nothing else scheduled." : "Nothing scheduled."}</p>
           )}
           {sessions.length > 0 && (
             <button

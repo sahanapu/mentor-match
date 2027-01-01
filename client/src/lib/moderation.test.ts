@@ -11,6 +11,10 @@ it.each([
   "f**k",
   "sh\u200bit",
   "kill yourself",
+  "go kill yourself!",
+  "f u c k",
+  "you sh.it",
+  "f***",
   "my skill is bullshit",
   "5hit",
   "a55",
@@ -34,6 +38,10 @@ it.each([
   "a 55 minute session",
   "I teach this as 5 students listen",
   "Room 455, with a $5 budget",
-])("leaves the number alone in %s", (s) =>
-  expect(inappropriate(s)).toBe(false),
-);
+  "* Hit every sales target in 2026",
+  "*** Experience ***",
+  "**********",
+  "Managed S&P 500 funds",
+  "My project was graded as S tier",
+  "Plan B, as SAT scores are due",
+])("leaves %s alone", (s) => expect(inappropriate(s)).toBe(false));

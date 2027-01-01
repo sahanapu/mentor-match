@@ -6,7 +6,14 @@ import type { Externship } from "../module_bindings/types";
 import { useAction } from "../lib/action";
 import { useMember, useNow } from "../lib/live";
 import { useQuery } from "../lib/query";
-import { DAY, fromInput, ms, showDeadline, toInput } from "../lib/time";
+import {
+  DAY,
+  endOfDay,
+  fromInput,
+  ms,
+  showDeadline,
+  toInput,
+} from "../lib/time";
 import { say } from "../lib/toast";
 import { Avatar } from "../ui/Avatar";
 import { Modal } from "../ui/Modal";
@@ -67,7 +74,9 @@ export function Externships({ text }: { text: string }) {
                 onClick={() => pick(e.id)}
               >
                 {mine
-                  ? `${count} ${count === 1 ? "application" : "applications"}`
+                  ? count
+                    ? `${count} ${count === 1 ? "application" : "applications"}`
+                    : "Manage"
                   : application
                     ? application.status.tag
                     : live.role === "Student"
@@ -339,7 +348,7 @@ export function ExternshipForm({ done }: { done: () => void }) {
             required
             min={toInput(Date.now())}
             max={toInput(Date.now() + 365 * DAY)}
-            defaultValue={toInput(Date.now() + 21 * DAY)}
+            defaultValue={toInput(endOfDay(Date.now() + 21 * DAY))}
           />
         </label>
       </div>

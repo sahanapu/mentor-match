@@ -92,3 +92,22 @@ test("a mentor has a résumé to read, and the student hears back", () => {
     todo: false,
   });
 });
+
+test("nothing is left to do once the chance to do it has passed", () => {
+  const asked = {
+    ...booking,
+    studentId: 2n,
+    mentorId: 1n,
+    status: { tag: "Proposed" },
+  };
+  const old = { ...asked, startsAt: time(NOW - DAY) };
+  expect(seen({ bookings: [asked] }, "Mentor")).toHaveLength(1);
+  expect(seen({ bookings: [old] }, "Mentor")).toEqual([]);
+
+  const entry = { id: 6n, competitionId: 3n, link: "x", createdAt: time(0) };
+  const contest = (tag: string) => [{ id: 3n, title: "Arm", status: { tag } }];
+  const host = (tag: string) =>
+    seen({ competitions: contest(tag), hostSubmissions: [entry] }, "Mentor");
+  expect(host("Open")).toHaveLength(1);
+  expect(host("Closed")).toEqual([]);
+});

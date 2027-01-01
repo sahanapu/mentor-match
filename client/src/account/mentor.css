@@ -58,7 +58,7 @@
 .mentor-editor .photoPicker .pick {
   position: relative;
   overflow: hidden;
-  background: #eff0f7;
+  background: #eceae4;
 }
 .mentor-editor .photoPicker {
   margin: 0;
@@ -75,7 +75,7 @@
   margin: 0;
 }
 .panel .mentor-suggestions button {
-  border: 1px solid #dedfe8;
+  border: 1px solid #e0ddd5;
   background: white;
   padding: 9px 12px;
   border-radius: 22px;
@@ -110,6 +110,7 @@
 }
 .mentor-intro {
   display: grid;
+  align-items: start;
   gap: 14px;
   min-width: 0;
 }
@@ -151,7 +152,7 @@ body .panel .mentor-editor .mentor-suggestions button[aria-pressed="true"] {
   border-radius: 12px;
   overflow: hidden;
   background: white;
-  border: 1px solid #e6e5eb;
+  border: 1px solid #e0ddd5;
   overflow-wrap: anywhere;
 }
 .proof-body {
@@ -164,7 +165,7 @@ body .panel .mentor-editor .mentor-suggestions button[aria-pressed="true"] {
   height: 96px;
   border-radius: 12px;
   overflow: hidden;
-  background: #eaeaf1;
+  background: #eceae4;
 }
 .proof-photo :is(img, .portrait) {
   width: 100%;
@@ -177,18 +178,18 @@ body .panel .mentor-editor .mentor-suggestions button[aria-pressed="true"] {
 }
 .profile-proof .proof-body h2 {
   font-size: 28px;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.03em;
   line-height: 1.1;
   margin: 0;
 }
 .profile-proof .proof-body p {
   margin: 9px 0;
   line-height: 1.55;
-  color: #484958;
+  color: #5c5a55;
   white-space: pre-line;
 }
 .profile-proof .proof-body h3 {
-  border-top: 1px solid #e9e9ef;
+  border-top: 1px solid #e0ddd5;
   padding-top: 16px;
   margin: 20px 0 10px;
   font-size: 17px;
@@ -202,9 +203,9 @@ body .panel .mentor-editor .mentor-suggestions button[aria-pressed="true"] {
 }
 .proof-tags span {
   font-size: 13px;
-  background: #f1f2f6;
-  border-radius: 20px;
-  padding: 6px 10px;
+  border: 1px solid #e0ddd5;
+  border-radius: 8px;
+  padding: 4px 10px;
 }
 .mentor-editor .logo-upload label,
 .mh-edit .photoPicker label.pick {
@@ -212,7 +213,7 @@ body .panel .mentor-editor .mentor-suggestions button[aria-pressed="true"] {
   overflow: hidden;
   border-radius: 24px;
   padding: 10px 14px;
-  background: #f0f1f6;
+  background: #eceae4;
   cursor: pointer;
 }
 .mentor-editor .logo-upload input,
@@ -247,14 +248,14 @@ body .panel .mentor-editor .mentor-suggestions button[aria-pressed="true"] {
   min-width: 0;
   display: grid;
   gap: 10px;
-  border: 1px solid #dedee7;
+  border: 1px solid #e0ddd5;
   border-radius: 14px;
   padding: 16px;
   margin: 0;
 }
 .job-editor legend {
   font-weight: 650;
-  padding: 0 6px;
+  padding: 0;
 }
 .job-editor .logo-upload {
   flex-wrap: wrap;

@@ -81,7 +81,8 @@ export function Discussions({ tabs }: { tabs: ReactNode }) {
       count: replies.length,
       at: ms(last?.createdAt ?? p.createdAt),
       date: last
-        ? "Reply · " + showSoon(last.createdAt, now)
+        ? "Last reply " +
+          showSoon(last.createdAt, now).replace(/^Today/, "today")
         : showSoon(p.createdAt, now),
     };
   });

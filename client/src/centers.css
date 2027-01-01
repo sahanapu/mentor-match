@@ -160,6 +160,10 @@ body:has(.atria) {
     justify-content: flex-start;
     cursor: text;
   }
+  /* With no tabs beside it, the search box has room for its whole hint. */
+  .tools:not(:has(.tabs)) .find {
+    width: 340px;
+  }
   .find input {
     background: none;
     border: none;
@@ -295,11 +299,13 @@ body:has(.atria) {
     color: var(--soft);
   }
   .refer,
-  .blank,
   .fine {
     padding: 28px 0;
     margin-top: 30px;
     border-top: 1px solid var(--line);
+  }
+  .blank {
+    padding: 10px 0;
   }
   .fine {
     color: #696966;
@@ -435,6 +441,10 @@ body:has(.atria) {
   }
   .narrow {
     max-width: 570px;
+  }
+  /* A page to read. The title lines up with the text under it. */
+  .reading {
+    max-width: 660px;
     margin: auto;
   }
   dialog {
@@ -665,26 +675,29 @@ body:has(.atria) {
   .atria .hall-content {
     min-width: 0;
   }
-  .atria .tools .tabs {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr));
-    gap: 4px;
+  .atria .tabs {
+    gap: 0 18px;
   }
-  .atria .tools .tabs button {
+  .atria .tabs button {
     min-height: 44px;
-    padding: 0 6px;
+    padding: 0;
     font-size: 14px;
   }
-  .atria .tools .tabs:has(> :nth-child(5)) > :last-child:nth-child(odd) {
-    grid-column: 1 / -1;
+  .atria .heading {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .atria .heading button {
+    white-space: nowrap;
+  }
+  /* Wide enough for "Last 8 weeks". A longer button beside it moves down. */
+  .atria .tools > select {
+    flex: 1 0 130px;
   }
   .atria .week-panel .week-nav {
     display: grid;
-    grid-template-columns: 1fr auto auto;
+    grid-template-columns: 1fr auto auto auto;
     gap: 6px;
-  }
-  .atria .week-panel .week-nav h2 {
-    grid-column: 1/-1;
   }
   .atria .weekly .week-panel .week-nav button {
     min-width: 44px;

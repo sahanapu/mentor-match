@@ -14,6 +14,10 @@
     display: block;
     margin-top: 22px;
   }
+  .hall-content > .crumb:first-child,
+  .group-forum > .heading {
+    margin-top: 6px;
+  }
   .textLink {
     overflow-wrap: anywhere;
   }
@@ -166,6 +170,24 @@
     background: white;
     width: 100%;
   }
+  .facts,
+  .facts > div {
+    display: grid;
+  }
+  .facts {
+    margin: 0;
+  }
+  .facts > div {
+    grid-template-columns: 96px minmax(0, 1fr);
+    padding: 9px 0;
+    border-top: 1px solid var(--line);
+  }
+  .facts dt {
+    color: var(--soft);
+  }
+  .facts dd {
+    margin: 0;
+  }
   .slotList {
     list-style: none;
     margin: 0;
@@ -231,6 +253,10 @@
     min-height: 0;
     padding: 2px 0;
     border: 0;
+    background: none;
+    color: var(--soft);
+    font-size: 13px;
+    font-weight: 450;
     justify-content: flex-start;
   }
   @media (max-width: 880px) {

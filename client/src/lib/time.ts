@@ -63,6 +63,9 @@ export function fromInput(value: string) {
   return Timestamp.fromDate(date);
 }
 
+/** 11:59 PM on that day, when most deadlines are. */
+export const endOfDay = (at: number) => new Date(at).setHours(23, 59, 0, 0);
+
 /** The value a `datetime-local` input needs, in local time. */
 export function toInput(at: number) {
   const date = new Date(at);

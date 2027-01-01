@@ -53,7 +53,7 @@ export function Community() {
   const folders = [
     {
       id: "review",
-      label: "Sent to Atria",
+      label: "In review",
       Icon: Send,
       count: reviews.filter(
         (r) =>

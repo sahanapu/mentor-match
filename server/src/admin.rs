@@ -2,9 +2,9 @@
 
 use crate::auth::{end_sessions, require_role, require_user, viewer, AccountStatus};
 use crate::auth::{user_account, user_account__view};
-use crate::booking::{availability_slot, mentor_settings, MentorSettings};
+use crate::booking::{availability_slot, mentor_settings, weekly_hours, MentorSettings};
 use crate::chat::message;
-use crate::competitions::{competition, stop_hosting, submission};
+use crate::competitions::{competition, competition_judge, stop_hosting, submission};
 use crate::curriculum::{quiz_question, track, track_module};
 use crate::externships::{externship, stop_offering};
 use crate::forum::{forum_post, forum_reply};
@@ -209,7 +209,10 @@ fn can_flag(ctx: &ReducerContext, me: u64, kind: TargetKind, id: u64) -> bool {
         TargetKind::Submission => {
             let entry = ctx.db.submission().id().find(id);
             let contest = entry.and_then(|e| ctx.db.competition().id().find(e.competition_id));
-            contest.is_some_and(|contest| contest.host_id == me)
+            contest.is_some_and(|contest| {
+                let judges = ctx.db.competition_judge().competition_id();
+                contest.host_id == me || judges.filter(contest.id).any(|row| row.judge_id == me)
+            })
         }
         // The mentor can report the question until they answer, then the student the answer.
         TargetKind::ResumeReview => ctx.db.resume_review().id().find(id).is_some_and(|r| {
@@ -339,8 +342,11 @@ pub fn admin_set_role(ctx: &ReducerContext, user_id: u64, role: Role) -> Result<
     if account.role == Role::Mentor {
         ctx.db.mentor_settings().user_id().delete(user_id);
         ctx.db.availability_slot().mentor_id().delete(user_id);
+        ctx.db.weekly_hours().mentor_id().delete(user_id);
     }
     let detail = format!("{:?} to {:?}", account.role, role);
+    // Someone who already finished setup fills in their mentor details first, then opens up.
+    let accepting = !profile.onboarded;
     account.role = role;
     profile.role = role;
     ctx.db.user_account().id().update(account);
@@ -348,7 +354,7 @@ pub fn admin_set_role(ctx: &ReducerContext, user_id: u64, role: Role) -> Result<
     if role == Role::Mentor && ctx.db.mentor_settings().user_id().find(user_id).is_none() {
         ctx.db.mentor_settings().insert(MentorSettings {
             user_id,
-            accepting: true,
+            accepting,
             max_open_requests: 5,
         });
     }

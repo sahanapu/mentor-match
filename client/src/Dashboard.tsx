@@ -257,7 +257,11 @@ function Campus({
       // Storage is blocked. The choice lasts until the page reloads.
     }
   }
-  const firstName = profile?.displayName.split(" ")[0];
+  // A company keeps its whole name: "Hi, Blue Coast".
+  const firstName =
+    profile?.role.tag === "Company"
+      ? profile.displayName
+      : profile?.displayName.split(" ")[0];
   return (
     <main
       className={still ? "still" : ""}

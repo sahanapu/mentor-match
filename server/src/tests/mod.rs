@@ -5,8 +5,11 @@
 mod accounts;
 mod admin;
 mod cancellations;
+mod leaving;
 mod matching;
 mod mentorship;
+mod mine;
+mod outreach;
 mod programs;
 mod providers;
 mod recovery;

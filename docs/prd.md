@@ -213,14 +213,18 @@ RPC over the SpacetimeDB WebSocket. **Reducers** are transactional writes (all o
 | `request_password_reset` | reducer | email | anyone | Emails a link that works once, for one hour, at most every 5 min. Same answer whether or not the email has an account |
 | `reset_password` | reducer | code, new password | the link's code | Checks the hashed code, logs out other browsers, signs in |
 | `admin_save_reset_code` | reducer | user_id, secret | Admin | Saves the hash of a code the admin's browser made, for a reset link to pass on when email isn't set up. Written to the audit log |
-| `delete_my_account` | reducer | password | signed in, not admins | Deletes the account and everything that depends on it |
+| `delete_my_account` | reducer | password | signed in, not admins | Deletes the account and everything that depends on it. People with a session coming up with them get an email |
 | `update_profile` | reducer | headline, field, org, bio, career_goals, bio_visibility, goals_visibility | owner | Length limits: headline 80, bio 1,000, goals 500 |
 | `set_tags` | reducer | kind (Interest/Skill), names: Vec<String> | owner | Up to 8 of each kind, each 2-40 chars; capitals are ignored when comparing; creates missing `interest` rows |
 | `finish_onboarding` | reducer | - | owner | Refuses until the profile is complete enough. Mentors stay hidden from students until then |
 | `begin_provider_sign_in` / `finish_provider_sign_in` | reducer | nonce / display_name | anyone / the provider's token | Google and Apple sign-in. Checks the token's issuer, audience and one-time code |
 | `use_draft` | reducer | - | Student | Called by the Vercel function. 10 AI drafts in 24 hours |
 | `send_signal` | reducer | booking_id, kind, payload | booking party | Short messages two browsers use to start a direct video call |
-| `create_post` / `create_reply` | reducer | fields | signed in | Outreach Hub discussions |
+| `create_post` / `create_reply` | reducer | fields | signed in | Group forum discussions |
+| `submit_outreach_review` / `withdraw_outreach_review` | reducer | draft fields / draft_id | Student (own) | Sends a letter to the admins for review, or takes it back. Needs a finished profile |
+| `reject_outreach` | reducer | draft_id, reason | Admin | Returns the letter with a reason. Written to the audit log |
+| `approve_outreach` | procedure | draft_id | Admin | POST Resend with `reply_to` set to the student's address, then marks it sent. A send that never finished can be handled again after 10 min. Written to the audit log |
+| `delete_draft` | reducer | draft_id | Student (own) | Any letter except one still waiting for review |
 | `set_mentor_settings` | reducer | accepting, max_open_requests (1-20) | Mentor | |
 | `add_slots` / `remove_slot` | reducer | 1 to 12 times / id | Mentor (own) | 15-120 min, within the next year, no overlap; all of them are saved or none; cannot remove booked |
 | `save_draft` | reducer | mentor_id, project_summary, draft_text | Student | Stores the edited AI draft |
@@ -236,7 +240,7 @@ RPC over the SpacetimeDB WebSocket. **Reducers** are transactional writes (all o
 | `answer_resume_review` / `decline_resume_review` | reducer | review_id, feedback / review_id | Mentor (own) | Feedback 20-4,000 chars. Both erase the mentor's copy of the résumé |
 | `withdraw_resume_review` | reducer | review_id | Student (own) | Waiting only. Deletes the row |
 | `send_message` | reducer | request_id, body | request parties | Accepted requests only; 1-2,000 chars |
-| `leave_review` | reducer | booking_id, rating, comment, visibility | booking party | Completed bookings only; one per side; updates `profile.avg_rating_x10` |
+| `leave_review` | reducer | booking_id, rating, comment, visibility | booking party | Completed bookings only, after a message in the chat unless that chat is closed; one per side; updates `profile.avg_rating_x10` |
 | `flag_content` | reducer | target_kind, target_id, reason | signed in | Reason 5-500 chars; one open flag per reporter and target |
 | `notify_email` | procedure | kind, ref_id | internal (runs from the `email_job` queue; clients cannot call it) | POST Resend; failure is logged, never blocks the action |
 | `create_competition` / `close_competition` | reducer | fields / id | Mentor, Company | Close awards placement badges (top 3) |

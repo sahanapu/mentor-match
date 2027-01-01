@@ -1,10 +1,14 @@
-use crate::auth::{require_role, require_user, viewer};
+use crate::admin::{audit, TargetKind};
+use crate::auth::{require_ready, require_role, require_user, user_account, viewer, UserAccount};
 use crate::moderation::inappropriate;
 use crate::profiles::{profile, MeetingFormat};
 use crate::{check, Role};
 use spacetimedb::{ReducerContext, SpacetimeType, Table, Timestamp, ViewContext};
+use std::time::Duration;
 
 const MAX_DRAFTS: usize = 50;
+/// If the server stops in the middle of sending, the email can be handled again after this.
+const SENDING_LIMIT: Duration = Duration::from_secs(10 * 60);
 
 /// A professor students can write to. Not a user: an admin adds these from public pages.
 /// Private: read through `professors`, so the list is not open to scrapers.
@@ -172,7 +176,12 @@ fn store_draft(
     if inappropriate(&to_email) {
         return Err("Remove profanity or abusive language before continuing.".into());
     }
-    let me = require_role(ctx, &[Role::Student])?;
+    // Once an admin approves it, a professor reads this, so there has to be a name behind it.
+    let me = if review {
+        require_ready(ctx, &[Role::Student])?
+    } else {
+        require_role(ctx, &[Role::Student])?
+    };
     ctx.db
         .professor()
         .id()
@@ -232,13 +241,19 @@ pub fn mark_draft_opened(ctx: &ReducerContext, draft_id: u64) -> Result<(), Stri
     Ok(())
 }
 
-/// Delete a draft.
+/// Delete a draft, or an email that an admin already sent or turned down.
 #[spacetimedb::reducer]
 pub fn delete_draft(ctx: &ReducerContext, draft_id: u64) -> Result<(), String> {
     let draft = my_draft(ctx, draft_id)?;
-    if ctx.db.outreach_review().draft_id().find(draft.id).is_some() {
-        return Err("This message is in review history.".into());
+    if let Some(review) = ctx.db.outreach_review().draft_id().find(draft.id) {
+        let decision = ctx.db.mail_decision().draft_id().find(draft.id);
+        let turned_down = decision.is_some_and(|decision| !decision.reason.is_empty());
+        if !review.sent && !turned_down {
+            return Err("Atria is still reviewing this. Move it to Outbox first.".into());
+        }
     }
+    ctx.db.mail_decision().draft_id().delete(draft.id);
+    ctx.db.outreach_review().draft_id().delete(draft.id);
     ctx.db.outreach_draft().id().delete(draft.id);
     Ok(())
 }
@@ -325,29 +340,39 @@ pub fn withdraw_outreach_review(ctx: &ReducerContext, draft_id: u64) -> Result<(
     Ok(())
 }
 
-fn pending(ctx: &ReducerContext, id: u64) -> Result<OutreachDraft, String> {
-    require_role(ctx, &[Role::Admin])?;
-    if !ctx
-        .db
-        .outreach_review()
-        .draft_id()
-        .find(id)
-        .is_some_and(|r| !r.sent)
-        || ctx.db.mail_decision().draft_id().find(id).is_some()
-    {
-        return Err("This review is already being handled.".into());
+/// An email an admin can still decide on, and the admin who is asking.
+fn pending(ctx: &ReducerContext, id: u64) -> Result<(UserAccount, OutreachDraft), String> {
+    let admin = require_role(ctx, &[Role::Admin])?;
+    let review = ctx.db.outreach_review().draft_id().find(id);
+    let decision = ctx.db.mail_decision().draft_id().find(id);
+    let stuck = decision.as_ref().is_some_and(|decision| {
+        decision.sending && decision.updated + SENDING_LIMIT < ctx.timestamp
+    });
+    if !review.is_some_and(|review| !review.sent) || (decision.is_some() && !stuck) {
+        return Err("This email is already being handled.".into());
     }
-    ctx.db
-        .outreach_draft()
-        .id()
-        .find(id)
-        .ok_or("Message unavailable.".into())
+    ctx.db.mail_decision().draft_id().delete(id);
+    let draft = ctx.db.outreach_draft().id().find(id);
+    Ok((admin, draft.ok_or("This email was deleted.")?))
+}
+
+/// Write an admin's decision about an email to the audit log, under the student who wrote it.
+fn audit_email(ctx: &ReducerContext, admin_id: u64, action: &str, draft: &OutreachDraft) {
+    let detail = format!("To {}: {}", draft.to_email, draft.subject);
+    audit(
+        ctx,
+        admin_id,
+        action,
+        TargetKind::User,
+        draft.student_id,
+        detail,
+    );
 }
 
 /// Turn an email down and tell the student why. Admins only.
 #[spacetimedb::reducer]
 pub fn reject_outreach(ctx: &ReducerContext, draft_id: u64, reason: String) -> Result<(), String> {
-    let draft = pending(ctx, draft_id)?;
+    let (admin, draft) = pending(ctx, draft_id)?;
     ctx.db.mail_decision().insert(MailDecision {
         draft_id,
         student_id: draft.student_id,
@@ -355,34 +380,37 @@ pub fn reject_outreach(ctx: &ReducerContext, draft_id: u64, reason: String) -> R
         sending: false,
         updated: ctx.timestamp,
     });
+    audit_email(ctx, admin.id, "Turned down email", &draft);
     Ok(())
 }
 
 /// Approve an email and send it. Admins only.
 ///
 /// The decision is saved before sending, so two admins can't send it twice. If the email service
-/// doesn't confirm, the decision is removed and the email goes back in the queue.
+/// doesn't confirm, the decision is removed and the email goes back in the queue. The
+/// professor's reply goes to the student's own address.
 #[spacetimedb::procedure]
 pub fn approve_outreach(
     ctx: &mut spacetimedb::ProcedureContext,
     draft_id: u64,
 ) -> Result<(), String> {
-    let key = ctx
-        .env
-        .get("RESEND_API_KEY")
-        .ok_or("Configure RESEND_API_KEY before sending.")?;
-    let from = ctx
-        .env
-        .get("MAIL_FROM")
-        .ok_or("Configure Atria’s verified MAIL_FROM address before sending.")?;
-    let draft = ctx.with_tx(|tx| -> Result<OutreachDraft, String> {
-        let draft = pending(tx, draft_id)?;
+    let (Some(key), Some(from)) = (ctx.env.get("RESEND_API_KEY"), ctx.env.get("MAIL_FROM")) else {
+        return Err(
+            "Email isn't set up yet, so this can't be sent. See README, Server settings.".into(),
+        );
+    };
+    let (admin, draft, reply_to) = ctx.with_tx(|tx| -> Result<_, String> {
+        let (admin, draft) = pending(tx, draft_id)?;
         if inappropriate(&draft.to_email)
             || inappropriate(&draft.subject)
             || inappropriate(&draft.body)
         {
-            return Err("Blocked content. Reject this message for revision.".into());
+            return Err(
+                "This email has blocked language. Turn it down and say what to fix.".into(),
+            );
         }
+        let student = tx.db.user_account().id().find(draft.student_id);
+        let reply_to = student.ok_or("The student deleted their account.")?.email;
         tx.db.mail_decision().insert(MailDecision {
             draft_id,
             student_id: draft.student_id,
@@ -390,9 +418,15 @@ pub fn approve_outreach(
             sending: true,
             updated: tx.timestamp,
         });
-        Ok(draft)
+        Ok((admin.id, draft, reply_to))
     })?;
-    let body = serde_json::json!({"from":from,"to":[draft.to_email],"subject":draft.subject,"text":draft.body});
+    let body = serde_json::json!({
+        "from": from,
+        "to": [draft.to_email],
+        "reply_to": reply_to,
+        "subject": draft.subject,
+        "text": draft.body,
+    });
     let response = spacetimedb::http::Request::builder()
         .method("POST")
         .uri("https://api.resend.com/emails")
@@ -412,9 +446,7 @@ pub fn approve_outreach(
     ctx.with_tx(|tx| {
         if !success {
             tx.db.mail_decision().draft_id().delete(draft_id);
-            return Err(
-                "Resend did not confirm sending. Review the sender configuration and retry.".into(),
-            );
+            return Err("The email service didn't accept this. Try again in a minute.".into());
         }
         if let Some(mut review) = tx.db.outreach_review().draft_id().find(draft_id) {
             review.sent = true;
@@ -425,6 +457,7 @@ pub fn approve_outreach(
             decision.updated = tx.timestamp;
             tx.db.mail_decision().draft_id().update(decision);
         }
+        audit_email(tx, admin, "Sent email", &draft);
         Ok(())
     })
 }

@@ -21,9 +21,7 @@ export function Flags() {
       {rows.map((flag) => (
         <Card key={String(flag.id)} flag={flag} />
       ))}
-      {!rows.length && (
-        <div className="empty pane">Nothing has been reported.</div>
-      )}
+      {!rows.length && <p className="blank">Nothing has been reported.</p>}
     </div>
   );
 }

@@ -133,7 +133,7 @@ export function AuthPanel() {
     >
       {to === "role" ? (
         <>
-          Don’t have an account? <strong>Sign Up</strong>
+          Don’t have an account? <strong>Sign up</strong>
         </>
       ) : to === "forgot" ? (
         "Forgot password?"

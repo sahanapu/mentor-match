@@ -209,7 +209,7 @@ export function CompetitionCenter() {
                 ? "No matches."
                 : tab === "saved"
                   ? "No saved competitions yet."
-                  : tab === "entries"
+                  : tab === "entries" && !hosts
                     ? "No entries yet."
                     : "No competitions yet."}
             </p>

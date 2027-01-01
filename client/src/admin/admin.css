@@ -1,18 +1,20 @@
 .atria.admin {
   .numbers {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(148px, 1fr));
-    gap: 14px;
-    margin-bottom: 20px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px 44px;
+    margin: 4px 0 26px;
   }
   .tableWrap {
     overflow-x: auto;
     padding: 8px 18px;
+    border: 1px solid var(--line);
     border-radius: 12px;
     background: white;
   }
   form .tableWrap {
     padding: 0;
+    border: 0;
   }
   /* Phones scroll the table sideways instead of breaking words in half. */
   @media (max-width: 700px) {
@@ -60,14 +62,15 @@
     background: white;
     width: 100%;
   }
-  .numbers .pane {
-    gap: 6px;
-    padding: 18px 16px;
+  .numbers dt {
+    font-size: 13px;
+    color: var(--soft);
   }
-  .numbers strong {
-    font-size: 25px;
+  .numbers dd {
+    margin: 2px 0 0;
+    font-size: 24px;
     line-height: 1.2;
-    letter-spacing: -0.04em;
+    letter-spacing: -0.02em;
     font-weight: 620;
   }
 
@@ -78,14 +81,14 @@
 
   /* The charts. Each column is a button, so it works with a finger and with a keyboard. */
   .charts {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px;
-    margin-bottom: 20px;
+    columns: 2;
+    column-gap: 14px;
+    margin-bottom: 6px;
   }
   .chart {
-    margin: 0;
+    margin: 0 0 14px;
     gap: 14px;
+    break-inside: avoid;
   }
   .chart h2 {
     font-size: 18px;
@@ -251,7 +254,7 @@
   }
   @media (max-width: 900px) {
     .charts {
-      grid-template-columns: minmax(0, 1fr);
+      columns: 1;
     }
   }
   @media (prefers-reduced-motion: reduce) {

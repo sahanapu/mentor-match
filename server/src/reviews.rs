@@ -61,7 +61,7 @@ pub fn leave_review(
         return Err("You can review once the session is over.".into());
     }
     use crate::chat::{direct_chat, message, DIRECT};
-    use crate::requests::mentor_request;
+    use crate::requests::{mentor_request, RequestStatus};
     let sent = |id| {
         ctx.db
             .message()
@@ -69,12 +69,16 @@ pub fn leave_review(
             .filter(id)
             .any(|m| m.sender_id == me)
     };
-    let texted = ctx
-        .db
-        .mentor_request()
-        .student_id()
-        .filter(booking.student_id)
-        .any(|r| r.mentor_id == booking.mentor_id && sent(r.id))
+    // Once a mentorship ends its chat is closed, so there is no way left to send that message.
+    let request = ctx.db.mentor_request().id().find(booking.request_id);
+    let chat_closed = request.is_some_and(|r| r.status != RequestStatus::Accepted);
+    let texted = chat_closed
+        || ctx
+            .db
+            .mentor_request()
+            .student_id()
+            .filter(booking.student_id)
+            .any(|r| r.mentor_id == booking.mentor_id && sent(r.id))
         || ctx
             .db
             .direct_chat()

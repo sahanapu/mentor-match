@@ -74,9 +74,9 @@ function Match({ person: p }: { person: Person }) {
   );
 }
 
-type Job = { org: string; role: string; logo?: string };
+type Job = { title: string; where: string; logo?: string };
 
-/** One line of a mentor's work history: "Role · Organization | logo address". */
+/** One line of a mentor's work history: "Role · Organization · Dates | logo address". */
 function readJob(line: string): Job {
   const [entry, logo] = line.split(/\s+\|\s+/, 2);
   const [role, org, ...rest] = entry.split(" · ");
@@ -85,8 +85,8 @@ function readJob(line: string): Job {
     logo?.startsWith("/tools/") ||
     logo?.startsWith("data:image/jpeg;base64,");
   return {
-    org: org ?? role,
-    role: org ? [role, ...rest].join(" · ") : "",
+    title: role,
+    where: [org, ...rest].filter(Boolean).join(" · "),
     logo: safe ? logo : universityLogo(org ?? role),
   };
 }
@@ -135,7 +135,7 @@ export function MentorDetail({
       ];
   const jobs: Job[] = [
     ...(p.career && !isSample(p)
-      ? [{ org: p.org || p.career, role: p.org ? p.career : "", logo }]
+      ? [{ title: p.career, where: p.org, logo }]
       : []),
     ...list(portfolio?.workHistory, "\n").map(readJob),
   ];
@@ -228,7 +228,7 @@ export function MentorDetail({
             <section>
               <h2>{outreach ? "Position" : "Work"}</h2>
               <ul className="mp-experience">
-                {jobs.map(({ org, role, logo }, index) => (
+                {jobs.map(({ title, where, logo }, index) => (
                   <li key={index}>
                     {logo && (
                       <img
@@ -241,8 +241,8 @@ export function MentorDetail({
                       />
                     )}
                     <div>
-                      <h3>{org}</h3>
-                      {role && <p>{role}</p>}
+                      <h3>{title}</h3>
+                      {where && <p>{where}</p>}
                     </div>
                   </li>
                 ))}

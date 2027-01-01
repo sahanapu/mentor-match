@@ -83,7 +83,11 @@ export function EntryPanel({
             {entry.score} out of 100 · {entry.feedback}
           </p>
         ) : (
-          <p>Waiting for the judges.</p>
+          <p>
+            {contest.status.tag === "Closed"
+              ? "This competition closed before your project was scored."
+              : "Waiting for the judges."}
+          </p>
         )}
         {entry.placement && (
           <p>
